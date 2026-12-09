@@ -14,7 +14,7 @@ A personal-trainer app for the phone: workout log, training programs, calorie ta
 
 ## Run the tests
 
-Requires Go 1.25 or later.
+Requires Go 1.25 or later. `api/go.mod` has a `toolchain go1.26.12` line: CI and the pinned linter need Go 1.26+, and Go downloads it for you when `GOTOOLCHAIN=auto`.
 
 ```bash
 cd api

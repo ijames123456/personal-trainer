@@ -4,7 +4,7 @@
 
 ## Current
 - Phase: Go backend (บทที่ 2 merge เข้า `master` แล้วผ่าน PR #4, merge commit `2bde064`)
-- สถานะ: บทที่ 1–2 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, ฐานข้อมูล, CI
+- สถานะ: บทที่ 1–2 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, ฐานข้อมูล (CI เขียนแล้ว รอรันบน GitHub)
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #4 ลบแล้ว
 
 ## Decisions Log
@@ -24,6 +24,7 @@
 | 2026-12-09 | สูตร BMR/TDEE/macro/เพดานแคลอรี่ตาม ROADMAP หัวข้อ 3 | ข้อเสนอของ Opus | รออนุมัติ (ยังไม่ได้ตรวจกับแหล่งอ้างอิง) |
 | 2026-12-09 | Exercise: ID `e_`+128 บิต, ชื่อ ≤ 100 ตัวอักษร, กลุ่มกล้ามเนื้อ 6 กลุ่ม, `Save` เป็น upsert, กลุ่มไม่รู้จักตอน list = validation error | ต้องเลือกกติกาเพื่อเขียนบทที่ 1 | รออนุมัติ |
 | 2026-12-09 | API บทที่ 2: `POST /exercises`, `GET /exercises/{id}`, `GET /exercises?group=`; JSON `id/name/group`; ซอง error `{"error":{code,field,message}}`; list = `{"items":[]}`; body ≤ 16 KiB; `127.0.0.1:8080` ผ่าน `ADDR`; `Service`/`Repository` รับ `ctx` ตัวแรก | แผน Opus | อนุมัติ 2026-12-09 |
+| 2026-12-10 | CI ของ Go: `go-ci.yml` (lint/test/vulncheck), `codeql.yml`, `dependabot.yml`; actions ปักด้วย SHA; เพิ่ม `toolchain go1.26.12` ใน `api/go.mod` | golangci-lint v2.15.0 และ govulncheck ต้องใช้ Go 1.26+ แต่ setup-go ใช้ `GOTOOLCHAIN=local`; ตัด `paths:` filter เพราะ required check ที่ถูกข้ามทำให้ PR ค้าง | อนุมัติ 2026-12-10 (แผนผ่าน Opus review) |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
@@ -42,6 +43,7 @@
 - 2026-12-09: บทที่ 2 เขียนแล้ว: `api/internal/httpapi`, `api/cmd/server`, เพิ่ม `ctx` ใน `workout`, `lessons/02-...md`; Exercise `GET /exercises?group=` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
 - รันแล้ว 2026-12-09 (บทที่ 2): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues, mutation 2 จุดทำให้ test ล้มจริง, รัน binary พอร์ต 18080 + `curl` ผ่าน
 - 2026-12-09: PR #4 (บทที่ 2) ผ่าน Opus review 3 รอบ (รอบ 1: ข้อเท็จจริง `WriteTimeout` ในบท, test ที่ผ่านแบบผิด, `context.Canceled` → 499 แบบ debug, test ปิดสุภาพ; รอบ 2–3: 499 เฉพาะเมื่อ ctx ของ request หมดอายุ, test กรณี cancel ภายใน) แล้ว merge โดยผู้เรียนสั่ง; ผล ณ commit สุดท้าย `ee6d94a`: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues; ลบ branch และ worktree แล้ว
+- 2026-12-10: เปิด branch protection บน `master` (ต้องผ่าน PR, 0 approval, ห้าม force-push/ลบ branch, `enforce_admins` ปิด); เขียน CI ใน branch `worktree-ci-go` — รันในเครื่องแล้ว: `gofmt -l .` ว่าง, `go mod tidy -diff` ผ่าน, `go vet`, `go build`, `go test -count=1` ผ่าน; ยังไม่ได้รัน: workflow จริงบน GitHub, `-race`/golangci-lint/govulncheck ในเครื่อง, ตรวจ YAML syntax; ยังไม่ได้ตั้ง required status checks (ทำหลัง check เขียวบน PR และผู้เรียนยืนยัน)
 
 ## In Progress
 - บทที่ 1–2: ผู้เรียนอ่านบทและตอบ Knowledge Check
