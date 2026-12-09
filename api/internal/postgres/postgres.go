@@ -16,7 +16,8 @@ import (
 // It is a fixed message on purpose: pgx parse errors echo parts of the URL.
 var ErrInvalidURL = errors.New("invalid database URL")
 
-// ErrConnect is returned by Open when the database cannot be reached.
+// ErrConnect is returned by Open, and by the repository methods when they
+// cannot connect, when the database cannot be reached.
 // It carries no host, user or password for the same reason.
 var ErrConnect = errors.New("cannot connect to database")
 

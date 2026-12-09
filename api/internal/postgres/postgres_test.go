@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"errors"
+	"net"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -81,14 +83,68 @@ func TestRepositoryErrorsDoNotLeakConnectionDetails(t *testing.T) {
 	_, listErr := repo.ListByGroup(ctx, workout.Core)
 	saveErr := repo.Save(ctx, workout.Exercise{ID: "e_00000000000000000000000000000001", Name: "X", Group: workout.Core})
 	for _, err := range []error{getErr, listErr, saveErr} {
-		if err == nil {
-			t.Fatal("want an error from an unreachable database")
+		assertNoLeak(t, err)
+	}
+}
+
+// assertNoLeak fails the test unless err is non-nil and holds no password, user,
+// host or database name of the test URLs. t is the test handle.
+func assertNoLeak(t *testing.T, err error) {
+	t.Helper()
+	if err == nil {
+		t.Fatal("want an error from an unreachable database")
+	}
+	for _, bad := range []string{"secretpw", "someuser", "127.0.0.1", "somedb"} {
+		if strings.Contains(err.Error(), bad) {
+			t.Errorf("error leaks %q: %v", bad, err)
 		}
-		for _, bad := range []string{"secretpw", "someuser", "127.0.0.1", "somedb"} {
-			if strings.Contains(err.Error(), bad) {
-				t.Errorf("error leaks %q: %v", bad, err)
-			}
-		}
+	}
+}
+
+// silentServer listens on a local port and never accepts or answers: the TCP
+// connect succeeds (the OS queues it) but the Postgres handshake hangs. That
+// gives a connect error that carries a context error, with no real database.
+// It returns the pool URL; t cleans the listener up.
+func silentServer(t *testing.T) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() })
+	return "postgres://someuser:secretpw@" + ln.Addr().String() + "/somedb?sslmode=disable"
+}
+
+// TestRepositoryKeepsContextErrorWhenConnecting checks that a deadline or a
+// cancel while the pool is connecting still matches errors.Is after the
+// repository wraps it (the HTTP layer needs context.Canceled for its 499 path),
+// and that nothing leaks. Limit: here pgx returns the plain context error, so
+// this does not run the ConnectError branch of dbError that keeps a context
+// cause; that branch is a guard for a driver path no test reaches yet.
+func TestRepositoryKeepsContextErrorWhenConnecting(t *testing.T) {
+	pool, err := pgxpool.New(context.Background(), silentServer(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	repo := NewExerciseRepository(pool)
+
+	timeoutCtx, stopTimeout := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer stopTimeout()
+	_, err = repo.Get(timeoutCtx, "e_00000000000000000000000000000001")
+	assertNoLeak(t, err)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("want DeadlineExceeded, got %v", err)
+	}
+
+	cancelCtx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	timer := time.AfterFunc(200*time.Millisecond, cancel)
+	defer timer.Stop()
+	_, err = repo.ListByGroup(cancelCtx, workout.Core)
+	assertNoLeak(t, err)
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("want Canceled, got %v", err)
 	}
 }
 
