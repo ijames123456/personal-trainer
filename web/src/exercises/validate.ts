@@ -21,22 +21,36 @@ export function countRunes(text: string): number {
   return Array.from(text).length;
 }
 
+const NEL = String.fromCharCode(0x85);
+const BOM = String.fromCharCode(0xfeff);
+
 /**
- * White space at either end, as Go `unicode.IsSpace` sees it. JS `\s` differs in
- * two code points: it has U+FEFF (Go does not) and lacks U+0085 (Go has it).
+ * Tells whether one UTF-16 unit is white space as Go `unicode.IsSpace` sees it.
+ * JS `\s` differs from Go in two code points: it has U+FEFF (Go does not) and
+ * lacks U+0085 (Go has it). A comparison of every code point (Node 24, Unicode 17)
+ * found no other difference. All white space is in the BMP, so one unit is enough.
+ * @param unit - a string of length 1.
+ * @returns true when Go would count it as white space.
  */
-const EDGE_SPACE = /^(?:(?!\uFEFF)[\s\u0085])+|(?:(?!\uFEFF)[\s\u0085])+$/gu;
+function isGoSpace(unit: string): boolean {
+  return unit !== BOM && (unit === NEL || /^\s$/u.test(unit));
+}
 
 /**
  * Trims like Go `strings.TrimSpace`, so the client never refuses a name the
  * server would accept (or the other way round) because of U+0085 or U+FEFF.
+ * Two index loops, not a regex: `(\s+)$` backtracks quadratically on a long
+ * run of spaces followed by a letter.
  * @param text - the string to trim.
  * @returns text without white space at both ends.
  */
 export function goTrim(text: string): string {
-  return text.replace(EDGE_SPACE, "");
+  let start = 0;
+  let end = text.length;
+  while (start < end && isGoSpace(text.charAt(start))) start++;
+  while (end > start && isGoSpace(text.charAt(end - 1))) end--;
+  return text.slice(start, end);
 }
-
 /**
  * Checks the name rules and returns a message, or undefined when the name is fine.
  * The server stays the authority: this only saves a round trip.

@@ -54,6 +54,7 @@ export function ExerciseLookup() {
       <input
         id="lookup-id"
         value={id}
+        readOnly={busy}
         onChange={(e) => {
           setId(e.target.value);
         }}

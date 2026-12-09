@@ -13,6 +13,24 @@ describe("goTrim", () => {
   });
 });
 
+describe("goTrim on edge cases", () => {
+  it("returns an empty string for all white space and for empty input", () => {
+    expect(goTrim("")).toBe("");
+    expect(goTrim(" \t\n" + String.fromCharCode(0x85, 0xa0, 0x2028))).toBe("");
+  });
+
+  it("stays fast on a long run of inner spaces (a regex would take seconds)", () => {
+    const text = "a" + " ".repeat(60_000) + "b";
+    const started = performance.now();
+    expect(goTrim(text)).toBe(text);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it("trims a surrogate-pair name without cutting it", () => {
+    expect(goTrim("  💪  ")).toBe("💪");
+  });
+});
+
 describe("countRunes", () => {
   it("counts code points, not UTF-16 units", () => {
     expect("💪".length).toBe(2);

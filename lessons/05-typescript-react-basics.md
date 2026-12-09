@@ -19,7 +19,7 @@ last_verified: 2026-12-10
 | ส่วน | สถานะ |
 |---|---|
 | `npm run lint` (ESLint `strictTypeChecked`), `npm run typecheck`, `npm run build` | ✅ 0 ปัญหา |
-| `npm test` (Vitest + Testing Library): 27 test ใน 5 ไฟล์ | ✅ ผ่านหมด |
+| `npm test` (Vitest + Testing Library): 30 test ใน 5 ไฟล์ | ✅ ผ่านหมด |
 | ทดสอบว่า test จับได้จริง: เปลี่ยน `Array.from(text).length` เป็น `text.length` → 2 test ล้ม; ปิดกิ่งแมป error ตามฟิลด์ใน `ExerciseForm` → test "server validation error" ล้ม; (หลังรีวิวรอบ 1) ลบ `isAbortError` ใน `readJSON` → test "rethrows an abort…" ล้ม; ลบเช็ค `controller.signal.aborted` ใน `ExercisesPage` → test "out of order" ล้ม; คืนโค้ดเดิมทุกครั้ง | ✅ |
 | smoke test: Go server พอร์ต 18080 + `npm run dev` พอร์ต 15173 + `curl` ผ่าน proxy (POST → 201, list, group ผิด → 400 envelope) | ✅ |
 | เปิดหน้าเว็บในเบราว์เซอร์จริงและกดฟอร์มเอง | ⏭️ ไม่ได้ทำ (ทดสอบผ่าน jsdom + curl เท่านั้น) |
@@ -59,7 +59,7 @@ last_verified: 2026-12-10
 | `src/exercises/types.ts` | `MUSCLE_GROUPS`, `MuscleGroup`, `Exercise`, `ApiResult<T>` |
 | `src/exercises/validate.ts` | กฎชื่อ/กลุ่มฝั่ง client (สะท้อน Go), `countRunes`, `goTrim`, `isExerciseId` |
 | `tsconfig.test.json` | แยก type ของ test (`vitest/globals`) ออกจากโค้ดแอป |
-| `src/api/client.ts` | `request<T>()` ไม่ throw, อ่าน error envelope |
+| `src/api/client.ts` | `request<T>()` ไม่ throw (ยกเว้น `AbortError`), อ่าน error envelope |
 | `src/exercises/api.ts` | `createExercise`, `listExercises`, `getExercise`, `parseExercise` |
 | `src/exercises/*.tsx` | `ExercisesPage`, `ExerciseForm`, `ExerciseList`, `ExerciseLookup` |
 | `.github/workflows/web-ci.yml` | lint + typecheck + test + build |
@@ -85,7 +85,7 @@ C# `JsonSerializer.Deserialize<Exercise>` ตรวจรูปร่างต�
 type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 ```
 
-หลังเช็ค `if (result.ok)` TypeScript รู้เองว่ามี `data` หรือ `error` (narrowing) `request` จึงไม่ throw: ล้มเครือข่าย → `network`, body ไม่ใช่ envelope → `bad_response` ข้อยกเว้นเดียวคือ `AbortError` ที่ปล่อยให้ผู้เรียก (หัวข้อ 4.5) ทั้งตอนรอ response และตอนอ่าน body (`readJSON` ต้อง rethrow เอง ไม่งั้น abort กลางการอ่าน body จะกลายเป็น `bad_response` ปลอม ซึ่งรีวิวรอบ 1 จับได้)
+หลังเช็ค `if (result.ok)` TypeScript รู้เองว่ามี `data` หรือ `error` (narrowing) `request` จึงไม่ throw (ยกเว้น `AbortError`): ล้มเครือข่าย → `network`, body ไม่ใช่ envelope → `bad_response` ข้อยกเว้นเดียวคือ `AbortError` ที่ปล่อยให้ผู้เรียก (หัวข้อ 4.5) ทั้งตอนรอ response และตอนอ่าน body (`readJSON` ต้อง rethrow เอง ไม่งั้น abort กลางการอ่าน body จะกลายเป็น `bad_response` ปลอม ซึ่งรีวิวรอบ 1 จับได้)
 
 ### 4.4 Controlled input และ form
 
@@ -103,7 +103,7 @@ useEffect(() => {
 }, [group, reload]);
 ```
 
-effect ใช้ซิงก์กับโลกนอก React (เครือข่าย) Cleanup ทำงานก่อน effect รอบถัดไป: ถ้าผู้ใช้สลับกลุ่มเร็ว คำตอบช้าของกลุ่มเก่าจะไม่เขียนทับรายการหรือ error ของกลุ่มใหม่ (มี 3 ชั้น: abort, เช็ค `controller.signal.aborted` ก่อนตั้ง state, และ state `loaded` ติดป้ายกลุ่ม หน้าจอแสดงเฉพาะเมื่อป้ายตรงกลุ่มที่เลือก จึงไม่เห็นรายการกลุ่มเก่าค้างตอนโหลดกลุ่มใหม่) มี test `ExercisesPage.test.tsx` ที่ fetch ปลอมไม่สนใจ abort เพื่อพิสูจน์ชั้นที่สอง `StrictMode` รัน effect สองรอบใน dev โดยตั้งใจเพื่อโชว์ว่าลืม cleanup หรือไม่ นั่นไม่ใช่บั๊กที่ต้องแก้ด้วย ref
+effect ใช้ซิงก์กับโลกนอก React (เครือข่าย) Cleanup ทำงานก่อน effect รอบถัดไป: ถ้าผู้ใช้สลับกลุ่มเร็ว คำตอบช้าของกลุ่มเก่าจะไม่เขียนทับรายการหรือ error ของกลุ่มใหม่ (มี 3 ชั้น: abort, เช็ค `controller.signal.aborted` ก่อนตั้ง state, และ state `loaded` ติดป้ายกลุ่ม หน้าจอแสดงเฉพาะเมื่อป้ายตรงกลุ่มที่เลือก จึงไม่เห็นรายการกลุ่มเก่าค้างตอนโหลดกลุ่มใหม่ แต่ถ้ากลับไปกลุ่มที่เคยโหลด หรือ reload หลังสร้าง ยังเห็นรายการเดิมของกลุ่มนั้นจนกว่าคำตอบใหม่มา ซึ่งตั้งใจ) มี test `ExercisesPage.test.tsx` ที่ fetch ปลอมไม่สนใจ abort เพื่อพิสูจน์ชั้นที่สอง `StrictMode` รัน effect สองรอบใน dev โดยตั้งใจเพื่อโชว์ว่าลืม cleanup หรือไม่ นั่นไม่ใช่บั๊กที่ต้องแก้ด้วย ref
 
 ### 4.6 Proxy แทน CORS
 
@@ -137,8 +137,9 @@ effect ใช้ซิงก์กับโลกนอก React (เครื�
 
 - ยังไม่มีข้อมูลออฟไลน์ (บท 7), ยังไม่ใช่ PWA, ไม่มี CORS (บท 12–13)
 - server ส่ง error แค่ฟิลด์เดียว; ถ้าอยากให้ครบต้องแก้ซอง (บท 12)
-- `trim()` ของ JS กับ `strings.TrimSpace` ของ Go ต่างกันที่ U+0085 (Go ตัด, JS ไม่ตัด) และ U+FEFF (JS ตัด, Go ไม่ตัด) จึงใช้ `goTrim` ใน `validate.ts` ที่ตัดแบบ Go; ตรวจเฉพาะสองจุดนี้ ยังไม่ได้เทียบทุก code point ของ `unicode.IsSpace` กับ `\s` ของ JS
-- ช่อง Find by ID ปิดปุ่มระหว่างรอ (กัน race) ส่วนฟอร์มสร้างก็ปิดปุ่มระหว่างส่ง
+- `trim()` ของ JS กับ `strings.TrimSpace` ของ Go ต่างกันที่ U+0085 (Go ตัด, JS ไม่ตัด) และ U+FEFF (JS ตัด, Go ไม่ตัด) จึงใช้ `goTrim` ใน `validate.ts` ที่ตัดแบบ Go (ลูป index ไม่ใช้ regex เพราะ regex ท้ายสตริงช้าแบบ quadratic เมื่อมีช่องว่างยาว); รีวิวรอบ 2 เทียบทุก code point (U+0000–U+10FFFF, Node 24 / Unicode 17) พบต่างแค่สองจุดนี้ แต่ `\s` ของ JS ตามเวอร์ชัน Unicode ของ engine ถ้ามีช่องว่างใหม่ในอนาคตอาจต่างได้
+- ช่อง Find by ID ปิดปุ่มและล็อกช่องพิมพ์ (`readOnly`) ระหว่างรอ (กัน race) ส่วนฟอร์มสร้างปิดปุ่มระหว่างส่ง
+- `isAbortError` เช็คชื่อ `AbortError` ไม่ใช้ `instanceof` เพราะ error อาจมาจาก realm อื่น (fetch ของ Node ใต้ jsdom); test พิสูจน์แล้วว่า `instanceof Error` ใช้ไม่ได้ใน test นี้
 - ไม่ได้ลองเปิดเบราว์เซอร์จริง (ดูตารางสถานะ)
 - `typescript` ปักที่ 6.0.3 เพราะ typescript-eslint 8.75.0 รองรับ `<6.1.0`; npm มี TS 7.0.2 แล้ว ต้องรอ typescript-eslint
 

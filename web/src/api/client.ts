@@ -29,10 +29,13 @@ function readEnvelope(body: unknown): ApiError | undefined {
 /**
  * Tells whether a thrown value is the error of an aborted fetch.
  * @param cause - anything caught in a catch block.
- * @returns true for a DOMException named AbortError.
+ * It checks the name, not `instanceof`: the error may come from another realm
+ * (Node's fetch under jsdom), where neither `DOMException` nor `Error` is the
+ * same class as ours (a test of this file proved it for `Error`).
+ * @returns true for an object whose name is AbortError.
  */
 export function isAbortError(cause: unknown): boolean {
-  return cause instanceof DOMException && cause.name === "AbortError";
+  return isRecord(cause) && cause["name"] === "AbortError";
 }
 
 /**
@@ -52,7 +55,8 @@ async function readJSON(res: Response): Promise<unknown> {
 }
 
 /**
- * Sends one request and returns a typed result. It never throws.
+ * Sends one request and returns a typed result. It never throws, except an
+ * AbortError when `init.signal` is aborted (that is the caller's own choice).
  * The body is `unknown` until `parse` accepts it: `as T` would prove nothing,
  * because TypeScript generics are erased at runtime.
  * @param path - path after the base URL, such as `/exercises`.
