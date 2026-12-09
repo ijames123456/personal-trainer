@@ -28,8 +28,16 @@ Workout, Set, Program, Profile, Goal, TDEE, Measurement and Coach are not in the
 | Package (under `api/`) | Owns | Must not |
 |---|---|---|
 | `internal/workout` | Domain, validation, use cases | Know about HTTP or the database |
+| `internal/httpapi` | Routes, JSON shapes (DTOs), status codes, middleware | Hold business rules; send internal error text to clients |
+| `cmd/server` | Wiring only: listener, `http.Server`, shutdown | Hold rules or routes |
 
 Other layers are added with their lessons.
+
+## API (lesson 2)
+- `POST /exercises` → 201; `GET /exercises/{id}` → 200; `GET /exercises?group=` → 200 `{"items":[...]}`. JSON fields: `id`, `name`, `group`.
+- Errors use `{"error":{"code","field"?,"message"}}`. Codes: `validation` (400), `invalid_json` (400), `not_found` (404), `too_large` (413), `unsupported_media_type` (415), `internal` (500).
+- Every `Service` and `Repository` method takes a `context.Context` first.
+- Logs hold the route pattern, status, duration and request ID: never the URL, query, headers or body.
 
 ## Planned direction (not built, pending approval in PROJECT_STATE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.

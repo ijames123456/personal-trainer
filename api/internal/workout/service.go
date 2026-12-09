@@ -1,6 +1,7 @@
 package workout
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -27,13 +28,14 @@ func NewService(repo Repository) *Service {
 
 // Add creates an exercise. It trims name, validates the result, and assigns
 // the ID itself, so a caller can never choose or overwrite an ID.
+// ctx carries cancellation from the caller down to the repository.
 // It returns the stored exercise, or a *ValidationError when a rule is broken.
-func (s *Service) Add(name string, group MuscleGroup) (Exercise, error) {
+func (s *Service) Add(ctx context.Context, name string, group MuscleGroup) (Exercise, error) {
 	e := Exercise{ID: newID(), Name: strings.TrimSpace(name), Group: group}
 	if err := e.Validate(); err != nil {
 		return Exercise{}, err
 	}
-	if err := s.repo.Save(e); err != nil {
+	if err := s.repo.Save(ctx, e); err != nil {
 		return Exercise{}, fmt.Errorf("add exercise: %w", err)
 	}
 	return e, nil
@@ -41,21 +43,22 @@ func (s *Service) Add(name string, group MuscleGroup) (Exercise, error) {
 
 // Get returns the exercise with the given id, or an error wrapping ErrNotFound.
 // A malformed id is a *ValidationError, so the repository never sees it and it
-// is never copied into an error message.
-func (s *Service) Get(id string) (Exercise, error) {
+// is never copied into an error message. ctx carries cancellation to the repository.
+func (s *Service) Get(ctx context.Context, id string) (Exercise, error) {
 	if !validID(id) {
 		return Exercise{}, &ValidationError{Field: "id", Message: "is not a valid exercise ID"}
 	}
-	return s.repo.Get(id)
+	return s.repo.Get(ctx, id)
 }
 
 // ListByGroup returns the exercises of group g ordered by ID.
 // An unknown group is a *ValidationError, not an empty list: a typo should be visible.
-func (s *Service) ListByGroup(g MuscleGroup) ([]Exercise, error) {
+// ctx carries cancellation to the repository.
+func (s *Service) ListByGroup(ctx context.Context, g MuscleGroup) ([]Exercise, error) {
 	if err := validateGroup(g); err != nil {
 		return nil, err
 	}
-	return s.repo.ListByGroup(g)
+	return s.repo.ListByGroup(ctx, g)
 }
 
 // newID returns "e_" followed by 128 random bits in lower-case hex.

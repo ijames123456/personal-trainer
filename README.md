@@ -2,16 +2,16 @@
 
 A personal-trainer app for the phone: workout log, training programs, calorie targets from body data, and later an AI coach. It is a learning project; the plan is in [ROADMAP.md](ROADMAP.md) (in Thai).
 
-**Status:** planning. There is a small Go domain package (`api/internal/workout`: exercises, validation, in-memory repository, tests). There is no web app, no database and no agent yet.
+**Status:** early. The Go API has a domain package (`api/internal/workout`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) with an in-memory repository. There is no web app, no database and no agent yet.
 
 ## Layout
 
 | Folder | Content | State |
 |---|---|---|
-| `api/` | Go API | domain package only |
+| `api/` | Go API | domain + HTTP, in-memory data |
 | `web/` | React PWA, offline-first | not started |
 | `agent/` | Python AI coach | not started |
-| `lessons/` | The lessons in order (in Thai) | lesson 1 |
+| `lessons/` | The lessons in order (in Thai) | lessons 1-2 |
 
 ## Run the tests
 
@@ -20,6 +20,17 @@ Requires Go 1.25 or later.
 ```bash
 cd api
 go test -count=1 ./...
+```
+
+## Run the server
+
+Data is kept in memory and lost on exit. The server listens on `127.0.0.1:8080`; set `ADDR` to change it.
+
+```bash
+cd api
+go run ./cmd/server
+curl -X POST localhost:8080/exercises -H "Content-Type: application/json" -d '{"name":"Squat","group":"legs"}'
+curl "localhost:8080/exercises?group=legs"
 ```
 
 ## More documents
