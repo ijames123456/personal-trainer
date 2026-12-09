@@ -67,8 +67,8 @@ func TestInputIsRedacted(t *testing.T) {
 	for _, out := range []string{fmt.Sprintf("%v", in), fmt.Sprintf("%+v", in), fmt.Sprintf("%#v", in), fmt.Sprintf("%f", in), logBuf.String()} {
 		assertNoSecrets(t, out)
 	}
-	if !strings.Contains(logBuf.String(), redacted) {
-		t.Errorf("slog should print %q, got %s", redacted, logBuf.String())
+	if !strings.Contains(logBuf.String(), redactedInput) {
+		t.Errorf("slog should print %q, got %s", redactedInput, logBuf.String())
 	}
 }
 
@@ -82,5 +82,19 @@ func TestRedactionLimitUnexportedField(t *testing.T) {
 	p, _ := New(valid(), now)
 	if out := fmt.Sprintf("%+v", holder{p}); !strings.Contains(out, "72.5") {
 		t.Fatalf("expected the known leak, got %q", out)
+	}
+}
+
+// TestRedactionLimitsOfFmtAndSlog documents the limits no method can fix: %p on
+// a value and a nested Input in a JSON log still print the values.
+func TestRedactionLimitsOfFmtAndSlog(t *testing.T) {
+	p, _ := New(valid(), now)
+	if out := fmt.Sprintf("%p", p); !strings.Contains(out, "72.5") {
+		t.Errorf("expected the known %%p leak, got %q", out)
+	}
+	var logBuf bytes.Buffer
+	slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{ReplaceAttr: dropTime})).Info("got", "inputs", []Input{valid()})
+	if !strings.Contains(logBuf.String(), "72.5") {
+		t.Errorf("expected the known nested-Input leak, got %s", logBuf.String())
 	}
 }
