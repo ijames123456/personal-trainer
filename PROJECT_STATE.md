@@ -3,9 +3,9 @@
 > อัปเดตล่าสุด: 9 ธ.ค. 2026 · โดย: บทที่ 2
 
 ## Current
-- Phase: Go backend (บทที่ 2 merge แล้ว PR #4)
+- Phase: Go backend (บทที่ 2 merge เข้า `master` แล้วผ่าน PR #4, merge commit `2bde064`)
 - สถานะ: บทที่ 1–2 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, ฐานข้อมูล, CI
-- หมายเหตุ: งานแก้ไฟล์ทำใน worktree
+- หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #4 ลบแล้ว
 
 ## Decisions Log
 | วันที่ | การตัดสินใจ | เหตุผล | สถานะ |
@@ -41,13 +41,13 @@
 - 2026-12-09: เปลี่ยน AI coach จาก Python เป็น Go (`api/internal/coach`): แก้ CLAUDE.md, CONTEXT.md, README.md, ROADMAP.md, PROJECT_STATE.md (เอกสารเท่านั้น ยังไม่มีโค้ด) ใน branch `worktree-coach-in-go`; แก้ตามผล Opus review (`.gitignore`, สถานะแถวเก่า)
 - 2026-12-09: บทที่ 2 เขียนแล้ว: `api/internal/httpapi`, `api/cmd/server`, เพิ่ม `ctx` ใน `workout`, `lessons/02-...md`; Exercise `GET /exercises?group=` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
 - รันแล้ว 2026-12-09 (บทที่ 2): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues, mutation 2 จุดทำให้ test ล้มจริง, รัน binary พอร์ต 18080 + `curl` ผ่าน
+- 2026-12-09: PR #4 (บทที่ 2) ผ่าน Opus review 3 รอบ (รอบ 1: ข้อเท็จจริง `WriteTimeout` ในบท, test ที่ผ่านแบบผิด, `context.Canceled` → 499 แบบ debug, test ปิดสุภาพ; รอบ 2–3: 499 เฉพาะเมื่อ ctx ของ request หมดอายุ, test กรณี cancel ภายใน) แล้ว merge โดยผู้เรียนสั่ง; ผล ณ commit สุดท้าย `ee6d94a`: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues; ลบ branch และ worktree แล้ว
 
 ## In Progress
 - บทที่ 1–2: ผู้เรียนอ่านบทและตอบ Knowledge Check
 - ยังไม่ได้รัน: `go test -race` (ไม่มี gcc ต้องใช้ Docker; Docker daemon ปิดอยู่ตอนลอง), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
 
 ## Next
-- commit + เปิด PR ของบทที่ 2 เมื่อผู้เรียนสั่ง; Opus review หลังเปิด PR
 - บทที่ 3: PostgreSQL + pgx + migration
 
 ## Open Questions
