@@ -81,3 +81,42 @@ jobs:
           cache-dependency-path: api/go.mod
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  integration:
+    name: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Throwaway database inside this job only; not a real secret.
+          # The name must end in _test: the tests delete data.
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: personal_trainer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d personal_trainer_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:ci-only@127.0.0.1:5432/personal_trainer_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: api/go.mod
+      - name: test against PostgreSQL
+        # Why: a skipped test would pass silently (e.g. if the URL is lost),
+        # so fail the job when any test reports SKIP.
+        run: |
+          go test -count=1 -v ./internal/postgres/... | tee integration.log
+          test "${PIPESTATUS[0]}" -eq 0
+          if grep -q -- '--- SKIP' integration.log; then echo "tests were skipped"; exit 1; fi
