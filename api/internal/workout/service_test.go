@@ -1,11 +1,15 @@
 package workout
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"sync"
 	"testing"
 )
+
+// ctx0 is the context for tests that do not exercise cancellation.
+var ctx0 = context.Background()
 
 // TestAddValidation checks each rule with a table of inputs.
 // It takes the test handle; a failing row fails only its own subtest.
@@ -30,7 +34,7 @@ func TestAddValidation(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := NewService(NewMemoryRepository()).Add(tt.input, tt.group)
+			_, err := NewService(NewMemoryRepository()).Add(ctx0, tt.input, tt.group)
 			assertField(t, err, tt.wantField)
 		})
 	}
@@ -64,7 +68,7 @@ func assertField(t *testing.T, err error, wantField string) {
 // TestAddAssignsIDAndTrimsName checks the server-side rules of Add.
 func TestAddAssignsIDAndTrimsName(t *testing.T) {
 	svc := NewService(NewMemoryRepository())
-	e, err := svc.Add("  Bench press  ", Chest)
+	e, err := svc.Add(ctx0, "  Bench press  ", Chest)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,11 +80,11 @@ func TestAddAssignsIDAndTrimsName(t *testing.T) {
 // TestAddThenGet checks the round trip through the repository.
 func TestAddThenGet(t *testing.T) {
 	svc := NewService(NewMemoryRepository())
-	added, err := svc.Add("Deadlift", Back)
+	added, err := svc.Add(ctx0, "Deadlift", Back)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := svc.Get(added.ID)
+	got, err := svc.Get(ctx0, added.ID)
 	if err != nil || got != added {
 		t.Fatalf("want %+v, got %+v (err %v)", added, got, err)
 	}
@@ -88,7 +92,7 @@ func TestAddThenGet(t *testing.T) {
 
 // TestGetNotFound checks that errors.Is sees ErrNotFound through the wrapping.
 func TestGetNotFound(t *testing.T) {
-	_, err := NewService(NewMemoryRepository()).Get(idPrefix + strings.Repeat("0", idHexLength))
+	_, err := NewService(NewMemoryRepository()).Get(ctx0, idPrefix+strings.Repeat("0", idHexLength))
 	if !errors.Is(err, ErrNotFound) {
 		t.Fatalf("want ErrNotFound, got %v", err)
 	}
@@ -98,7 +102,7 @@ func TestGetNotFound(t *testing.T) {
 // appears in the error text.
 func TestGetMalformedID(t *testing.T) {
 	for _, id := range []string{"", "e_missing", "x_" + strings.Repeat("0", 32), "e_" + strings.Repeat("A", 32), "e_" + strings.Repeat("z", 32)} {
-		_, err := NewService(NewMemoryRepository()).Get(id)
+		_, err := NewService(NewMemoryRepository()).Get(ctx0, id)
 		assertField(t, err, "id")
 		if id != "" && strings.Contains(err.Error(), id) {
 			t.Fatalf("error text echoes the id %q", id)
@@ -112,13 +116,13 @@ type failingRepo struct{ *MemoryRepository }
 var errBoom = errors.New("disk on fire")
 
 // Save returns errBoom without storing anything.
-func (failingRepo) Save(Exercise) error { return errBoom }
+func (failingRepo) Save(context.Context, Exercise) error { return errBoom }
 
 // TestAddWrapsRepositoryError checks that a storage failure is wrapped, not
 // swallowed, and is not a validation error.
 func TestAddWrapsRepositoryError(t *testing.T) {
 	svc := NewService(failingRepo{NewMemoryRepository()})
-	_, err := svc.Add("Squat", Legs)
+	_, err := svc.Add(ctx0, "Squat", Legs)
 	var ve *ValidationError
 	if !errors.Is(err, errBoom) || errors.As(err, &ve) {
 		t.Fatalf("want wrapped errBoom, got %v", err)
@@ -130,11 +134,11 @@ func TestSaveIsAnUpsert(t *testing.T) {
 	repo := NewMemoryRepository()
 	id := idPrefix + strings.Repeat("a", idHexLength)
 	for _, name := range []string{"Squat", "Front squat"} {
-		if err := repo.Save(Exercise{ID: id, Name: name, Group: Legs}); err != nil {
+		if err := repo.Save(ctx0, Exercise{ID: id, Name: name, Group: Legs}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	list, err := repo.ListByGroup(Legs)
+	list, err := repo.ListByGroup(ctx0, Legs)
 	if err != nil || len(list) != 1 || list[0].Name != "Front squat" {
 		t.Fatalf("want one updated record, got %+v", list)
 	}
@@ -146,14 +150,14 @@ func TestListByGroup(t *testing.T) {
 	svc := NewService(NewMemoryRepository())
 	// 20 random IDs make a missing sort show up in practically every run.
 	for range 20 {
-		if _, err := svc.Add("Squat", Legs); err != nil {
+		if _, err := svc.Add(ctx0, "Squat", Legs); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := svc.Add("Bench press", Chest); err != nil {
+	if _, err := svc.Add(ctx0, "Bench press", Chest); err != nil {
 		t.Fatal(err)
 	}
-	legs, err := svc.ListByGroup(Legs)
+	legs, err := svc.ListByGroup(ctx0, Legs)
 	if err != nil || len(legs) != 20 {
 		t.Fatalf("want 20 legs exercises, got %d (err %v)", len(legs), err)
 	}
@@ -162,12 +166,34 @@ func TestListByGroup(t *testing.T) {
 			t.Fatalf("want legs only, ordered by ID, got %+v", legs)
 		}
 	}
-	back, err := svc.ListByGroup(Back)
+	back, err := svc.ListByGroup(ctx0, Back)
 	if err != nil || len(back) != 0 {
 		t.Fatalf("want an empty list, got %d (err %v)", len(back), err)
 	}
-	_, err = svc.ListByGroup(MuscleGroup("neck"))
+	_, err = svc.ListByGroup(ctx0, MuscleGroup("neck"))
 	assertField(t, err, "group")
+}
+
+// TestCancelledContextStopsWork checks that a context that is already done
+// reaches the repository: every call fails with context.Canceled and stores nothing.
+func TestCancelledContextStopsWork(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	repo := NewMemoryRepository()
+	svc := NewService(repo)
+	if _, err := svc.Add(ctx, "Squat", Legs); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Add: want context.Canceled, got %v", err)
+	}
+	if _, err := svc.Get(ctx, idPrefix+strings.Repeat("0", idHexLength)); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Get: want context.Canceled, got %v", err)
+	}
+	if _, err := svc.ListByGroup(ctx, Legs); !errors.Is(err, context.Canceled) {
+		t.Fatalf("ListByGroup: want context.Canceled, got %v", err)
+	}
+	list, err := repo.ListByGroup(ctx0, Legs)
+	if err != nil || len(list) != 0 {
+		t.Fatalf("want nothing stored, got %d (err %v)", len(list), err)
+	}
 }
 
 // TestConcurrentUse adds and lists from many goroutines at once. It passes
@@ -179,7 +205,7 @@ func TestConcurrentUse(t *testing.T) {
 		wg.Go(func() { addAndList(t, svc) })
 	}
 	wg.Wait()
-	all, err := svc.ListByGroup(Core)
+	all, err := svc.ListByGroup(ctx0, Core)
 	if err != nil || len(all) != 8*20 {
 		t.Fatalf("want 160 exercises, got %d (err %v)", len(all), err)
 	}
@@ -189,11 +215,11 @@ func TestConcurrentUse(t *testing.T) {
 // It reports problems with t.Error because it runs outside the test goroutine.
 func addAndList(t *testing.T, svc *Service) {
 	for range 20 {
-		if _, err := svc.Add("Plank", Core); err != nil {
+		if _, err := svc.Add(ctx0, "Plank", Core); err != nil {
 			t.Error(err)
 			return
 		}
-		if _, err := svc.ListByGroup(Core); err != nil {
+		if _, err := svc.ListByGroup(ctx0, Core); err != nil {
 			t.Error(err)
 			return
 		}

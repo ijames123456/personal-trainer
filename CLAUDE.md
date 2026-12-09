@@ -28,7 +28,9 @@ This is a **learning project**: the learner knows C#, Python and JavaScript/Type
 On this machine (Windows):
 - No gcc: `-race` needs the Docker image above.
 - Run `scripts/*.sh` with Git Bash, not the WSL `bash`.
-- Ports and other limits: add them here when found.
+- The server defaults to `127.0.0.1:8080` (set `ADDR` to change it). Whether 8080 is free on this machine is not checked; the lesson 2 smoke test used 18080.
+- Docker Desktop's daemon may be off: `docker run` fails with "failed to connect to the docker API"; start Docker Desktop before `-race`.
+- Other ports and limits: add them here when found.
 
 ## Code rules
 - Every function has a doc comment that describes its arguments and return values (Go: a doc comment starting with the function name; TypeScript: JSDoc; Python: docstring). Other comments still explain "why".

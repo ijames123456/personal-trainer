@@ -1,6 +1,7 @@
 package workout
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"sync"
@@ -21,8 +22,12 @@ func NewMemoryRepository() *MemoryRepository {
 	return &MemoryRepository{byID: make(map[string]Exercise)}
 }
 
-// Save stores e under e.ID, replacing any previous value. It never fails.
-func (r *MemoryRepository) Save(e Exercise) error {
+// Save stores e under e.ID, replacing any previous value.
+// It fails only when ctx is already done; the error is ctx.Err().
+func (r *MemoryRepository) Save(ctx context.Context, e Exercise) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.byID[e.ID] = e
@@ -31,7 +36,11 @@ func (r *MemoryRepository) Save(e Exercise) error {
 
 // Get returns the exercise with the given id.
 // When there is none, the error wraps ErrNotFound with the id for the log.
-func (r *MemoryRepository) Get(id string) (Exercise, error) {
+// It returns ctx.Err() when ctx is already done.
+func (r *MemoryRepository) Get(ctx context.Context, id string) (Exercise, error) {
+	if err := ctx.Err(); err != nil {
+		return Exercise{}, err
+	}
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	e, ok := r.byID[id]
@@ -43,7 +52,11 @@ func (r *MemoryRepository) Get(id string) (Exercise, error) {
 
 // ListByGroup returns the exercises of group g ordered by ID.
 // The result is a new slice, so the caller cannot change the stored data.
-func (r *MemoryRepository) ListByGroup(g MuscleGroup) ([]Exercise, error) {
+// It returns ctx.Err() when ctx is already done.
+func (r *MemoryRepository) ListByGroup(ctx context.Context, g MuscleGroup) ([]Exercise, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	out := make([]Exercise, 0)

@@ -15,7 +15,7 @@
 | บท | หัวข้อ | ผลที่ได้ | สถานะ |
 |---|---|---|---|
 | 1 | Go fundamentals + ตั้ง toolchain | `internal/workout`, ตัดสินใจคำสั่ง check/test/lint | ทำแล้ว (รอผู้เรียนอ่าน) |
-| 2 | `net/http`, context, middleware | REST ของ Exercise | ร่าง |
+| 2 | `net/http`, context, middleware | REST ของ Exercise | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 3 | PostgreSQL + pgx + migration | เก็บ Exercise ใน DB | ร่าง |
 | 4 | Profile domain (Go) | น้ำหนัก ส่วนสูง ปีเกิด เพศสำหรับสูตร กิจกรรม เป้าหมาย + validation | ร่าง |
 | 5 | TypeScript + React เบื้องต้น (เทียบ C#/JS) | `web/` เริ่มต้น | ร่าง |

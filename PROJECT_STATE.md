@@ -1,11 +1,11 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 9 ธ.ค. 2026 · โดย: ตั้งโปรเจกต์ + บทที่ 1
+> อัปเดตล่าสุด: 9 ธ.ค. 2026 · โดย: บทที่ 2
 
 ## Current
-- Phase: เริ่มต้น (commit แรก `316b395` push แล้ว; แก้ผล review ใน branch `review-fixes`)
-- สถานะ: บทที่ 1 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `agent/`, ฐานข้อมูล, CI
-- หมายเหตุ: ไฟล์แรกเขียนใน checkout หลักเพราะยังไม่มี commit; งานถัดไปทำใน worktree
+- Phase: Go backend (บทที่ 2 เขียนแล้วใน branch `worktree-lesson-02-net-http` ยังไม่ commit/PR)
+- สถานะ: บทที่ 1–2 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `agent/`, ฐานข้อมูล, CI
+- หมายเหตุ: งานแก้ไฟล์ทำใน worktree `.claude/worktrees/lesson-02-net-http`
 
 ## Decisions Log
 | วันที่ | การตัดสินใจ | เหตุผล | สถานะ |
@@ -22,6 +22,7 @@
 | 2026-12-09 | คำสั่ง check/test/lint ตัดสินในบทที่ 1 | ยังไม่มีโค้ด | อนุมัติ 2026-12-09: gofmt, go vet, golangci-lint v2.15.0 (ปักเวอร์ชัน), go test -count=1, -race ใน Docker; อัปเดต CLAUDE.md แล้ว |
 | 2026-12-09 | สูตร BMR/TDEE/macro/เพดานแคลอรี่ตาม ROADMAP หัวข้อ 3 | ข้อเสนอของ Opus | รออนุมัติ (ยังไม่ได้ตรวจกับแหล่งอ้างอิง) |
 | 2026-12-09 | Exercise: ID `e_`+128 บิต, ชื่อ ≤ 100 ตัวอักษร, กลุ่มกล้ามเนื้อ 6 กลุ่ม, `Save` เป็น upsert, กลุ่มไม่รู้จักตอน list = validation error | ต้องเลือกกติกาเพื่อเขียนบทที่ 1 | รออนุมัติ |
+| 2026-12-09 | API บทที่ 2: `POST /exercises`, `GET /exercises/{id}`, `GET /exercises?group=`; JSON `id/name/group`; ซอง error `{"error":{code,field,message}}`; list = `{"items":[]}`; body ≤ 16 KiB; `127.0.0.1:8080` ผ่าน `ADDR`; `Service`/`Repository` รับ `ctx` ตัวแรก | แผน Opus | อนุมัติ 2026-12-09 |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
@@ -36,15 +37,16 @@
 - 2026-12-09: `api/internal/workout` (Exercise, Repository, MemoryRepository, Service, test): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน
 - 2026-12-09: Opus review commit แรก แล้วแก้ใน branch `review-fixes`: ข้อเท็จจริง TS ในบท, `rand.Read` ไม่คืน error, ตรวจชื่อ (UTF-8/ตัวควบคุม), `Get` ตรวจรูปแบบ ID, test เพิ่ม (ลำดับ, round trip, repo ล้ม, upsert, concurrent), `.gitignore` ไม่แยกตัวพิมพ์ใหญ่เล็ก, ลบชื่อรุ่น InBody; รอ Opus review ซ้ำ
 - 2026-12-09: บทที่ 1 เขียนแล้ว; Exercise `ListByGroup` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
+- 2026-12-09: บทที่ 2 เขียนแล้ว: `api/internal/httpapi`, `api/cmd/server`, เพิ่ม `ctx` ใน `workout`, `lessons/02-...md`; Exercise `GET /exercises?group=` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
+- รันแล้ว 2026-12-09 (บทที่ 2): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues, mutation 2 จุดทำให้ test ล้มจริง, รัน binary พอร์ต 18080 + `curl` ผ่าน
 
 ## In Progress
-- บทที่ 1: ผู้เรียนอ่านบทและตอบ Knowledge Check
-- รันแล้ว 2026-12-09: golangci-lint v2.15.0 = 0 issues
-- ยังไม่ได้รัน: `go test -race` (ไม่มี gcc ต้องใช้ Docker), CI
+- บทที่ 1–2: ผู้เรียนอ่านบทและตอบ Knowledge Check
+- ยังไม่ได้รัน: `go test -race` (ไม่มี gcc ต้องใช้ Docker; Docker daemon ปิดอยู่ตอนลอง), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
 
 ## Next
-- เปิด PR ของ `review-fixes` และ merge เมื่อผู้เรียนสั่ง
-- บทที่ 2: `net/http`
+- commit + เปิด PR ของบทที่ 2 เมื่อผู้เรียนสั่ง; Opus review หลังเปิด PR
+- บทที่ 3: PostgreSQL + pgx + migration
 
 ## Open Questions
 - Auth ข้ามโดเมนระหว่าง `web/` กับ `api/` ที่ deploy (cookie หรือแบบอื่น)
@@ -69,5 +71,8 @@
 | `ROADMAP.md` | แผนบท onboarding/TDEE/InBody และความเสี่ยง |
 | `README.md` | ภาพรวมและวิธีรัน |
 | `lessons/01-go-fundamentals-and-toolchain.md` | บทที่ 1 |
+| `lessons/02-net-http-context-middleware.md` | บทที่ 2 |
 | `api/internal/workout/` | โดเมน Exercise (`exercise.go`, `repository.go`, `memory.go`, `service.go`, `service_test.go`) |
+| `api/internal/httpapi/` | ชั้น HTTP (`server.go`, `exercises.go`, `json.go`, `errors.go`, `middleware.go`, `server_test.go`) |
+| `api/cmd/server/` | `main.go` wiring + ปิดสุภาพ, `main_test.go` |
 | `InBody-*.csv` | ข้อมูลส่วนตัวของผู้เรียน อยู่ใน `.gitignore` ห้าม commit |
