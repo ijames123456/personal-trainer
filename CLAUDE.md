@@ -26,7 +26,10 @@ This is a **learning project**: the learner knows C#, Python and JavaScript/Type
 - Race detector: `go test -race -count=1 ./...` in the `golang` Docker image (command in README once it is tested).
 - Database: `docker compose up -d` in `api/` (needs `api/.env`, copy `.env.example`); Postgres is on `127.0.0.1:55432`. Apply migrations with `go run ./cmd/migrate` (needs `DATABASE_URL`). Integration tests: set `TEST_DATABASE_URL` to a database ending in `_test`; unset means they skip.
 - `-race` in Docker reaches the database through `host.docker.internal:55432` (not tried yet).
-- The commands for `web/` are added when that folder exists. The AI coach lives in `api/`, so it uses the commands above.
+- Commands in `web/` (Node 24+; versions are pinned exactly in `package.json`): `npm ci` · `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` · `npm run dev`. CI: `web-ci.yml`, job `web` (not a required check yet). `typescript` is pinned to 6.0.3 because typescript-eslint 8.75.0 supports `<6.1.0` only; raise both together.
+- Dev: `web/` calls `/api/...` and Vite proxies it to the Go API (`API_TARGET`, default `http://127.0.0.1:8080`), so there is no CORS yet. `npm run dev` listens on `localhost`, so use `localhost`, not `127.0.0.1`, in `curl`.
+- Run npm from inside `web/` (`cd web`). `npm --prefix web run test` from another folder makes Vitest fail with `Cannot read properties of undefined (reading 'config')`.
+- The AI coach lives in `api/`, so it uses the Go commands above.
 
 On this machine (Windows):
 - No gcc: `-race` needs the Docker image above.

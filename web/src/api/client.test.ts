@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from "vitest";
+import { createExercise, listExercises } from "../exercises/api";
+
+/**
+ * Replaces global fetch with a fake that answers once.
+ * @param status - HTTP status of the fake answer.
+ * @param body - value sent back as JSON text (a string is sent as is).
+ */
+function stubFetch(status: number, body: unknown) {
+  const text = typeof body === "string" ? body : JSON.stringify(body);
+  const fake = vi.fn(() => Promise.resolve(new Response(text, { status })));
+  vi.stubGlobal("fetch", fake);
+  return fake;
+}
+
+describe("api client", () => {
+  it("returns data for a good list", async () => {
+    stubFetch(200, { items: [{ id: "e_1", name: "Squat", group: "legs" }] });
+    const result = await listExercises("legs");
+    expect(result).toEqual({ ok: true, data: [{ id: "e_1", name: "Squat", group: "legs" }] });
+  });
+
+  it("sends the group in the query string", async () => {
+    const fake = stubFetch(200, { items: [] });
+    await listExercises("legs");
+    expect(fake).toHaveBeenCalledWith("/api/exercises?group=legs", {});
+  });
+
+  it("maps the server error envelope, keeping the field", async () => {
+    stubFetch(400, { error: { code: "validation", field: "name", message: "must not be blank" } });
+    const result = await createExercise({ name: "", group: "legs" });
+    expect(result).toEqual({ ok: false, error: { code: "validation", field: "name", message: "must not be blank" } });
+  });
+
+  it("does not trust a body of the wrong shape", async () => {
+    stubFetch(200, { items: [{ id: 1, name: "Squat", group: "legs" }] });
+    const result = await listExercises("legs");
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response" } });
+  });
+
+  it("treats a non-JSON error body as bad_response", async () => {
+    stubFetch(502, "<html>bad gateway</html>");
+    const result = await listExercises("legs");
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response" } });
+  });
+
+  it("maps a fetch failure to network", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+    const result = await listExercises("legs");
+    expect(result).toMatchObject({ ok: false, error: { code: "network" } });
+  });
+});
