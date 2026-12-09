@@ -77,7 +77,7 @@ func validateName(name string) error {
 		return &ValidationError{Field: "name", Message: "must be valid UTF-8"}
 	}
 	if utf8.RuneCountInString(name) > maxNameLength {
-		return &ValidationError{Field: "name", Message: fmt.Sprintf("must be at most %d characters", maxNameLength)}
+		return &ValidationError{Field: "name", Message: fmt.Sprintf("must be at most %d runes", maxNameLength)}
 	}
 	if strings.ContainsFunc(name, unicode.IsControl) {
 		return &ValidationError{Field: "name", Message: "must not contain control characters"}

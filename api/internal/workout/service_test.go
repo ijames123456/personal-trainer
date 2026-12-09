@@ -97,7 +97,7 @@ func TestGetNotFound(t *testing.T) {
 // TestGetMalformedID checks that a bad ID is a validation error and never
 // appears in the error text.
 func TestGetMalformedID(t *testing.T) {
-	for _, id := range []string{"", "e_missing", "x_" + strings.Repeat("0", 32), "e_" + strings.Repeat("A", 32)} {
+	for _, id := range []string{"", "e_missing", "x_" + strings.Repeat("0", 32), "e_" + strings.Repeat("A", 32), "e_" + strings.Repeat("z", 32)} {
 		_, err := NewService(NewMemoryRepository()).Get(id)
 		assertField(t, err, "id")
 		if id != "" && strings.Contains(err.Error(), id) {
@@ -134,8 +134,8 @@ func TestSaveIsAnUpsert(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	list, _ := repo.ListByGroup(Legs)
-	if len(list) != 1 || list[0].Name != "Front squat" {
+	list, err := repo.ListByGroup(Legs)
+	if err != nil || len(list) != 1 || list[0].Name != "Front squat" {
 		t.Fatalf("want one updated record, got %+v", list)
 	}
 }
@@ -144,17 +144,18 @@ func TestSaveIsAnUpsert(t *testing.T) {
 // ordered by ID, and an unknown group is a validation error.
 func TestListByGroup(t *testing.T) {
 	svc := NewService(NewMemoryRepository())
-	for _, in := range []struct {
-		name  string
-		group MuscleGroup
-	}{{"Squat", Legs}, {"Lunge", Legs}, {"Leg press", Legs}, {"Bench press", Chest}} {
-		if _, err := svc.Add(in.name, in.group); err != nil {
+	// 20 random IDs make a missing sort show up in practically every run.
+	for range 20 {
+		if _, err := svc.Add("Squat", Legs); err != nil {
 			t.Fatal(err)
 		}
 	}
+	if _, err := svc.Add("Bench press", Chest); err != nil {
+		t.Fatal(err)
+	}
 	legs, err := svc.ListByGroup(Legs)
-	if err != nil || len(legs) != 3 {
-		t.Fatalf("want 3 legs exercises, got %d (err %v)", len(legs), err)
+	if err != nil || len(legs) != 20 {
+		t.Fatalf("want 20 legs exercises, got %d (err %v)", len(legs), err)
 	}
 	for i, e := range legs {
 		if e.Group != Legs || (i > 0 && legs[i-1].ID >= e.ID) {

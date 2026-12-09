@@ -25,5 +25,5 @@ __pycache__/
 Thumbs.db
 
 # Personal body-composition exports (health data): never commit
-[Ii]n[Bb]ody*.[Cc][Ss][Vv]
-[Ii]n[Bb]ody*.[Xx][Ll][Ss]*
+[Ii][Nn][Bb][Oo][Dd][Yy]*.[Cc][Ss][Vv]
+[Ii][Nn][Bb][Oo][Dd][Yy]*.[Xx][Ll][Ss]*
