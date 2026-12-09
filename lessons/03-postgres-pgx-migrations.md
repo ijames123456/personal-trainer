@@ -74,7 +74,7 @@ api/
 `0001_create_exercises.sql` สร้างตารางเดียว มี 3 เรื่องที่ควรรู้:
 
 - คอลัมน์ชื่อ `muscle_group` เพราะ `group` เป็นคำสงวนของ SQL
-- `id ... COLLATE "C"`: `ORDER BY id` เทียบเป็นไบต์เหมือน `sort.Slice` บน string ของ Go ถ้าใช้ locale collation ของ DB ลำดับอาจต่างจาก `MemoryRepository` และ contract test จะล้ม
+- `id ... COLLATE "C"`: `ORDER BY id` เทียบเป็นไบต์เหมือน `sort.Slice` บน string ของ Go ถ้าใช้ locale collation ของ DB ลำดับอาจต่างจาก `MemoryRepository` ตอนนี้ `CHECK` จำกัด id เป็น `e_` + เลขฐานสิบหกตัวเล็ก ซึ่ง collation ทั่วไป (เช่น `en_US.utf8`) เรียงเหมือนไบต์อยู่แล้ว จึงเป็นเครื่องกันไว้เผื่อรูปแบบ id เปลี่ยนในอนาคต ไม่ใช่สิ่งที่ test ปัจจุบันจับได้
 - `CHECK` (รูปแบบ id, ความยาวชื่อ, 6 กลุ่ม) ซ้ำกับ `Validate` ในโดเมน เป็นด่านที่สองเผื่อมีโค้ดอื่นเขียน SQL ตรง ข้อเสีย: เพิ่มกลุ่มใหม่ต้องมี migration ใหม่
 
 runner (`migrate.go`) ทำงานใน transaction เดียว: ล็อกด้วย `pg_advisory_xact_lock` (runner สองตัวพร้อมกันจะรอกัน) → สร้าง `schema_migrations` ถ้ายังไม่มี → ไล่ไฟล์ตามชื่อ: ถ้า apply แล้วต้อง checksum ตรงเดิม ไม่เช่นนั้น error `changed after it was applied; add a new file instead` ถ้ายังไม่ apply ให้รันแล้วบันทึก DDL ของ Postgres อยู่ใน transaction ได้ ถ้าไฟล์ใดล้ม ทั้งหมดย้อนกลับ
@@ -86,8 +86,8 @@ runner (`migrate.go`) ทำงานใน transaction เดียว: ล็�
 1. **Pool หนึ่งตัวต่อ process** สร้างตอนเริ่มใน `newRepository` ปิดตอนจบด้วย `defer closeRepo()` เทียบ `NpgsqlDataSource` ที่เป็น singleton ไม่สร้างต่อ request
 2. **`$n` เสมอ** ถ้าชื่อ exercise คือ `x'); DROP TABLE exercises; --` การต่อสตริงด้วย `Sprintf` จะรัน SQL นั้น ส่วน `$1` ส่งค่าแยกจากคำสั่ง ไม่มีทางถูกตีความเป็น SQL
 3. **`ErrNoRows` → `ErrNotFound`** ใน `Get` ทำให้ `httpapi` ยังตอบ 404 โดยไม่รู้ว่าข้างล่างคือ SQL
-4. **context ลงถึง query** query ที่ถูกยกเลิกคืน error ที่ `errors.Is(err, context.Canceled)` ยังจริง (มี test) เส้นทาง 499 ของบทที่ 2 จึงทำงานต่อโดยไม่แก้
-5. **error ไม่รั่ว DSN** error ของ pgx ตอน parse มี connection string (ปิดรหัสผ่านแล้ว) และตอนเชื่อมต่อมี user/host/database `Open` จึงคืน `ErrInvalidURL` / `ErrConnect` ที่เป็นข้อความคงที่ (ไม่ wrap error เดิม) และมี test ที่ใส่รหัสผ่านปลอมแล้วตรวจว่าไม่โผล่ใน error
+4. **context ลงถึง query** query ที่ถูกยกเลิก**ระหว่างรันบน server** (`pg_sleep`) คืน error ที่ `errors.Is(err, context.Canceled)` ยังจริง (มี test) เส้นทาง 499 ของบทที่ 2 จึงทำงานต่อโดยไม่แก้
+5. **error ไม่รั่ว DSN** error ของ pgx ตอน parse มี connection string (ปิดรหัสผ่านแล้ว) และตอนเชื่อมต่อมี user/host/database `Open` จึงคืน `ErrInvalidURL` / `ErrConnect` ที่เป็นข้อความคงที่ (ไม่ wrap error เดิม) ส่วนตอนรันถ้า DB ล่มหลังเริ่ม server `Save`/`Get`/`ListByGroup` จะได้ connect error ของ pgx ที่มี user/database/host และ `httpapi` log error ตามที่ได้รับ จึงมี `dbError` แปลงเป็น `ErrConnect` (เก็บ `context.Canceled`/`DeadlineExceeded` ไว้) test ใส่รหัสผ่าน/user/host/DB ปลอมแล้วตรวจว่าไม่โผล่ใน error ทั้งสองทาง และตอน review พบว่าถ้าปิดการแปลงนี้ข้อมูลรั่วจริง
 6. **contract test** `repotest.Run` เป็นชุดตรวจเดียวที่ Memory และ Postgres ต้องผ่าน เทียบกับ abstract test class ของ xUnit ที่แต่ละ implementation สืบทอด อยู่ใน package แยกเพราะ `repotest` import `workout` และ test ของ Memory ต้องเป็น `package workout_test` เพื่อเลี่ยง import cycle
 7. **เลือก storage ตอนเริ่ม** `DATABASE_URL` ว่าง = Memory (`go run` ยังใช้ได้โดยไม่มี Docker) ไม่ว่าง = Postgres server **ไม่ migrate เอง**: schema เปลี่ยนด้วยคำสั่ง `go run ./cmd/migrate` ที่จงใจสั่ง
 
@@ -128,7 +128,7 @@ go test -count=1 ./...
 
 เพิ่ม migration `0002_index_exercises_group.sql`: `CREATE INDEX exercises_group_id_idx ON exercises (muscle_group, id);` เป็น**ไฟล์ใหม่** เกณฑ์ผ่าน: (1) `Migrate` apply เฉพาะ `0002` และรันซ้ำไม่ทำอะไร (2) แก้ `0001` ชั่วคราวแล้ว runner ปฏิเสธ (3) ดู `EXPLAIN` ของ query รายการ (4) test ว่า `schema_migrations` มี 2 แถว
 
-**เฉลย (ทำแล้วใน `api/`):** ไฟล์ `internal/postgres/migrations/0002_index_exercises_group.sql`, test `TestSchemaMigrationsHasBothFiles`, และ `TestMigrateRefusesAChangedFile` (ข้อ 2) `EXPLAIN` ที่รันจริงเลือก `Bitmap Index Scan on exercises_group_id_idx` แม้แถวน้อย ตัว planner ตัดสินจากสถิติของตาราง ข้อมูลน้อยมากอาจเลือก Seq Scan ซึ่งก็ถูกต้อง
+**เฉลย (ทำแล้วใน `api/`):** ไฟล์ `internal/postgres/migrations/0002_index_exercises_group.sql`, `TestMigrateTwiceIsANoOp` (ข้อ 1 และ 4: จำนวนแถวใน `schema_migrations` เท่าจำนวนไฟล์ ไม่ผูกกับเลข 2) และ `TestMigrateRefusesAChangedFile` (ข้อ 2 ตรวจข้อความ error ด้วย) `EXPLAIN` ที่รันจริงเลือก `Bitmap Index Scan on exercises_group_id_idx` แม้แถวน้อย ตัว planner ตัดสินจากสถิติของตาราง ข้อมูลน้อยมากอาจเลือก Seq Scan ซึ่งก็ถูกต้อง
 
 ## 9. Knowledge Check
 
@@ -146,7 +146,7 @@ go test -count=1 ./...
 3. กันไม่ให้ไฟล์เดียวกันให้ผลต่างกันในแต่ละเครื่อง (schema drift) ถ้าต้องแก้ ให้เพิ่มไฟล์ใหม่ (เช่น `ALTER TABLE`) ห้ามแก้ไฟล์เดิม
 4. `Get` แปลง `pgx.ErrNoRows` เป็น error ที่ wrap `workout.ErrNotFound` ซึ่ง `httpapi` แมปเป็น 404 อยู่แล้ว ส่วน query ที่ถูกยกเลิกคืน error ที่ `errors.Is(err, context.Canceled)` จริง เส้นทาง 499 จึงทำงานเดิม
 5. test ลบข้อมูล (`TRUNCATE`) ถ้าชี้ผิดไปที่ DB จริงจะข้อมูลหาย การ skip เงียบ ๆ ทำให้ตั้งค่าผิดโดยไม่มีใครรู้ จึงต้อง FAIL ให้เห็น
-6. ให้ลำดับตรงกับการเทียบไบต์ของ Go (และกับ `MemoryRepository`) ถ้าใช้ locale collation ลำดับอาจต่างกันตามภาษาของ DB
+6. ให้ลำดับตรงกับการเทียบไบต์ของ Go (และกับ `MemoryRepository`) ถ้าใช้ locale collation ลำดับอาจต่างกันตามภาษาของ DB แต่กับ id รูปแบบปัจจุบัน (`e_` + hex ตัวเล็ก) ผลเท่ากันอยู่แล้ว จึงเป็นเครื่องกันไว้เผื่อรูปแบบเปลี่ยน
 7. เป็นด่านที่สอง เผื่อโค้ดอื่นหรือคนเขียน SQL ตรงข้าม `Validate` ข้อเสียคือกฎซ้ำสองที่ แก้ต้องแก้ทั้งคู่
 
 ## 10. ข้อจำกัดที่ยังเหลือ

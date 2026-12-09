@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 9 ธ.ค. 2026 · โดย: บทที่ 3
 
 ## Current
-- Phase: Go backend (บทที่ 2 merge แล้วผ่าน PR #4; บทที่ 3 เขียนแล้วใน branch `worktree-lesson-03-postgres` ยังไม่เปิด PR)
+- Phase: Go backend (บทที่ 2 merge แล้วผ่าน PR #4; บทที่ 3 เขียนแล้วใน branch `worktree-lesson-03-postgres`, PR #7 เปิดแล้ว ผ่าน Opus review รอบ 1 และแก้แล้ว รอ Opus review รอบ 2)
 - สถานะ: บทที่ 1–3 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, CI
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree `lesson-03-postgres`
 
@@ -50,7 +50,8 @@
 
 ## In Progress
 - บทที่ 1–3: ผู้เรียนอ่านบทและตอบ Knowledge Check
-- บทที่ 3: ยังไม่ commit/เปิด PR/Opus review
+- บทที่ 3: PR #7 (commit `aea983b`) Opus review รอบ 1: 0 บั๊กร้ายแรง; แก้แล้ว: error ของ repository รั่ว user/database/host เมื่อ DB ล่มหลังเริ่ม (เพิ่ม `dbError` + test), test cancel ให้ยกเลิกระหว่าง query จริง, test changed-file ตรวจข้อความ, ลบ test นับ 2 แถวที่ผูกเลข, ปรับคำอธิบาย `COLLATE "C"` ในบท; รอ Opus review รอบ 2
+- คำถามที่ยังเปิด: server ควรล้มทันทีถ้า DB ยังไม่ได้ migrate (ตอนนี้เริ่มได้ แล้วทุก request ได้ 500) หรือไม่
 - ยังไม่ได้รัน: `go test -race` (ต้องใช้ Docker + `host.docker.internal`), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
 - เครื่องนี้มี Docker volume `api_pgdata` (Postgres 16, ไม่ใช่ของโปรเจกต์นี้) ห้ามลบ; ตอนรัน `docker compose up` ครั้งแรกด้วยชื่อโปรเจกต์ `api` Compose สร้างใหม่ container `api-db-1` ซึ่งล้มเพราะ volume เก่า (container นั้นมาจากการรันของ Claude เอง แล้วลบทิ้ง); volume ไม่ถูกแตะ
 - container `personal-trainer-db-1` ยังรันอยู่ และ `api/.env` (gitignored) มีรหัสผ่านสำหรับเครื่องนี้

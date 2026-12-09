@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"personaltrainer/api/internal/workout"
@@ -38,13 +39,41 @@ func (r exerciseRow) toExercise() workout.Exercise {
 	return workout.Exercise{ID: r.ID, Name: r.Name, Group: workout.MuscleGroup(r.Group)}
 }
 
+// dbError wraps err with the operation name. A pgconn connect error reads
+// "failed to connect to `user=... database=...`: <host details>", and the HTTP
+// layer logs errors as they are, so it is replaced by the fixed ErrConnect.
+// A context error inside it is kept, so the 499 path still works.
+// op is the operation name; err is the driver error.
+func dbError(op string, err error) error {
+	var connErr *pgconn.ConnectError
+	if !errors.As(err, &connErr) {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if cause := contextCause(err); cause != nil {
+		return fmt.Errorf("%s: %w: %w", op, ErrConnect, cause)
+	}
+	return fmt.Errorf("%s: %w", op, ErrConnect)
+}
+
+// contextCause returns context.Canceled or context.DeadlineExceeded when err
+// wraps one of them, otherwise nil.
+func contextCause(err error) error {
+	if errors.Is(err, context.Canceled) {
+		return context.Canceled
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
 // Save inserts e, or updates the row with the same ID (an upsert).
 // Errors name the operation only: never the SQL or the values.
 func (r *ExerciseRepository) Save(ctx context.Context, e workout.Exercise) error {
 	const q = `INSERT INTO exercises (id, name, muscle_group) VALUES ($1, $2, $3)
 		ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, muscle_group = EXCLUDED.muscle_group`
 	if _, err := r.pool.Exec(ctx, q, e.ID, e.Name, string(e.Group)); err != nil {
-		return fmt.Errorf("save exercise: %w", err)
+		return dbError("save exercise", err)
 	}
 	return nil
 }
@@ -56,14 +85,14 @@ func (r *ExerciseRepository) Get(ctx context.Context, id string) (workout.Exerci
 	const q = "SELECT id, name, muscle_group FROM exercises WHERE id = $1"
 	rows, err := r.pool.Query(ctx, q, id)
 	if err != nil {
-		return workout.Exercise{}, fmt.Errorf("get exercise: %w", err)
+		return workout.Exercise{}, dbError("get exercise", err)
 	}
 	row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[exerciseRow])
 	if errors.Is(err, pgx.ErrNoRows) {
 		return workout.Exercise{}, fmt.Errorf("get %q: %w", id, workout.ErrNotFound)
 	}
 	if err != nil {
-		return workout.Exercise{}, fmt.Errorf("get exercise: %w", err)
+		return workout.Exercise{}, dbError("get exercise", err)
 	}
 	return row.toExercise(), nil
 }
@@ -74,11 +103,11 @@ func (r *ExerciseRepository) ListByGroup(ctx context.Context, g workout.MuscleGr
 	const q = "SELECT id, name, muscle_group FROM exercises WHERE muscle_group = $1 ORDER BY id"
 	rows, err := r.pool.Query(ctx, q, string(g))
 	if err != nil {
-		return nil, fmt.Errorf("list exercises: %w", err)
+		return nil, dbError("list exercises", err)
 	}
 	items, err := pgx.CollectRows(rows, pgx.RowToStructByName[exerciseRow])
 	if err != nil {
-		return nil, fmt.Errorf("list exercises: %w", err)
+		return nil, dbError("list exercises", err)
 	}
 	out := make([]workout.Exercise, 0, len(items))
 	for _, it := range items {

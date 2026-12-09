@@ -5,8 +5,10 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -86,30 +88,15 @@ func TestMigrateTwiceIsANoOp(t *testing.T) {
 	}
 }
 
-// TestSchemaMigrationsHasBothFiles checks the bookkeeping table records the two
-// lesson migrations (0001 table, 0002 index), once each, even after a second run.
-func TestSchemaMigrationsHasBothFiles(t *testing.T) {
-	pool := newTestPool(t)
-	if err := Migrate(context.Background(), pool); err != nil {
-		t.Fatal(err)
-	}
-	var n int
-	if err := pool.QueryRow(context.Background(), "SELECT count(*) FROM schema_migrations").Scan(&n); err != nil {
-		t.Fatal(err)
-	}
-	if n != 2 {
-		t.Fatalf("schema_migrations has %d rows, want 2", n)
-	}
-}
-
 // TestMigrateRefusesAChangedFile checks the forward-only rule: a file that was
 // applied and then edited makes migrate fail.
 func TestMigrateRefusesAChangedFile(t *testing.T) {
 	pool := newTestPool(t)
 	changed := fstest.MapFS{"0001_create_exercises.sql": {Data: []byte("SELECT 'edited';")}}
 	err := migrate(context.Background(), pool, changed)
-	if err == nil {
-		t.Fatal("want an error for a changed migration, got nil")
+	// Check the message too: any other failure (lock, connection) must not pass.
+	if err == nil || !strings.Contains(err.Error(), "changed after it was applied") {
+		t.Fatalf("want a changed-migration error, got %v", err)
 	}
 }
 
@@ -125,14 +112,22 @@ func TestDatabaseRejectsAnUnknownGroup(t *testing.T) {
 	}
 }
 
-// TestCancelledQueryKeepsContextError checks the driver error still matches
-// context.Canceled, which the HTTP layer maps to 499.
-func TestCancelledQueryKeepsContextError(t *testing.T) {
+// TestCancelDuringQueryKeepsContextError cancels while a query is running on the
+// server (pg_sleep) and checks the driver error still matches context.Canceled,
+// which the HTTP layer maps to 499. A context cancelled before the call would
+// not prove this: the pool would fail before any query is sent.
+func TestCancelDuringQueryKeepsContextError(t *testing.T) {
 	pool := newTestPool(t)
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	_, err := NewExerciseRepository(pool).Get(ctx, "e_00000000000000000000000000000001")
+	defer cancel()
+	timer := time.AfterFunc(100*time.Millisecond, cancel)
+	defer timer.Stop()
+	start := time.Now()
+	_, err := pool.Exec(ctx, "SELECT pg_sleep(5)")
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("want context.Canceled, got %v", err)
+	}
+	if time.Since(start) > 3*time.Second {
+		t.Fatal("the query was not stopped by the cancel")
 	}
 }

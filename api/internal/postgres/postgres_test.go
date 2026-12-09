@@ -6,6 +6,10 @@ import (
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"personaltrainer/api/internal/workout"
 )
 
 // TestRequireTestDatabase checks the guard that protects real data.
@@ -57,6 +61,34 @@ func TestEmbeddedMigrationsLoad(t *testing.T) {
 	}
 	if len(got) == 0 || got[0].version != "0001_create_exercises" {
 		t.Fatalf("unexpected embedded migrations: %+v", got)
+	}
+}
+
+// TestRepositoryErrorsDoNotLeakConnectionDetails checks that when the database
+// is unreachable after start-up, errors from the repository carry no user,
+// database or host: the HTTP layer logs them. pgxpool connects lazily, so the
+// pool is created without a server and the first query fails to connect.
+func TestRepositoryErrorsDoNotLeakConnectionDetails(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, "postgres://someuser:secretpw@127.0.0.1:1/somedb?sslmode=disable")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	repo := NewExerciseRepository(pool)
+	_, getErr := repo.Get(ctx, "e_00000000000000000000000000000001")
+	_, listErr := repo.ListByGroup(ctx, workout.Core)
+	saveErr := repo.Save(ctx, workout.Exercise{ID: "e_00000000000000000000000000000001", Name: "X", Group: workout.Core})
+	for _, err := range []error{getErr, listErr, saveErr} {
+		if err == nil {
+			t.Fatal("want an error from an unreachable database")
+		}
+		for _, bad := range []string{"secretpw", "someuser", "127.0.0.1", "somedb"} {
+			if strings.Contains(err.Error(), bad) {
+				t.Errorf("error leaks %q: %v", bad, err)
+			}
+		}
 	}
 }
 
