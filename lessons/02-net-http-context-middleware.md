@@ -78,7 +78,7 @@ Error ทุกแบบใช้ซอง `{"error":{"code","field"?,"message"}
 | ไม่พบ | 404 | `not_found` |
 | body เกิน 16 KiB | 413 | `too_large` |
 | `Content-Type` ไม่ใช่ `application/json` | 415 | `unsupported_media_type` |
-| client ยกเลิกคำขอ (`context.Canceled`) | 499 | `canceled` (log debug ไม่ใช่ error) |
+| client ยกเลิกคำขอ (`context.Canceled` **และ** ctx ของ request หมดอายุแล้ว) | 499 | `canceled` (log debug ไม่ใช่ error); `Canceled` ที่ ctx ของ request ยังไม่หมดเป็น 500 |
 | ที่เหลือ (เช่น repository ล้ม) | 500 | `internal` (ข้อความกลาง ๆ) |
 
 เมธอดผิด (เช่น `DELETE /exercises`) mux ตอบ 405 + header `Allow` เอง **ตัวข้อความเป็น plain text ไม่ใช่ซองของเรา** (ตรวจแล้วด้วย `curl`) ยอมรับไว้ก่อน
@@ -146,7 +146,7 @@ writeJSON(w, http.StatusOK, listResponse{Items: items})
 - ยังไม่มี auth, CORS, rate limit, `Delete`/`Update`, ลิสต์ทั้งหมดโดยไม่ระบุกลุ่ม
 - 404/405 ของ mux เป็น plain text ไม่ใช่ซอง error ของเรา
 - `recoverPanic` log ค่า panic: ปลอดภัยตราบที่ไม่มีใครเอาข้อมูลสุขภาพใส่ใน `panic(...)`
-- client ยกเลิกกลางคัน (`context.Canceled`) ตอบ 499 (รหัสไม่เป็นทางการของ nginx) และ log ระดับ debug ไม่ใช่ error (`TestClientCancelIsNotAServerError`)
+- client ยกเลิกกลางคัน (`context.Canceled` และ ctx ของ request หมดอายุ) ตอบ 499 (รหัสไม่เป็นทางการของ nginx) และ log ระดับ debug ไม่ใช่ error (`TestClientCancelIsNotAServerError`)
 - panic หลัง handler เขียน header ไปแล้ว: client ได้ status เดิม แต่ log บันทึก 500
 - `respondError` log `err` ตรง ๆ: repository ต้องไม่ใส่ DSN/query/ข้อมูลสุขภาพลงใน error
 - `-race` ยังไม่ได้รัน; พอร์ต 8080 ยังไม่ได้ตรวจว่าว่าง

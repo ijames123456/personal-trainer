@@ -55,8 +55,8 @@ func listenAndRun(log *slog.Logger) error {
 
 // run serves the API on ln until ctx is done, then shuts down gracefully:
 // it stops accepting, waits up to shutdownTimeout for in-flight requests, and
-// returns nil (or an error if draining outlasts shutdownTimeout). It is separate from main so a test can start and stop it, and it
-// takes the handler so a test can give it a slow one.
+// returns nil (or an error if draining outlasts shutdownTimeout).
+// It is separate from main so a test can start and stop it, and it takes the handler so a test can give it a slow one.
 // ctx is the stop signal; ln is the listener; handler serves the requests.
 func run(ctx context.Context, ln net.Listener, handler http.Handler) error {
 	srv := &http.Server{

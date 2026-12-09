@@ -238,6 +238,23 @@ func TestClientCancelIsNotAServerError(t *testing.T) {
 	}
 }
 
+// cancelRepo is a Repository that returns context.Canceled although the request
+// context is alive, as a cancelled inner context would.
+type cancelRepo struct{ workout.Repository }
+
+// Save returns context.Canceled.
+func (cancelRepo) Save(context.Context, workout.Exercise) error { return context.Canceled }
+
+// TestInnerCancelIsStillAServerError checks that Canceled with a live request
+// context is a 500 with an error log line, not a quiet 499.
+func TestInnerCancelIsStillAServerError(t *testing.T) {
+	h, logs := newTestHandler(t, cancelRepo{workout.NewMemoryRepository()})
+	rec := send(h, "POST", "/exercises", `{"name":"Squat","group":"legs"}`, "application/json")
+	if rec.Code != 500 || decodeError(t, rec).Code != "internal" || !strings.Contains(logs.String(), "level=ERROR") {
+		t.Fatalf("want 500 internal with an error line, got %d %s / %s", rec.Code, rec.Body, logs)
+	}
+}
+
 // TestUnknownPathIsPlainText documents that the mux answers 404 itself, with a
 // plain-text body and not our error envelope.
 func TestUnknownPathIsPlainText(t *testing.T) {
