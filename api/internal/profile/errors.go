@@ -16,8 +16,9 @@ func (e *ValidationError) Error() string {
 }
 
 // Fields lists the field names of every *ValidationError inside err, in order.
-// err is usually the result of errors.Join from New. errors.As would return
-// only the first match, so Fields walks the Unwrap() []error tree itself.
+// err is usually the result of errors.Join from New, possibly wrapped with %w.
+// errors.As would return only the first match, so Fields walks both forms of
+// Unwrap itself.
 // It returns nil when err holds no *ValidationError.
 func Fields(err error) []string {
 	var fields []string
@@ -32,6 +33,8 @@ func collectFields(err error, out *[]string) {
 	case nil:
 	case *ValidationError:
 		*out = append(*out, e.Field)
+	case interface{ Unwrap() error }: // fmt.Errorf("...: %w", err) wraps like this
+		collectFields(e.Unwrap(), out)
 	case interface{ Unwrap() []error }:
 		for _, inner := range e.Unwrap() {
 			collectFields(inner, out)

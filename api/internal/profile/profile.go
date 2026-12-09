@@ -30,7 +30,8 @@ const (
 
 // Input is the raw data a caller wants to turn into a Profile.
 // Its fields are exported so a caller can fill it in; nothing here is trusted
-// until New has checked it.
+// until New has checked it. It holds health data too, so it is redacted the
+// same way as Profile (see redact.go).
 type Input struct {
 	WeightKg  float64
 	HeightCm  float64
@@ -138,6 +139,10 @@ func (p Profile) Goal() Goal { return p.goal }
 // because only the year is stored.
 func (p Profile) AgeAt(now time.Time) int { return now.Year() - p.birthYear }
 
+// ErrZeroProfile is returned when a method that needs a real Profile is called
+// on the zero value Profile{}, which never came from New.
+var ErrZeroProfile = errors.New("profile is the zero value")
+
 // IsZero reports whether p is the zero value Profile{}, which never came from New.
 func (p Profile) IsZero() bool { return p == Profile{} }
 
@@ -145,7 +150,12 @@ func (p Profile) IsZero() bool { return p == Profile{} }
 // (for example after an InBody scan). The receiver is a value, so p itself is
 // never modified. kg is checked with the same rule as New; on error the
 // original profile is returned unchanged together with a *ValidationError.
+// On the zero Profile it returns ErrZeroProfile: setting one weight must not
+// turn Profile{} into a value that looks valid.
 func (p Profile) WithWeight(kg float64) (Profile, error) {
+	if p.IsZero() {
+		return p, ErrZeroProfile
+	}
 	if err := checkWeight(kg); err != nil {
 		return p, err
 	}

@@ -2,6 +2,7 @@ package profile
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -51,6 +52,7 @@ func TestNewBounds(t *testing.T) {
 		{"height above", func(in *Input) { in.HeightCm = 230.1 }, "height_cm"},
 		{"height NaN", func(in *Input) { in.HeightCm = math.NaN() }, "height_cm"},
 		{"height +Inf", func(in *Input) { in.HeightCm = math.Inf(1) }, "height_cm"},
+		{"height -Inf", func(in *Input) { in.HeightCm = math.Inf(-1) }, "height_cm"},
 		{"birth year too old", func(in *Input) { in.BirthYear = 1925 }, "birth_year"},
 		{"birth year oldest", func(in *Input) { in.BirthYear = 1926 }, ""},
 		{"birth year youngest", func(in *Input) { in.BirthYear = 2008 }, ""},
@@ -59,10 +61,14 @@ func TestNewBounds(t *testing.T) {
 		{"sex unknown", func(in *Input) { in.Sex = "other" }, "sex"},
 		{"sex is case-sensitive", func(in *Input) { in.Sex = "Male" }, "sex"},
 		{"sex unspecified", func(in *Input) { in.Sex = Unspecified }, ""},
+		{"activity min", func(in *Input) { in.Activity = Sedentary }, ""},
+		{"activity max", func(in *Input) { in.Activity = VeryActive }, ""},
 		{"activity not set", func(in *Input) { in.Activity = 0 }, "activity_level"},
 		{"activity above", func(in *Input) { in.Activity = 6 }, "activity_level"},
 		{"activity negative", func(in *Input) { in.Activity = -1 }, "activity_level"},
 		{"goal empty", func(in *Input) { in.Goal = "" }, "goal"},
+		{"goal unknown", func(in *Input) { in.Goal = "bulk" }, "goal"},
+		{"goal is case-sensitive", func(in *Input) { in.Goal = "Lose" }, "goal"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -178,11 +184,30 @@ func TestWithWeight(t *testing.T) {
 		t.Fatalf("want copy 80 and original 72.5, got %v and %v", q.WeightKg(), p.WeightKg())
 	}
 
-	for _, bad := range []float64{29.9, 300.1, math.NaN(), math.Inf(1)} {
+	for _, bad := range []float64{29.9, 300.1, math.NaN(), math.Inf(1), math.Inf(-1)} {
 		r, err := p.WithWeight(bad)
 		assertFields(t, err, "weight_kg")
 		if r != p {
 			t.Fatalf("a failed WithWeight must return the original profile")
 		}
+	}
+}
+
+// TestWithWeightOnZeroProfile checks that WithWeight refuses the zero Profile,
+// so Profile{} can never become a half-filled value that looks valid.
+func TestWithWeightOnZeroProfile(t *testing.T) {
+	q, err := Profile{}.WithWeight(70)
+	if !errors.Is(err, ErrZeroProfile) || !q.IsZero() {
+		t.Fatalf("want ErrZeroProfile and the zero profile, got %v and zero=%v", err, q.IsZero())
+	}
+}
+
+// TestFieldsSeesThroughWrapping checks that Fields still finds every field
+// after the error was wrapped with %w, as a service layer would do.
+func TestFieldsSeesThroughWrapping(t *testing.T) {
+	_, err := New(Input{}, now)
+	wrapped := fmt.Errorf("save profile: %w", err)
+	if got, want := Fields(wrapped), Fields(err); len(want) != 6 || !slices.Equal(got, want) {
+		t.Fatalf("want %v, got %v", want, got)
 	}
 }

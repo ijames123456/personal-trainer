@@ -31,7 +31,7 @@ Workout, Set, Program, TDEE, Measurement and Coach are not in the code yet. Defi
 - Bounds are inclusive: weight 30–300 kg, height 120–230 cm (finite numbers only: NaN and ±Inf are refused), birth year from `now.Year()-100` to `now.Year()-18`, so the age is 18–100 by year only.
 - Sex is `male`, `female` or `unspecified` (case-sensitive; empty is invalid). Activity level is 1–5; 0 means "not set" and is invalid. Goal is `lose`, `maintain` or `gain`.
 - Error field names are snake_case: `weight_kg`, `height_cm`, `birth_year`, `sex`, `activity_level`, `goal`. `profile.New` reports every bad field at once (`errors.Join`).
-- Messages, `String`, `GoString` and slog output never contain profile values. Metric units only; the app stores the birth year, never a full birth date.
+- Error messages and the `fmt`/slog output of `profile.Profile` and `profile.Input` never contain values (`Format`, `String`, `LogValue`). Limit: `fmt` cannot call methods on a value in an unexported field of another struct, so never format or log a struct that holds a Profile or an Input. Metric units only; the app stores the birth year, never a full birth date.
 - `profile.New` takes `now` as an argument; the domain never reads the clock.
 
 ## Layer boundaries
@@ -40,7 +40,7 @@ Workout, Set, Program, TDEE, Measurement and Coach are not in the code yet. Defi
 |---|---|---|
 | `internal/workout` | Domain, validation, use cases | Know about HTTP or the database |
 | `internal/httpapi` | Routes, JSON shapes (DTOs), status codes, middleware | Hold business rules; send internal error text to clients |
-| `internal/profile` | Profile domain, validation | Know about HTTP, the database or the formulas; put values in errors, `String` or logs |
+| `internal/profile` | Profile domain, validation | Know about HTTP, the database or the formulas; put values in errors, `Format`, `String` or logs |
 | `internal/postgres` | SQL, `pgxpool`, migrations, `workout.Repository` for PostgreSQL | Hold business rules; put the DSN, SQL or values in errors |
 | `cmd/server` | Wiring only: listener, `http.Server`, shutdown, choosing the repository | Hold rules or routes; run migrations |
 | `cmd/migrate` | Wiring only: apply migrations, then exit | Hold rules |

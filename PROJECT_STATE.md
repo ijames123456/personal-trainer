@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 4
 
 ## Current
-- Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 เขียนแล้ว ยังไม่ได้ commit/เปิด PR)
+- Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 เขียนแล้ว เปิด PR #10 แล้ว อยู่ระหว่าง Opus review)
 - สถานะ: บทที่ 1–4 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #7 ลบแล้ว
 
@@ -54,7 +54,7 @@
 
 ## In Progress
 - บทที่ 1–4: ผู้เรียนอ่านบทและตอบ Knowledge Check
-- บทที่ 4: ยังไม่ commit, ยังไม่เปิด PR, ยังไม่ผ่าน Opus review
+- บทที่ 4: PR #10 เปิดแล้ว; Opus review รอบ 1 พบ 13 ข้อ (แก้แล้วในรอบถัดไป), รอ review ซ้ำ
 - ยังไม่ได้รัน: `go test -race` (ต้องใช้ Docker + `host.docker.internal`), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
 - ข้อจำกัดที่ยอมรับ (บันทึกในบทที่ 3): ถ้า DB ตายกลางคันบน connection ที่เปิดอยู่แล้ว error เครือข่ายของ pgx ยังมี `host:port` ไปถึง log (ไม่มี user, รหัสผ่าน, ชื่อ DB)
 - เครื่องนี้มี Docker volume `api_pgdata` (Postgres 16, ไม่ใช่ของโปรเจกต์นี้) ห้ามลบ; `api/compose.yaml` ตั้งชื่อโปรเจกต์ `personal-trainer` เพื่อไม่ชน

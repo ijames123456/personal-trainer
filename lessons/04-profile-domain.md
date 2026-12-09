@@ -22,7 +22,7 @@ last_verified: 2026-12-10
 | `go test -count=1 ./...` (ทุกแพ็กเกจ; integration ของ Postgres ถูก skip เพราะไม่ได้ตั้ง `TEST_DATABASE_URL`) | ✅ |
 | `golangci-lint` v2.15.0 (0 issues; มี `//nolint:staticcheck` หนึ่งจุดใน `redact_test.go` พร้อมเหตุผล) | ✅ |
 | fuzz: `go test -run xxx -fuzz=FuzzNew -fuzztime=15s ./internal/profile` (~2.7 ล้านรอบ ไม่พบ failure) | ✅ |
-| ทดสอบว่า test จับได้จริง 3 จุด: ลบ `math.IsNaN` → `TestNewBounds`, `TestNewReportsEveryField`, `TestWithWeight` ล้ม; เปลี่ยน `v > hi` เป็น `v >= hi` → `TestNewBounds` ล้ม; เปลี่ยนชื่อ `LogValue` → `TestProfileIsRedacted` ล้ม (slog พิมพ์ `{}`) แล้วคืนโค้ดเดิม | ✅ |
+| ทดสอบว่า test จับได้จริง 3 จุด: ลบ `math.IsNaN` → `TestNewBounds`, `TestNewReportsEveryField`, `TestWithWeight` ล้ม; เปลี่ยน `v > hi` เป็น `v >= hi` → `TestNewBounds` ล้ม; เปลี่ยนชื่อ `LogValue` → `TestProfileIsRedacted` ล้ม (slog พิมพ์ `{}`); รอบแก้ตามรีวิว: ปิดกิ่ง `IsZero` ใน `WithWeight` → `TestWithWeightOnZeroProfile` ล้ม, ปิดกิ่ง `Unwrap() error` ใน `Fields` → `TestFieldsSeesThroughWrapping` ล้ม, ให้ `Format` พิมพ์น้ำหนัก → `TestProfileIsRedacted` ล้ม แล้วคืนโค้ดเดิมทุกครั้ง | ✅ |
 | `go test -race` | ⏭️ ไม่ได้รัน (ต้องใช้ Docker image `golang`) |
 | ข้อมูลที่ใช้ในทุก test เป็นค่าสังเคราะห์ (72.5 kg, 175 cm, เกิด 1990) | ✅ |
 
@@ -30,10 +30,10 @@ last_verified: 2026-12-10
 
 1. สร้างค่าที่ถูกต้องเสมอด้วย constructor + field ที่ไม่ export ("parse, don't validate") และบอกข้อจำกัดของ zero value
 2. เขียน enum ด้วย `iota` ให้ 0 = "ยังไม่ตั้ง" และรู้ว่า `ActivityLevel(42)` ยัง compile ได้
-3. ตรวจ `float64` ให้ถูก: NaN และ ±Inf ผ่านการเทียบแบบ `<`/`>` ได้
+3. ตรวจ `float64` ให้ถูก: NaN ผ่านการเทียบแบบ `<`/`>` ได้ (±Inf ไม่ผ่าน เพราะ `+Inf > 300` เป็นจริง)
 4. ส่งเวลาเข้ามา (`now time.Time`) แทนเรียก `time.Now()` ในโดเมน
 5. รวมหลาย error ด้วย `errors.Join` และอ่านกลับด้วยตัวเอง (`Fields`)
-6. ซ่อนข้อมูลสุขภาพจาก `%v`, `%+v`, `%#v`, slog ด้วย `String`, `GoString`, `LogValue`
+6. ซ่อนข้อมูลสุขภาพจากทุก verb ของ `fmt` และ slog ด้วย `Format`, `String`, `LogValue` และรู้ข้อจำกัด (field ที่ไม่ export ของ struct อื่น)
 7. เขียน table-driven test และ fuzz test (`testing.F`)
 
 ## 2. เทียบกับที่รู้จัก
@@ -44,7 +44,7 @@ last_verified: 2026-12-10
 | Enum | `enum` (cast `(Level)42` ได้) | `enum.Enum` | union ของ string literal | `type X int` + `iota` (`X(42)` ได้เหมือนกัน) |
 | ส่งเวลาเข้า | `TimeProvider` (.NET 8) | `freezegun` / ส่ง `datetime` | ส่ง `Date` | พารามิเตอร์ `now time.Time` |
 | รวมหลาย error | `AggregateException` | `ExceptionGroup` | zod issues | `errors.Join` |
-| ซ่อนค่าตอนพิมพ์ | override `ToString()` | `__repr__` | `toJSON` | `String()`, `GoString()`, `LogValue()` |
+| ซ่อนค่าตอนพิมพ์ | override `ToString()` | `__repr__` | `toJSON` (ซ่อนเฉพาะ `JSON.stringify`; `console.log` ยังเห็น field) | `Format()` (ทุก verb), `String()`, `LogValue()` |
 
 ## 3. ขอบเขต: ทำไมมีแค่ domain
 
@@ -62,7 +62,7 @@ api/internal/profile/
   profile.go        ค่าขอบเขต, Input, Profile, New, getter, AgeAt, IsZero, WithWeight
   enums.go          Sex, Goal (string), ActivityLevel (iota), ParseActivityLevel
   errors.go         ValidationError, Fields
-  redact.go         String, GoString, LogValue
+  redact.go         Format, String, LogValue (ทั้ง Profile และ Input)
   *_test.go         table-driven, redaction, fuzz
 ```
 
@@ -86,15 +86,16 @@ api/internal/profile/
 1. **Parse, don't validate** `Exercise` มี field ที่ export และเมธอด `Validate()` ใครจะสร้าง `Exercise{}` ที่ผิดก็ได้ `Profile` ซ่อน field ไว้ จึงได้ `Profile` ได้จาก `New` (หรือ `WithWeight`) เท่านั้น
 2. **Zero value** Go ห้ามไม่ได้ว่าใครเขียน `profile.Profile{}` จึงมี `IsZero()` ให้ตรวจ และ `New` คืน `Profile{}` ตอน error
 3. **`iota`** ค่าแรกเป็น `_` ทำให้ 0 = ยังไม่ตั้งและไม่ผ่าน `valid()` `ActivityLevel(42)` ยัง compile ได้เหมือน `(Level)42` ใน C# ด่านเดียวคือการตรวจช่วง
-4. **NaN** ทุกการเทียบกับ NaN เป็นเท็จ `v < 30 || v > 300` เลยเป็นเท็จ และ NaN ผ่าน `checkRange` จึงต้องมี `math.IsNaN`/`math.IsInf` ก่อน
+4. **NaN** ทุกการเทียบกับ NaN เป็นเท็จ `v < 30 || v > 300` เลยเป็นเท็จ และ NaN ผ่าน `checkRange` จึงต้องมี `math.IsNaN` ก่อน (`math.IsInf` ในโค้ดเป็นการบอกเจตนา: ±Inf ถูก `<`/`>` จับได้อยู่แล้ว)
 5. **`errors.Join`** `New` รวม error ของทั้ง 6 ช่องตามลำดับคงที่ `errors.As` เจอแค่ตัวแรก (`weight_kg`) จึงมี `Fields(err)` เดิน `Unwrap() []error` เอง
 6. **ส่ง `now`** ทดสอบข้ามปีได้โดยไม่รอปีใหม่ ใน test เดียวกัน instant เดียวเป็นปี 2026 ใน UTC แต่เป็น 2027 ใน UTC+7 ใช้ `time.FixedZone` ไม่ใช้ `LoadLocation` เพราะบน Windows ต้องพึ่ง tzdata
-7. **ซ่อนข้อมูล** ถ้าไม่มี `String` ตัว `%+v` พิมพ์ทุก field ถ้าไม่มี `LogValue` slog ก็ไม่รั่วค่า (struct ที่ไม่มี field export ถูกพิมพ์เป็น `{}`) แต่ไม่เหลือ "[redacted]" ให้รู้ว่าถูกตั้งใจซ่อน test จึงตรวจทั้งสองอย่าง `json.Marshal(p)` ได้ `{}` เช่นกัน เพราะไม่มี field export `log/slog` เป็น stdlib ไม่ข้ามขอบเขต layer
+7. **ซ่อนข้อมูล** `String()` อย่างเดียวไม่พอ: `%d`, `%f`, `%e` ไม่เรียก `String` และพิมพ์ตัวเลขออกมา (`go vet` จับได้เฉพาะ format string ที่เป็นค่าคงที่) จึงทำ `Format(fmt.State, rune)` ซึ่ง `fmt` เรียกก่อนทุก verb ส่วน slog ถ้าไม่มี `LogValue` ผลขึ้นกับ handler: `JSONHandler` พิมพ์ struct ที่ไม่มี field export เป็น `{}` (ไม่รั่วแต่ไม่เหลือข้อความ redacted) ส่วน `TextHandler` ใช้ `%+v` แล้วเรียก `String` test ตรวจว่ามีข้อความ redacted ด้วย `json.Marshal(p)` ได้ `{}` เพราะไม่มี field export `Input` ถูกซ่อนแบบเดียวกัน เพราะเป็นตัวที่ผู้เรียกมักเผลอ log ก่อน `New` `log/slog` เป็น stdlib ไม่ข้ามขอบเขต layer
+   **ข้อจำกัด:** `fmt` เรียกเมธอดบนค่าใน field ที่**ไม่ export** ของ struct อื่นไม่ได้ `fmt.Sprintf("%+v", struct{ p Profile }{p})` จึงพิมพ์ค่าจริง (`TestRedactionLimitUnexportedField` บันทึกข้อจำกัดนี้ไว้) กฎ: ห้าม format หรือ log struct ที่ถือ `Profile`/`Input`
 8. **ไม่ echo ค่า** `TestErrorsDoNotEchoInput` ส่ง 999.25 แล้วตรวจว่าไม่อยู่ใน `err.Error()`
 
 ## 7. Test และ fuzz
 
-Table-driven: ทุกช่องทดสอบที่ขอบ (29.9 / 30 / 300 / 300.1, NaN, ±Inf, ปีต่ำสุด−1 …) เหมือนบทที่ 1 `FuzzNew` ส่ง seed 3 ตัวใน `go test` ปกติ และสุ่มต่อเมื่อสั่ง:
+Table-driven: ทุกกติกามีแถวที่ขอบหรือค่าผิดอย่างน้อยหนึ่งแถว (29.9 / 30 / 300 / 300.1, NaN, ±Inf, ปีต่ำสุด−1, activity 1 และ 5, goal ผิดตัวพิมพ์ …) เหมือนบทที่ 1 `FuzzNew` ส่ง seed 3 ตัวใน `go test` ปกติ และสุ่มต่อเมื่อสั่ง:
 
 ```powershell
 cd api
@@ -125,7 +126,7 @@ go test -run xxx -fuzz=FuzzNew -fuzztime=30s ./internal/profile
 3. ทำไม `ActivityLevel` เริ่มที่ 1? `ActivityLevel(42)` compile ได้ไหม?
 4. ทำไมต้องส่ง `now` เข้ามา? ตอนปีใหม่ UTC กับ Bangkok ต่างกันอย่างไร?
 5. `errors.Join` ต่างจากคืน error แรกอย่างไร และ `errors.As` ได้อะไร?
-6. ถ้าไม่มี `String`/`GoString` แล้ว `%+v` พิมพ์อะไร? `json.Marshal(p)` รั่วไหม?
+6. ถ้าไม่มี `Format`/`String` แล้ว `%+v` พิมพ์อะไร? ทำไม `String` อย่างเดียวไม่พอ? `json.Marshal(p)` รั่วไหม? และ `Profile` ใน field ที่ไม่ export ของ struct อื่นล่ะ?
 7. ทำไมบทนี้ไม่มี HTTP หรือ DB?
 8. ควรให้โดเมนทำ `MarshalText` ไหม?
 
@@ -135,7 +136,7 @@ go test -run xxx -fuzz=FuzzNew -fuzztime=30s ./internal/profile
 3. เพื่อให้ 0 (ค่าเริ่มต้นของ int) หมายถึง "ยังไม่ตั้ง" และไม่ผ่านการตรวจ compile ได้ เพราะ enum ของ Go คือ int ธรรมดา เหมือน cast ใน C#
 4. ให้ test ควบคุมเวลาได้ และไม่ผูกกับนาฬิกาเครื่อง ช่วงปีใหม่ instant เดียวอาจเป็น 2026 ใน UTC แต่ 2027 ใน UTC+7 ช่วงปีเกิดที่รับจึงต่างกัน 1 ปี
 5. `Join` รายงานทุกช่องในครั้งเดียว เหมาะกับฟอร์ม `errors.As` คืนตัวแรกที่ตรงชนิด ถ้าอยากได้ทุกช่องต้องเดิน tree เอง (`Fields`)
-6. พิมพ์ field ที่ไม่ export ทั้งหมด (ค่าสุขภาพรั่ว) ส่วน `json.Marshal` ได้ `{}` เพราะไม่มี field export จึงไม่รั่ว แต่อย่าพึ่งเรื่องนี้เป็นกลไกป้องกัน
+6. พิมพ์ field ที่ไม่ export ทั้งหมด (ค่าสุขภาพรั่ว) `String` อย่างเดียวไม่พอเพราะ `%d`/`%f`/`%e` ไม่เรียก `String` จึงต้องมี `Format` ส่วน `json.Marshal` ได้ `{}` เพราะไม่มี field export จึงไม่รั่ว แต่อย่าพึ่งเรื่องนี้เป็นกลไกป้องกัน และ `Profile` ใน field ที่ไม่ export ของ struct อื่นยังรั่ว เพราะ `fmt` เรียกเมธอดของ field นั้นไม่ได้ จึงห้าม format/log struct ที่ถือ `Profile`
 7. โปรไฟล์อยู่ในเบราว์เซอร์ก่อน และยังไม่มี auth ถ้าเก็บบน server ตอนนี้ไม่มีเจ้าของข้อมูล และจะไม่ได้เรียนอะไรใหม่ของ Go
 8. ไม่ควร เพราะ `httpapi` เป็นเจ้าของรูปแบบ JSON (ตาม CONTEXT.md) ถ้าโดเมนกำหนดเองจะผูกโดเมนกับรูปแบบข้อมูลที่ส่งออก
 

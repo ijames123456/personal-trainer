@@ -38,6 +38,12 @@ func assertAccepted(t *testing.T, p Profile) {
 	if age := p.AgeAt(now); age < MinAgeYears || age > MaxAgeYears {
 		t.Fatalf("accepted an age out of bounds: %d", age)
 	}
+	if _, ok := knownSexes[p.Sex()]; !ok {
+		t.Fatalf("accepted an unknown sex")
+	}
+	if _, ok := knownGoals[p.Goal()]; !ok {
+		t.Fatalf("accepted an unknown goal")
+	}
 	if !p.Activity().valid() {
 		t.Fatalf("accepted an activity level out of range")
 	}
