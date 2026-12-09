@@ -2,15 +2,15 @@
 
 A personal-trainer app for the phone: workout log, training programs, calorie targets from body data, and later an AI coach. It is a learning project; the plan is in [ROADMAP.md](ROADMAP.md) (in Thai).
 
-**Status:** early. The Go API has a domain package (`api/internal/workout`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) with an in-memory repository. There is no web app, no database and no AI coach yet.
+**Status:** early. The Go API has a domain package (`api/internal/workout`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) and two repositories: in-memory, and PostgreSQL (`api/internal/postgres`, selected by `DATABASE_URL`). There is no web app and no AI coach yet.
 
 ## Layout
 
 | Folder | Content | State |
 |---|---|---|
-| `api/` | Go API, later with the AI coach (`internal/coach`) | domain + HTTP, in-memory data |
+| `api/` | Go API, later with the AI coach (`internal/coach`) | domain + HTTP, in-memory or PostgreSQL data |
 | `web/` | React PWA, offline-first | not started |
-| `lessons/` | The lessons in order (in Thai) | lessons 1-2 |
+| `lessons/` | The lessons in order (in Thai) | lessons 1-3 |
 
 ## Run the tests
 
@@ -31,6 +31,21 @@ go run ./cmd/server
 curl -X POST localhost:8080/exercises -H "Content-Type: application/json" -d '{"name":"Squat","group":"legs"}'
 curl "localhost:8080/exercises?group=legs"
 ```
+
+## Run with PostgreSQL
+
+Needs Docker. Without `DATABASE_URL` the server uses memory. Migrations are a separate command; the server never runs them.
+
+```bash
+cd api
+cp .env.example .env            # then change the password
+docker compose up -d            # Postgres on 127.0.0.1:55432
+export DATABASE_URL="postgres://pt:<password>@127.0.0.1:55432/personal_trainer?sslmode=disable"
+go run ./cmd/migrate
+go run ./cmd/server
+```
+
+Integration tests run only when `TEST_DATABASE_URL` is set, and the database name must end in `_test` (the compose file creates `personal_trainer_test`).
 
 ## More documents
 

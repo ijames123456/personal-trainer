@@ -24,6 +24,8 @@ This is a **learning project**: the learner knows C#, Python and JavaScript/Type
 - Checks: `gofmt -l .` (must print nothing) · `go vet ./...` · `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...` (pinned version, so results do not change with an installed `golangci-lint`) · `go test -count=1 ./...`
 - CI (`.github/workflows/`): `go-ci.yml` runs the same checks plus `go mod tidy -diff`, `go build` and `govulncheck`; `codeql.yml` runs CodeQL. `api/go.mod` has `toolchain go1.26.12` because the pinned linter needs Go 1.26+ and CI uses `GOTOOLCHAIN=local`.
 - Race detector: `go test -race -count=1 ./...` in the `golang` Docker image (command in README once it is tested).
+- Database: `docker compose up -d` in `api/` (needs `api/.env`, copy `.env.example`); Postgres is on `127.0.0.1:55432`. Apply migrations with `go run ./cmd/migrate` (needs `DATABASE_URL`). Integration tests: set `TEST_DATABASE_URL` to a database ending in `_test`; unset means they skip.
+- `-race` in Docker reaches the database through `host.docker.internal:55432` (not tried yet).
 - The commands for `web/` are added when that folder exists. The AI coach lives in `api/`, so it uses the commands above.
 
 On this machine (Windows):
@@ -31,6 +33,7 @@ On this machine (Windows):
 - Run `scripts/*.sh` with Git Bash, not the WSL `bash`.
 - The server defaults to `127.0.0.1:8080` (set `ADDR` to change it). Whether 8080 is free on this machine is not checked; the lesson 2 smoke test used 18080.
 - Docker Desktop's daemon may be off: `docker run` fails with "failed to connect to the docker API"; start Docker Desktop before `-race`.
+- This machine already has a Docker volume `api_pgdata` (Postgres 16, not from this project). `api/compose.yaml` sets `name: personal-trainer` so it does not collide; never delete `api_pgdata`.
 - Other ports and limits: add them here when found.
 
 ## Code rules

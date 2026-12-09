@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -88,5 +89,34 @@ func TestShutdownDrainsInFlightRequest(t *testing.T) {
 	waitDone(t, done)
 	if got := <-status; got != http.StatusOK {
 		t.Fatalf("in-flight request should finish with 200, got %d", got)
+	}
+}
+
+// TestNewRepositoryWithoutDSNUsesMemory checks an empty DATABASE_URL selects
+// the in-memory repository and needs no database.
+func TestNewRepositoryWithoutDSNUsesMemory(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	repo, closeRepo, err := newRepository(context.Background(), "", log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeRepo()
+	if _, ok := repo.(*workout.MemoryRepository); !ok {
+		t.Fatalf("want *workout.MemoryRepository, got %T", repo)
+	}
+}
+
+// TestNewRepositoryBadDSNDoesNotEchoIt checks the error is safe to log.
+func TestNewRepositoryBadDSNDoesNotEchoIt(t *testing.T) {
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	const dsn = "postgres://someuser:secretpw@[::1/somedb"
+	_, _, err := newRepository(context.Background(), dsn, log)
+	if err == nil {
+		t.Fatal("want an error for an unparsable URL")
+	}
+	for _, bad := range []string{"secretpw", "someuser", "somedb"} {
+		if strings.Contains(err.Error(), bad) {
+			t.Errorf("error leaks %q: %v", bad, err)
+		}
 	}
 }
