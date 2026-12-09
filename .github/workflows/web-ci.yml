@@ -1,5 +1,5 @@
 # Checks for web/. No `paths:` filter on purpose (same reason as go-ci.yml).
-# Not a required check on master until it has passed once.
+# The `web` job is a required check on master (added after its first green run, PR #11).
 name: web-ci
 
 on:

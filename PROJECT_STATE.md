@@ -70,7 +70,7 @@
 - container `personal-trainer-db-1` ยังรันอยู่ (volume `personal-trainer_pgdata` เก็บรหัสผ่านเดิม); `api/.env` ที่ gitignored หายไปพร้อม worktree ถ้าจะรันใหม่ให้คัดลอก `api/.env.example` เป็น `api/.env` แล้วใช้รหัสผ่านเดิม หรือ `docker compose down -v` ซึ่งลบข้อมูลใน volume
 
 ## Next
-- PR #11: ดูผล `web-ci.yml` บน GitHub, Opus review รอบ 2 (ถ้าผู้เรียนสั่ง), merge (ผู้เรียนสั่ง); ตั้ง `web` เป็น required check หลัง `web-ci.yml` ผ่านเขียวครั้งแรก
+- PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); เหลือ merge (ผู้เรียนสั่ง)
 - บทที่ 6: สูตร energy ใน TS
 
 ## Open Questions
