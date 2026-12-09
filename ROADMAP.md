@@ -18,7 +18,7 @@
 | 2 | `net/http`, context, middleware | REST ของ Exercise | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 3 | PostgreSQL + pgx + migration | เก็บ Exercise ใน DB | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 4 | Profile domain (Go) | `internal/profile` (domain อย่างเดียว): น้ำหนัก ส่วนสูง ปีเกิด เพศสำหรับสูตร กิจกรรม เป้าหมาย + validation | ทำแล้ว (รอผู้เรียนอ่าน) |
-| 5 | TypeScript + React เบื้องต้น (เทียบ C#/JS) | `web/` เริ่มต้น | ร่าง |
+| 5 | TypeScript + React เบื้องต้น (เทียบ C#/JS) | `web/` เริ่มต้น: หน้า Exercise (list ตามกลุ่ม, สร้าง, ค้นด้วย ID) ผ่าน Vite proxy | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 6 | สูตร energy ใน TS | BMR (Mifflin-St Jeor, Katch-McArdle), TDEE, โปรตีน, ช่วงความไม่แน่นอน + test vector JSON ที่ Go ใช้ตรวจซ้ำ | ร่าง |
 | 7 | PWA: manifest, service worker, IndexedDB | เปิดออฟไลน์ได้ ติดตั้งลงหน้าจอ iPhone | ร่าง |
 | 8 | Onboarding stepper | 3 หน้าจอ ข้ามได้ แก้ทีหลังได้ draft เก็บในเครื่อง | ร่าง |

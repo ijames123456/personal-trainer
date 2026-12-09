@@ -22,11 +22,14 @@ This is a **learning project**: the learner knows C#, Python and JavaScript/Type
 
 ## Commands (in `api/`)
 - Checks: `gofmt -l .` (must print nothing) · `go vet ./...` · `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...` (pinned version, so results do not change with an installed `golangci-lint`) · `go test -count=1 ./...`
-- CI (`.github/workflows/`): `go-ci.yml` has four jobs: `lint` (the checks above plus `go mod tidy -diff`), `test` (`go build` and `go test -race`, no Docker needed on the Linux runner), `vulncheck` (`govulncheck`) and `integration` (Postgres 17 service container, database `personal_trainer_test`); `codeql.yml` runs CodeQL for Go and the workflow files. Required checks on `master`: `lint`, `test`, `vulncheck`, `integration`. `api/go.mod` has `toolchain go1.26.12` because the pinned linter needs Go 1.26+ and CI uses `GOTOOLCHAIN=local`.
+- CI (`.github/workflows/`): `go-ci.yml` has four jobs: `lint` (the checks above plus `go mod tidy -diff`), `test` (`go build` and `go test -race`, no Docker needed on the Linux runner), `vulncheck` (`govulncheck`) and `integration` (Postgres 17 service container, database `personal_trainer_test`); `codeql.yml` runs CodeQL for Go and the workflow files. Required checks on `master`: `lint`, `test`, `vulncheck`, `integration`, `web`. `api/go.mod` has `toolchain go1.26.12` because the pinned linter needs Go 1.26+ and CI uses `GOTOOLCHAIN=local`.
 - Race detector: `go test -race -count=1 ./...` in the `golang` Docker image (command in README once it is tested).
 - Database: `docker compose up -d` in `api/` (needs `api/.env`, copy `.env.example`); Postgres is on `127.0.0.1:55432`. Apply migrations with `go run ./cmd/migrate` (needs `DATABASE_URL`). Integration tests: set `TEST_DATABASE_URL` to a database ending in `_test`; unset means they skip.
 - `-race` in Docker reaches the database through `host.docker.internal:55432` (not tried yet).
-- The commands for `web/` are added when that folder exists. The AI coach lives in `api/`, so it uses the commands above.
+- Commands in `web/` (Node 24+; versions are pinned exactly in `package.json`): `npm ci` · `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` · `npm run dev`. CI: `web-ci.yml` has jobs `web lint`, `web typecheck`, `web test`, `web build`, `web audit` (`npm audit --audit-level=high`, also weekly; not required, so a new advisory does not block unrelated PRs) and `web`, which only collects the four step jobs and is the required check on `master`. `codeql.yml` also scans `javascript-typescript`; `dependabot.yml` has `npm` for `/web` (TypeScript major and minor bumps ignored, see the pin). `typescript` is pinned to 6.0.3 because typescript-eslint 8.75.0 supports `<6.1.0` only; raise both together.
+- Dev: `web/` calls `/api/...` and Vite proxies it to the Go API (`API_TARGET`, default `http://127.0.0.1:8080`), so there is no CORS yet. `npm run dev` listens on `localhost`, so use `localhost`, not `127.0.0.1`, in `curl`.
+- Run npm from inside `web/` (`cd web`). `npm --prefix web run test` from another folder makes Vitest fail with `Cannot read properties of undefined (reading 'config')`.
+- The AI coach lives in `api/`, so it uses the Go commands above.
 
 On this machine (Windows):
 - No gcc: `-race` needs the Docker image above.

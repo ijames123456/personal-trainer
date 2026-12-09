@@ -1,10 +1,10 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 4
+> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 5
 
 ## Current
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
-- สถานะ: บทที่ 1–4 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`; CI เขียนแล้ว (PR #8)
+- สถานะ: บทที่ 1–5 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); มี `web/` (หน้า Exercise), ยังไม่มี `api/internal/coach`; CI Go (PR #8) และ `web-ci.yml` (ยังไม่เคยรันบน GitHub) — บทที่ 5: PR #11 (branch `worktree-lesson-05-react-basics`) เปิดแล้ว ผ่าน Opus review รอบ 1 แก้แล้ว รอรอบถัดไป/merge
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #7 ลบแล้ว
 
 ## Decisions Log
@@ -27,6 +27,7 @@
 | 2026-12-09 | บทที่ 3: pgx v5 + pgxpool (ไม่ใช้ ORM/sqlc), migration runner เขียนเอง forward-only + SHA-256 + advisory lock, migrate ด้วยคำสั่งแยก `cmd/migrate` (server ไม่ migrate เอง), `DATABASE_URL` ว่าง = memory, DB `CHECK` + `COLLATE "C"`, compose `postgres:17` พอร์ต 127.0.0.1:55432 ชื่อโปรเจกต์ `personal-trainer`, contract test `repotest`, ยังไม่มี `created_at`/`updated_at` | แผน Opus | อนุมัติ 2026-12-09 (ผู้เรียนเลือกคำสั่งแยก และให้ถามก่อนถ้า `go` ใน `go.mod` เปลี่ยน; ไม่เปลี่ยน) |
 | 2026-12-10 | บทที่ 4: domain อย่างเดียว (`internal/profile`) ไม่มี DB/HTTP จนกว่าจะมี auth+sync (บทที่ 12); อายุ 18–100 นับเป็นปี; ฟิลด์ snake_case (`weight_kg`…); รายงานทุกช่องที่ผิด (`errors.Join`); รับ float ที่ finite ทุกค่า (UI ปัดเอง); `now` ส่งเข้ามา เขตเวลาให้ผู้เรียกเลือก; กฎ BMI < 18.5 ไว้บทที่ 6; test vector validation ร่วมรอบทที่ 6; ระดับกิจกรรม `sedentary/light/moderate/active/very_active`; Exercise = `WithWeight` | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือก 4 ข้อ: ขอบเขต, อายุ, ชื่อฟิลด์, วิธีรายงาน error และอนุมัติแผน; ที่เหลือเป็นค่าแนะนำของ Opus ที่ผู้เรียนไม่ได้ปฏิเสธ) |
 | 2026-12-10 | CI ของ Go: `go-ci.yml` (lint/test/vulncheck/integration; integration ใช้ service container `postgres:17`), `codeql.yml` (Go + actions), `dependabot.yml` (gomod, github-actions, docker); actions ปักด้วย SHA; เพิ่ม `toolchain go1.26.12` ใน `api/go.mod` | golangci-lint v2.15.0 และ govulncheck ต้องใช้ Go 1.26+ แต่ setup-go ใช้ `GOTOOLCHAIN=local`; ตัด `paths:` filter เพราะ required check ที่ถูกข้ามทำให้ PR ค้าง | อนุมัติ 2026-12-10 (แผนผ่าน Opus review) |
+| 2026-12-10 | บทที่ 5: `web/` = Vite + React + TS strict; dev proxy `/api` → Go (ไม่เพิ่ม CORS ใน Go จนบท 12–13); type เขียนมือ ไม่ codegen; ผลลัพธ์ API เป็น discriminated union; `useState`/`useEffect` ล้วน; `typescript` ปัก 6.0.3 (typescript-eslint 8.75.0 รองรับ `<6.1.0`); เพิ่ม `web-ci.yml` แต่ยังไม่เป็น required check จนกว่าจะผ่านเขียวครั้งแรก; ขอบเขต = list + create, ค้นด้วย ID เป็น Exercise | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติตามค่าแนะนำทั้ง 4 ข้อ) |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
@@ -36,7 +37,9 @@
 | PostgreSQL | 17.6 (image `postgres:17`) | 2026-12-09 | log ของ container |
 | Node | v26.14.0 (ไม่ได้ใช้ในบทที่ 1) | 2026-12-09 | `node -v` |
 | Docker | 29.10.1 | 2026-12-09 | `docker -v` |
-| React, Vite, TypeScript, SDK ของ LLM (Go) | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
+| npm | 12.2.3 | 2026-12-10 | `npm -v` |
+| React / Vite / TypeScript / Vitest / ESLint / typescript-eslint | 19.3.1 / 8.4.2 / 6.0.3 (npm latest = 7.0.2 แต่ typescript-eslint 8.75.0 รองรับ `<6.1.0`) / 5.1.2 / 10.16.0 / 8.75.0 | 2026-12-10 | `npm view`, `npm install` ผ่านและ `package-lock.json` |
+| SDK ของ LLM (Go) | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
 
 ## Done
 - 2026-12-09: ตั้งโปรเจกต์: `git init`, commit แรก `316b395`, push ไป https://github.com/ijames123456/personal-trainer (public), `.gitignore` (กัน `InBody*.csv`), `.gitattributes`, เอกสาร 5 ไฟล์, memory 7 ไฟล์
@@ -53,9 +56,13 @@
 - 2026-12-10: บทที่ 4 เขียนแล้ว: `api/internal/profile` (`profile.go`, `enums.go`, `errors.go`, `redact.go`, test, fuzz), `lessons/04-profile-domain.md`; Exercise `WithWeight` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
 - รันแล้ว 2026-12-10 (บทที่ 4): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่านทุกแพ็กเกจ (integration Postgres ถูก skip), fuzz 15 วินาที ~2.7 ล้านรอบไม่พบ failure, mutation 3 จุด (ลบ `IsNaN`, `>` เป็น `>=`, เปลี่ยนชื่อ `LogValue`) ทำให้ test ล้มจริง
 - 2026-12-10: เปิด branch protection บน `master` (ต้องผ่าน PR, 0 approval, ห้าม force-push/ลบ branch, `enforce_admins` ปิด) และตั้ง required status checks: `lint`, `test`, `vulncheck`, `integration` (ไม่รวม CodeQL; ตรวจจากผลตอบกลับของ API); เขียน CI ใน branch `worktree-ci-go` (PR #8): ที่ head `fde52ef` check ผ่านหมดบน GitHub (lint, test, vulncheck, integration 38s, codeql); Opus review PR #8 พบ 0 บั๊กร้ายแรง แก้แล้ว: integration ล้มเฉพาะข้อความ `TEST_DATABASE_URL not set` (ไม่ใช่ SKIP ทุกแบบ), CodeQL เพิ่มภาษา `actions`, Dependabot เพิ่ม `docker`, แก้ถ้อยคำใน go.mod/README/CLAUDE.md; ไม่ได้ทำ: pin digest ของ `postgres:17` (ใช้ Dependabot docker แทน); ผล CI หลังแก้ดูที่ PR
+- 2026-12-10: บทที่ 5 เขียนแล้ว: `web/` (Vite + React + TS: `src/exercises/`, `src/api/client.ts`, test), `.github/workflows/web-ci.yml`, `lessons/05-typescript-react-basics.md`, แก้ CLAUDE.md/README/ROADMAP; Exercise "Find by ID" (`ExerciseLookup`) ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
+- รันแล้ว 2026-12-10 (บทที่ 5): ใน `web/` `npm run lint` 0 ปัญหา, `npm run typecheck` ผ่าน, `npm test` 22 test ผ่าน, `npm run build` ผ่าน; mutation 2 จุด (`.length` แทน `Array.from`, ปิดกิ่งแมป error ตามฟิลด์) ทำให้ test ล้มจริง; smoke test Go พอร์ต 18080 + Vite พอร์ต 15173 + `curl` ผ่าน proxy; ไม่ได้ทำ: เปิดเบราว์เซอร์จริง, `web-ci.yml` บน GitHub, Go ไม่ได้รันซ้ำ (ไม่ได้แก้)
+- 2026-12-10: Opus review PR #11 รอบ 1 พบ 1 บั๊ก (abort ระหว่างอ่าน body กลายเป็น `bad_response` ปลอมจนแสดง error บนกลุ่มใหม่) + 9 ความเสี่ยง + nit; แก้แล้ว: `readJSON` rethrow `AbortError`, `ExercisesPage` ติดป้ายกลุ่มให้ state และทิ้งคำตอบที่ถูก abort, ช่อง Find by ID ปิดปุ่มระหว่างรอ, `goTrim` ตัดแบบ Go (U+0085/U+FEFF), `@returns`, `aria-describedby` ของ group, `tsconfig.test.json`, test เพิ่ม (race ของหน้า, abort ระหว่างอ่าน body, `waitFor`, เช็ค fetch ถูกเรียก); หลังแก้: `npm run lint` 0 ปัญหา, `typecheck`/`build` ผ่าน, `npm test` 27 test ผ่าน, mutation 2 จุดใหม่ทำให้ test ล้มจริง; ยังไม่ทำ: `NOSONAR` ที่ proxy (ยังไม่รู้ว่า Sonar เตือนจริง)
+- 2026-12-10: Opus review PR #11 รอบ 2: ไม่พบบั๊กร้ายแรง fix รอบ 1 ถูกต้องครบ (เทียบช่องว่างทุก code point ของ JS กับ Go ตรงกันยกเว้น U+0085/U+FEFF); แก้ตามนั้น: `goTrim` เป็นลูป index (regex เดิมช้าแบบ quadratic), `isAbortError` เช็คชื่อแทน `instanceof` (test พิสูจน์ว่า `instanceof Error` พลาดข้าม realm), `readOnly` ช่อง Find by ID ระหว่างรอ, แก้ comment/บทที่พูดเกิน, test เพิ่ม 3 (`goTrim` ว่าง/ช่องว่างยาว/surrogate); หลังแก้: `lint` 0 ปัญหา, `typecheck`/`build` ผ่าน, `npm test` 30 test ผ่าน; ไม่ได้ลอง mutation ว่า test ช่องว่างยาวจับ regex เดิมได้จริง
 
 ## In Progress
-- บทที่ 1–4: ผู้เรียนอ่านบทและตอบ Knowledge Check
+- บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
 - บทที่ 4: PR #10 merge แล้ว; Opus review รอบ 1 พบ 13 ข้อ, รอบ 2 พบ 8 ข้อ (`%p`/`%w` ทะลุ `Format`, `Input` ซ้อนใน JSON log, ข้อความในบท; แก้แล้วเป็นการบันทึกข้อจำกัด + test), รอบ 3 ไม่พบบั๊ก มี nit 4 ข้อ (แก้แล้ว) merge โดยผู้เรียนสั่ง; ผล ณ commit สุดท้ายก่อน merge: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่าน (integration Postgres ถูก skip), ไม่ได้รัน `-race`
 - ยังไม่ได้รัน: `go test -race` (ต้องใช้ Docker + `host.docker.internal`), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
 - ข้อจำกัดที่ยอมรับ (บันทึกในบทที่ 3): ถ้า DB ตายกลางคันบน connection ที่เปิดอยู่แล้ว error เครือข่ายของ pgx ยังมี `host:port` ไปถึง log (ไม่มี user, รหัสผ่าน, ชื่อ DB)
@@ -63,7 +70,9 @@
 - container `personal-trainer-db-1` ยังรันอยู่ (volume `personal-trainer_pgdata` เก็บรหัสผ่านเดิม); `api/.env` ที่ gitignored หายไปพร้อม worktree ถ้าจะรันใหม่ให้คัดลอก `api/.env.example` เป็น `api/.env` แล้วใช้รหัสผ่านเดิม หรือ `docker compose down -v` ซึ่งลบข้อมูลใน volume
 
 ## Next
-- บทที่ 5: TypeScript + React เบื้องต้น
+- 2026-12-10: CI ของ `web/` เพิ่มตามที่ผู้เรียนสั่ง ("ทั้งหมด" ของ 4 ข้อที่เสนอ): แยก `web-ci.yml` เป็น job `web lint`/`web typecheck`/`web test`/`web build` + `web audit` (ไม่ required) และ job `web` ที่รวมผลสี่ตัวแรก (ยังเป็น required check ตัวเดียว จึงไม่ต้องแก้ branch protection; ชื่อ job เลี่ยง `lint`/`test` ที่ชนกับ Go); CodeQL เพิ่ม `javascript-typescript`; Dependabot เพิ่ม `npm` สำหรับ `/web` (ข้าม TypeScript major/minor เพราะ typescript-eslint); ยังไม่เคยรันบน GitHub ณ ตอนเขียนบรรทัดนี้
+- PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); เหลือ merge (ผู้เรียนสั่ง)
+- บทที่ 6: สูตร energy ใน TS
 
 ## Open Questions
 - server ควรล้มทันทีถ้า DB ยังไม่ได้ migrate หรือไม่ (ตอนนี้เริ่มได้ แล้วทุก request ได้ 500) ผู้เรียนยังไม่ตัดสิน
@@ -100,4 +109,7 @@
 | `lessons/03-postgres-pgx-migrations.md` | บทที่ 3 |
 | `lessons/04-profile-domain.md` | บทที่ 4 |
 | `api/internal/profile/` | โดเมน Profile (`profile.go`, `enums.go`, `errors.go`, `redact.go`, test, fuzz) |
+| `lessons/05-typescript-react-basics.md` | บทที่ 5 |
+| `web/` | React + TS (`src/exercises/`, `src/api/client.ts`, `vite.config.ts` มี proxy) |
+| `.github/workflows/web-ci.yml` | CI ของ `web/` |
 | `InBody-*.csv` | ข้อมูลส่วนตัวของผู้เรียน อยู่ใน `.gitignore` ห้าม commit |

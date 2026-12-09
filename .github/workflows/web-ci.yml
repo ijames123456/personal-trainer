@@ -1,0 +1,143 @@
+# Checks for web/. No `paths:` filter on purpose (same reason as go-ci.yml).
+# Each step is its own job, so a red mark says which one broke. The job named
+# `web` only collects their results: it is the one required check on master,
+# so adding or renaming a step job never needs a branch-protection change.
+# The job names avoid `lint` and `test`, which are the required checks of go-ci.yml.
+name: web-ci
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  schedule:
+    # Why: a new advisory can hit an old lock file with no code change.
+    - cron: "41 3 * * 1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  web-lint:
+    name: web lint
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # Why: `npm ci` fails when package.json and the lock file disagree.
+      - run: npm ci
+      - run: npm run lint
+
+  web-typecheck:
+    name: web typecheck
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+
+  web-test:
+    name: web test
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  web-build:
+    name: web build
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  # Not part of `web`: a new advisory in a dependency would turn every open PR
+  # red for a reason the PR did not cause. It runs on PRs, on master and weekly.
+  web-audit:
+    name: web audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # Why: --audit-level=high makes only high and critical advisories fail the job.
+      - run: npm audit --audit-level=high
+
+  web:
+    name: web
+    if: always() && github.event_name != 'schedule'
+    needs: [web-lint, web-typecheck, web-test, web-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    # No checkout here, so there is no web/ folder to run in.
+    defaults:
+      run:
+        working-directory: .
+    env:
+      RESULTS: ${{ join(needs.*.result, ' ') }}
+    steps:
+      # Why: with `if: always()` a skipped or cancelled job must still fail this
+      # check, otherwise the required check would pass without running anything.
+      - run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = "success" ] || exit 1
+          done

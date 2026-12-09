@@ -8,6 +8,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    ignore:
+      # Why: typescript-eslint 8.75.0 supports TypeScript <6.1.0 only (CLAUDE.md),
+      # so a minor bump (6.1) would break it too. Patch updates are fine.
+      # Raise typescript and typescript-eslint together, by hand.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   # Why: keeps the postgres image tag in api/compose.yaml current.
   - package-ecosystem: docker
     directory: /api
