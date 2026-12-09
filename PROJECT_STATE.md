@@ -1,10 +1,10 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: หลัง merge บทที่ 3
+> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 4
 
 ## Current
-- Phase: Go backend (บทที่ 3 merge เข้า `master` แล้วผ่าน PR #7, merge commit `d903d23`)
-- สถานะ: บทที่ 1–3 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, CI
+- Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 เขียนแล้ว ยังไม่ได้ commit/เปิด PR)
+- สถานะ: บทที่ 1–4 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #7 ลบแล้ว
 
 ## Decisions Log
@@ -25,6 +25,7 @@
 | 2026-12-09 | Exercise: ID `e_`+128 บิต, ชื่อ ≤ 100 ตัวอักษร, กลุ่มกล้ามเนื้อ 6 กลุ่ม, `Save` เป็น upsert, กลุ่มไม่รู้จักตอน list = validation error | ต้องเลือกกติกาเพื่อเขียนบทที่ 1 | รออนุมัติ |
 | 2026-12-09 | API บทที่ 2: `POST /exercises`, `GET /exercises/{id}`, `GET /exercises?group=`; JSON `id/name/group`; ซอง error `{"error":{code,field,message}}`; list = `{"items":[]}`; body ≤ 16 KiB; `127.0.0.1:8080` ผ่าน `ADDR`; `Service`/`Repository` รับ `ctx` ตัวแรก | แผน Opus | อนุมัติ 2026-12-09 |
 | 2026-12-09 | บทที่ 3: pgx v5 + pgxpool (ไม่ใช้ ORM/sqlc), migration runner เขียนเอง forward-only + SHA-256 + advisory lock, migrate ด้วยคำสั่งแยก `cmd/migrate` (server ไม่ migrate เอง), `DATABASE_URL` ว่าง = memory, DB `CHECK` + `COLLATE "C"`, compose `postgres:17` พอร์ต 127.0.0.1:55432 ชื่อโปรเจกต์ `personal-trainer`, contract test `repotest`, ยังไม่มี `created_at`/`updated_at` | แผน Opus | อนุมัติ 2026-12-09 (ผู้เรียนเลือกคำสั่งแยก และให้ถามก่อนถ้า `go` ใน `go.mod` เปลี่ยน; ไม่เปลี่ยน) |
+| 2026-12-10 | บทที่ 4: domain อย่างเดียว (`internal/profile`) ไม่มี DB/HTTP จนกว่าจะมี auth+sync (บทที่ 12); อายุ 18–100 นับเป็นปี; ฟิลด์ snake_case (`weight_kg`…); รายงานทุกช่องที่ผิด (`errors.Join`); รับ float ที่ finite ทุกค่า (UI ปัดเอง); `now` ส่งเข้ามา เขตเวลาให้ผู้เรียกเลือก; กฎ BMI < 18.5 ไว้บทที่ 6; test vector validation ร่วมรอบทที่ 6; ระดับกิจกรรม `sedentary/light/moderate/active/very_active`; Exercise = `WithWeight` | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือก 4 ข้อ: ขอบเขต, อายุ, ชื่อฟิลด์, วิธีรายงาน error และอนุมัติแผน; ที่เหลือเป็นค่าแนะนำของ Opus ที่ผู้เรียนไม่ได้ปฏิเสธ) |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
@@ -48,16 +49,19 @@
 - 2026-12-09: บทที่ 3 เขียนแล้ว: `api/internal/postgres` (Open, Migrate, ExerciseRepository, migration 0001–0002), `api/internal/workout/repotest`, `api/cmd/migrate`, `newRepository` ใน `cmd/server`, `api/compose.yaml`, `lessons/03-...md`; Exercise (migration 0002 + test) ทำโดย Claude ตามคำขอผู้เรียน
 - รันแล้ว 2026-12-09 (บทที่ 3): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่านทั้งแบบไม่ตั้งและตั้ง `TEST_DATABASE_URL` (DB `personal_trainer_test` ใน Docker), ด่าน `_test` FAIL เมื่อชื่อผิด, mutation 3 จุดทำให้ test ล้มจริง, `cmd/migrate` สองครั้ง, EXPLAIN, smoke test พอร์ต 18080 (ข้อมูลอยู่หลัง restart, 404, log ไม่มีรหัสผ่าน)
 - 2026-12-10: PR #7 (บทที่ 3) ผ่าน Opus review 3 รอบ (0 บั๊กร้ายแรงทุกรอบ) แล้ว merge โดยผู้เรียนสั่ง; แก้ตามรีวิว: error ของ repository รั่ว user/database/host เมื่อ DB ล่มหลังเริ่ม (เพิ่ม `dbError`; ปิดการแปลงแล้ว test ล้มจริง), test cancel ให้ยกเลิกระหว่าง query จริง (`pg_sleep`), test changed-file ตรวจข้อความ, ลบ test นับ 2 แถวที่ผูกเลข, `TestDBErrorKeepsContextCause` ครอบคลุมกิ่ง context ของ `dbError`, ปรับคำอธิบาย `COLLATE "C"` และข้ออ้างเรื่อง error ในบท; ผล ณ commit สุดท้าย `fde95d8`: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่านพร้อม `TEST_DATABASE_URL`; ลบ branch และ worktree แล้ว
+- 2026-12-10: บทที่ 4 เขียนแล้ว: `api/internal/profile` (`profile.go`, `enums.go`, `errors.go`, `redact.go`, test, fuzz), `lessons/04-profile-domain.md`; Exercise `WithWeight` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
+- รันแล้ว 2026-12-10 (บทที่ 4): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่านทุกแพ็กเกจ (integration Postgres ถูก skip), fuzz 15 วินาที ~2.7 ล้านรอบไม่พบ failure, mutation 3 จุด (ลบ `IsNaN`, `>` เป็น `>=`, เปลี่ยนชื่อ `LogValue`) ทำให้ test ล้มจริง
 
 ## In Progress
-- บทที่ 1–3: ผู้เรียนอ่านบทและตอบ Knowledge Check
+- บทที่ 1–4: ผู้เรียนอ่านบทและตอบ Knowledge Check
+- บทที่ 4: ยังไม่ commit, ยังไม่เปิด PR, ยังไม่ผ่าน Opus review
 - ยังไม่ได้รัน: `go test -race` (ต้องใช้ Docker + `host.docker.internal`), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
 - ข้อจำกัดที่ยอมรับ (บันทึกในบทที่ 3): ถ้า DB ตายกลางคันบน connection ที่เปิดอยู่แล้ว error เครือข่ายของ pgx ยังมี `host:port` ไปถึง log (ไม่มี user, รหัสผ่าน, ชื่อ DB)
 - เครื่องนี้มี Docker volume `api_pgdata` (Postgres 16, ไม่ใช่ของโปรเจกต์นี้) ห้ามลบ; `api/compose.yaml` ตั้งชื่อโปรเจกต์ `personal-trainer` เพื่อไม่ชน
 - container `personal-trainer-db-1` ยังรันอยู่ (volume `personal-trainer_pgdata` เก็บรหัสผ่านเดิม); `api/.env` ที่ gitignored หายไปพร้อม worktree ถ้าจะรันใหม่ให้คัดลอก `api/.env.example` เป็น `api/.env` แล้วใช้รหัสผ่านเดิม หรือ `docker compose down -v` ซึ่งลบข้อมูลใน volume
 
 ## Next
-- บทที่ 4: Profile domain (Go)
+- บทที่ 5: TypeScript + React เบื้องต้น
 
 ## Open Questions
 - server ควรล้มทันทีถ้า DB ยังไม่ได้ migrate หรือไม่ (ตอนนี้เริ่มได้ แล้วทุก request ได้ 500) ผู้เรียนยังไม่ตัดสิน
@@ -92,4 +96,6 @@
 | `api/internal/workout/repotest/` | `contract.go` contract test ของ Repository |
 | `api/compose.yaml`, `api/.env.example` | Postgres 17 สำหรับเครื่องนี้ |
 | `lessons/03-postgres-pgx-migrations.md` | บทที่ 3 |
+| `lessons/04-profile-domain.md` | บทที่ 4 |
+| `api/internal/profile/` | โดเมน Profile (`profile.go`, `enums.go`, `errors.go`, `redact.go`, test, fuzz) |
 | `InBody-*.csv` | ข้อมูลส่วนตัวของผู้เรียน อยู่ใน `.gitignore` ห้าม commit |

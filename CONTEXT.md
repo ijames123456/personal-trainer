@@ -14,8 +14,12 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Service** | Use cases and business rules (`workout.Service`) |
 | **Repository** | Storage interface, declared by its user (`workout.Repository`) |
 | **Validation error** | A rule broke; names the field (`workout.ValidationError`) |
+| **Profile** | The user's body data for the formulas: weight, height, birth year, sex, activity level, goal (`profile.Profile`) |
+| **Sex (for formula)** | `male`, `female` or `unspecified`; used only by the energy formula |
+| **Activity level** | `sedentary`, `light`, `moderate`, `active` or `very_active` (1–5) |
+| **Goal** | `lose`, `maintain` or `gain` body weight |
 
-Workout, Set, Program, Profile, Goal, TDEE, Measurement and Coach are not in the code yet. Define them when work on them starts.
+Workout, Set, Program, TDEE, Measurement and Coach are not in the code yet. Define them when work on them starts.
 
 ## Domain rules
 - Exercise name (pending approval): trimmed, not blank, valid UTF-8, no control characters, at most 100 runes (Unicode code points, not bytes). A Thai vowel or tone mark is its own rune, so "กี่" counts as 3.
@@ -23,12 +27,20 @@ Workout, Set, Program, Profile, Goal, TDEE, Measurement and Coach are not in the
 - The server assigns IDs: `e_` + 32 lower-case hex digits (128 random bits). Callers cannot choose them. A malformed ID passed to `Get` is a validation error, never echoed in a message.
 - `Save` is an upsert.
 
+## Profile rules (lesson 4, pending approval of the log entry in PROJECT_STATE)
+- Bounds are inclusive: weight 30–300 kg, height 120–230 cm (finite numbers only: NaN and ±Inf are refused), birth year from `now.Year()-100` to `now.Year()-18`, so the age is 18–100 by year only.
+- Sex is `male`, `female` or `unspecified` (case-sensitive; empty is invalid). Activity level is 1–5; 0 means "not set" and is invalid. Goal is `lose`, `maintain` or `gain`.
+- Error field names are snake_case: `weight_kg`, `height_cm`, `birth_year`, `sex`, `activity_level`, `goal`. `profile.New` reports every bad field at once (`errors.Join`).
+- Messages, `String`, `GoString` and slog output never contain profile values. Metric units only; the app stores the birth year, never a full birth date.
+- `profile.New` takes `now` as an argument; the domain never reads the clock.
+
 ## Layer boundaries
 
 | Package (under `api/`) | Owns | Must not |
 |---|---|---|
 | `internal/workout` | Domain, validation, use cases | Know about HTTP or the database |
 | `internal/httpapi` | Routes, JSON shapes (DTOs), status codes, middleware | Hold business rules; send internal error text to clients |
+| `internal/profile` | Profile domain, validation | Know about HTTP, the database or the formulas; put values in errors, `String` or logs |
 | `internal/postgres` | SQL, `pgxpool`, migrations, `workout.Repository` for PostgreSQL | Hold business rules; put the DSN, SQL or values in errors |
 | `cmd/server` | Wiring only: listener, `http.Server`, shutdown, choosing the repository | Hold rules or routes; run migrations |
 | `cmd/migrate` | Wiring only: apply migrations, then exit | Hold rules |
