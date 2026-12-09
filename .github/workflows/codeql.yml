@@ -15,29 +15,40 @@ concurrency:
 
 jobs:
   analyze:
-    name: codeql (go)
+    name: codeql (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Why: the Go module is in a subfolder, so autobuild would guess.
+          - language: go
+            build-mode: manual
+          # Scans the workflow files themselves; needs no build.
+          - language: actions
+            build-mode: none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Why: use the Go version from go.mod, not the runner's preinstalled Go.
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - if: matrix.language == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: api/go.mod
           cache-dependency-path: api/go.mod
       - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          languages: go
-          # Why: the module is in a subfolder, so autobuild would guess.
-          build-mode: manual
-      - name: build
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+      - if: matrix.language == 'go'
+        name: build
         working-directory: api
         run: go build ./...
       - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          category: /language:go
+          category: /language:${{ matrix.language }}

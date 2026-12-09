@@ -8,3 +8,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # Why: keeps the postgres image tag in api/compose.yaml current.
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: weekly
