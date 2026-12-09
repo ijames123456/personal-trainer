@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /api
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  # Why: keeps the postgres image tag in api/compose.yaml current.
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: weekly

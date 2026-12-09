@@ -2,6 +2,11 @@ module personaltrainer/api
 
 go 1.25.0
 
+// Why: CI (setup-go) pins GOTOOLCHAIN=local, and golangci-lint v2.15.0 and
+// govulncheck need Go 1.26+. CI uses this version; an older local Go
+// downloads it when GOTOOLCHAIN=auto.
+toolchain go1.26.12
+
 require github.com/jackc/pgx/v5 v5.13.0
 
 require (
