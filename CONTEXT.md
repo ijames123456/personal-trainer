@@ -18,9 +18,9 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 Workout, Set, Program, Profile, Goal, TDEE, Measurement and Coach are not in the code yet. Define them when work on them starts.
 
 ## Domain rules
-- Exercise name must not be blank and is at most 100 characters (characters, not bytes).
-- The group must be one of the known muscle groups. An unknown group is a validation error, also when listing.
-- The server assigns IDs (`e_` + 128 random bits). Callers cannot choose them.
+- Exercise name (pending approval): trimmed, not blank, valid UTF-8, no control characters, at most 100 runes (Unicode code points, not bytes). A Thai vowel or tone mark is its own rune, so "กี่" counts as 3.
+- The group must be one of the known muscle groups (pending approval). An unknown group is a validation error, also when listing.
+- The server assigns IDs: `e_` + 32 lower-case hex digits (128 random bits). Callers cannot choose them. A malformed ID passed to `Get` is a validation error, never echoed in a message.
 - `Save` is an upsert.
 
 ## Layer boundaries

@@ -17,7 +17,7 @@ This is a **learning project**: the learner knows C#, Python and JavaScript/Type
 - Report faithfully: separate what was run, what was not run, and what was skipped.
 
 ## Privacy
-- The learner's InBody export (`InBody*.csv`) and any body data are health data. They are gitignored and must never be committed, logged, or sent to an outside service.
+- The learner's InBody export (`InBody*.csv`/`.xls*`) and any body data are health data. They are gitignored and must never be committed, logged, or sent to an outside service.
 - Tests, lessons and docs use synthetic data only, never values copied from the real file.
 
 ## Commands (in `api/`)
