@@ -73,6 +73,8 @@ func logRequests(log *slog.Logger, next http.Handler) http.Handler {
 // recoverPanic turns a panic in a handler into a 500 so one bad request cannot
 // stop the server. It sits inside logRequests, so the log sees the 500.
 // http.ErrAbortHandler is re-panicked: it is the standard way to abort a response.
+// Limit: if the handler already sent its header, the 500 is only logged; the
+// client keeps the status it got and Go warns about a superfluous WriteHeader.
 // log is the logger; next is the handler to wrap.
 func recoverPanic(log *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

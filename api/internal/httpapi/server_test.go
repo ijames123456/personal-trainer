@@ -39,7 +39,8 @@ func send(h http.Handler, method, target, body, contentType string) *httptest.Re
 	return rec
 }
 
-// decodeError reads the error envelope from rec; t is the test handle.
+// decodeError reads the error envelope from rec and fails the test (t) if the
+// body is not one. It returns the inner detail.
 func decodeError(t *testing.T, rec *httptest.ResponseRecorder) errorDetail {
 	t.Helper()
 	var body errorBody
@@ -49,7 +50,8 @@ func decodeError(t *testing.T, rec *httptest.ResponseRecorder) errorDetail {
 	return body.Error
 }
 
-// createLegs posts a valid exercise and returns its decoded answer.
+// createLegs posts a valid "Squat"/"legs" exercise to h and returns the decoded
+// answer. It fails the test (t) unless the status is 201.
 func createLegs(t *testing.T, h http.Handler) exerciseResponse {
 	t.Helper()
 	rec := send(h, "POST", "/exercises", `{"name":"Squat","group":"legs"}`, "application/json")
@@ -79,7 +81,7 @@ func TestCreateExercise(t *testing.T) {
 	}
 }
 
-// decodeID returns the ID in an exercise answer.
+// decodeID returns the ID in the exercise JSON recorded in rec; t is the test handle.
 func decodeID(t *testing.T, rec *httptest.ResponseRecorder) string {
 	t.Helper()
 	var got exerciseResponse
@@ -190,7 +192,8 @@ func TestMethodNotAllowed(t *testing.T) {
 // brokenRepo is a Repository whose every call fails with an error carrying a secret.
 type brokenRepo struct{ workout.Repository }
 
-var errSecret = errors.New("dsn=postgres://user:hunter2@db")
+// errSecret stands for an internal cause the client must never see.
+var errSecret = errors.New("backend refused connection: hunter2")
 
 // Save fails with errSecret.
 func (brokenRepo) Save(context.Context, workout.Exercise) error { return errSecret }
@@ -206,8 +209,36 @@ func TestInternalErrorDoesNotLeak(t *testing.T) {
 	if strings.Contains(rec.Body.String(), "hunter2") {
 		t.Fatalf("client body leaks the cause: %s", rec.Body)
 	}
-	if !strings.Contains(logs.String(), rec.Header().Get("X-Request-ID")) {
-		t.Fatalf("log lacks the request ID: %s", logs)
+	// The access log line also has the request ID, so check the error line itself.
+	if !strings.Contains(logs.String(), "request failed") || !strings.Contains(logs.String(), "hunter2") {
+		t.Fatalf("log lacks the real cause: %s", logs)
+	}
+}
+
+// TestClientCancelIsNotAServerError checks that a request whose context is
+// already cancelled (the client hung up) is logged as 499 without an error line.
+func TestClientCancelIsNotAServerError(t *testing.T) {
+	h, logs := newTestHandler(t, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest("GET", "/exercises?group=legs", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != statusClientClosed || decodeError(t, rec).Code != "canceled" {
+		t.Fatalf("want 499 canceled, got %d %s", rec.Code, rec.Body)
+	}
+	if strings.Contains(logs.String(), "level=ERROR") {
+		t.Fatalf("a client hang-up must not be an error line: %s", logs)
+	}
+}
+
+// TestUnknownPathIsPlainText documents that the mux answers 404 itself, with a
+// plain-text body and not our error envelope.
+func TestUnknownPathIsPlainText(t *testing.T) {
+	h, _ := newTestHandler(t, nil)
+	rec := send(h, "GET", "/nope", "", "")
+	if rec.Code != http.StatusNotFound || strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("want a plain 404, got %d %v", rec.Code, rec.Header())
 	}
 }
 

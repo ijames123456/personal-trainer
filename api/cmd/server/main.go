@@ -49,15 +49,16 @@ func listenAndRun(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	log.Info("listening", "addr", ln.Addr().String())
-	return run(ctx, ln, log)
+	handler := httpapi.NewHandler(workout.NewService(workout.NewMemoryRepository()), log)
+	return run(ctx, ln, handler)
 }
 
 // run serves the API on ln until ctx is done, then shuts down gracefully:
 // it stops accepting, waits up to shutdownTimeout for in-flight requests, and
-// returns nil. It is separate from main so a test can start and stop it.
-// ctx is the stop signal; ln is the listener; log is the server logger.
-func run(ctx context.Context, ln net.Listener, log *slog.Logger) error {
-	handler := httpapi.NewHandler(workout.NewService(workout.NewMemoryRepository()), log)
+// returns nil. It is separate from main so a test can start and stop it, and it
+// takes the handler so a test can give it a slow one.
+// ctx is the stop signal; ln is the listener; handler serves the requests.
+func run(ctx context.Context, ln net.Listener, handler http.Handler) error {
 	srv := &http.Server{
 		Handler: handler,
 		// Without these a slow or silent client can hold a connection forever.

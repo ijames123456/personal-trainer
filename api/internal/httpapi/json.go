@@ -60,6 +60,8 @@ func classifyDecodeError(err error) error {
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(v); err != nil {
+		// Plain text, not the envelope: our own response types are plain structs
+		// and cannot fail to encode, so this is a last-resort guard only.
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}

@@ -41,6 +41,7 @@ func toResponse(e workout.Exercise) exerciseResponse {
 }
 
 // createExercise handles POST /exercises. It answers 201 with a Location header.
+// w is the response; r is the request, whose context goes down to the repository.
 func (h *handlers) createExercise(w http.ResponseWriter, r *http.Request) {
 	var req exerciseRequest
 	if err := decodeJSON(w, r, &req); err != nil {
@@ -56,7 +57,7 @@ func (h *handlers) createExercise(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, toResponse(e))
 }
 
-// getExercise handles GET /exercises/{id}.
+// getExercise handles GET /exercises/{id}. w is the response; r is the request.
 func (h *handlers) getExercise(w http.ResponseWriter, r *http.Request) {
 	e, err := h.svc.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -68,7 +69,7 @@ func (h *handlers) getExercise(w http.ResponseWriter, r *http.Request) {
 
 // listExercises handles GET /exercises?group=legs.
 // A missing or unknown group is a validation error from the service (400).
-// An empty result is "items":[] and never null.
+// An empty result is "items":[] and never null. w is the response; r is the request.
 func (h *handlers) listExercises(w http.ResponseWriter, r *http.Request) {
 	list, err := h.svc.ListByGroup(r.Context(), workout.MuscleGroup(r.URL.Query().Get("group")))
 	if err != nil {

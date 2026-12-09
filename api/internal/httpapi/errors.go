@@ -1,12 +1,17 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 
 	"personaltrainer/api/internal/workout"
 )
+
+// statusClientClosed is nginx's non-standard "client closed request" status,
+// used only so the access log can tell a hang-up from a success.
+const statusClientClosed = 499
 
 // errorBody is the JSON envelope of every error: {"error":{...}}.
 type errorBody struct {
@@ -30,10 +35,17 @@ func writeError(w http.ResponseWriter, status int, d errorDetail) {
 // Known errors get their own status and a fixed message. Anything else is a 500
 // with a generic message; the real error goes to the log with the request ID and
 // never to the client. log is the server logger; err must not be nil.
+// The log gets err verbatim, so a repository must never put a DSN, a query or
+// health data into an error it returns (CLAUDE.md: never log them).
 func respondError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
 	var ve *workout.ValidationError
 	var tooBig *http.MaxBytesError
 	switch {
+	case errors.Is(err, context.Canceled):
+		// The client hung up: not a server fault, so no error log. 499 is the
+		// de-facto "client closed request" code; nobody is left to read it.
+		log.Debug("request canceled by client", "request_id", requestIDFrom(r.Context()))
+		writeError(w, statusClientClosed, errorDetail{Code: "canceled", Message: "request canceled"})
 	case errors.As(err, &ve):
 		writeError(w, http.StatusBadRequest, errorDetail{Code: "validation", Field: ve.Field, Message: ve.Message})
 	case errors.Is(err, workout.ErrNotFound):

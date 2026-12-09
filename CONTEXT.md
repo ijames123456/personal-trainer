@@ -35,7 +35,7 @@ Other layers are added with their lessons.
 
 ## API (lesson 2)
 - `POST /exercises` → 201; `GET /exercises/{id}` → 200; `GET /exercises?group=` → 200 `{"items":[...]}`. JSON fields: `id`, `name`, `group`.
-- Errors use `{"error":{"code","field"?,"message"}}`. Codes: `validation` (400), `invalid_json` (400), `not_found` (404), `too_large` (413), `unsupported_media_type` (415), `internal` (500).
+- Errors use `{"error":{"code","field"?,"message"}}`. Codes: `validation` (400), `invalid_json` (400), `not_found` (404), `too_large` (413), `unsupported_media_type` (415), `canceled` (499, client hung up; debug log only), `internal` (500).
 - Every `Service` and `Repository` method takes a `context.Context` first.
 - Logs hold the route pattern, status, duration and request ID: never the URL, query, headers or body.
 

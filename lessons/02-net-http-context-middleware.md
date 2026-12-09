@@ -78,6 +78,7 @@ Error ทุกแบบใช้ซอง `{"error":{"code","field"?,"message"}
 | ไม่พบ | 404 | `not_found` |
 | body เกิน 16 KiB | 413 | `too_large` |
 | `Content-Type` ไม่ใช่ `application/json` | 415 | `unsupported_media_type` |
+| client ยกเลิกคำขอ (`context.Canceled`) | 499 | `canceled` (log debug ไม่ใช่ error) |
 | ที่เหลือ (เช่น repository ล้ม) | 500 | `internal` (ข้อความกลาง ๆ) |
 
 เมธอดผิด (เช่น `DELETE /exercises`) mux ตอบ 405 + header `Allow` เอง **ตัวข้อความเป็น plain text ไม่ใช่ซองของเรา** (ตรวจแล้วด้วย `curl`) ยอมรับไว้ก่อน
@@ -134,7 +135,7 @@ writeJSON(w, http.StatusOK, listResponse{Items: items})
 
 1. `workout` ต้องไม่รู้จัก HTTP (ตาราง layer ใน CONTEXT.md) ถ้าวันหนึ่งมี CLI หรือ gRPC ใช้ `Service` เดิม ก็แปลง error เป็นแบบของตัวเอง
 2. กัน client ส่ง field ที่เราไม่ได้ตั้งใจรับ (เช่น `id`) และจับพิมพ์ผิด ส่วนข้อมูลต่อท้ายเช่น `{...}{...}` ถ้าไม่ตรวจ decoder อ่านแค่ค่าแรกแล้วเงียบ ทำให้ request ที่เสียดูเหมือนปกติ
-3. `Shutdown` หยุดรับ connection ใหม่ แล้วรอคำขอที่ค้างจนเสร็จ ไม่เกิน `shutdownTimeout` (10 วินาที) ถ้าเกิน `Shutdown` คืน error; `WriteTimeout` (10 วินาที) ก็จำกัดเวลาต่อคำขออยู่แล้ว
+3. `Shutdown` หยุดรับ connection ใหม่ แล้วรอคำขอที่ค้างจนเสร็จ ไม่เกิน `shutdownTimeout` (10 วินาที) ถ้าเกิน `Shutdown` คืน error (ctx ของมันหมดเวลา) หมายเหตุ: `WriteTimeout` ไม่ได้หยุด handler ที่ยังทำงาน มันแค่ทำให้การเขียน response หลังหมดเวลาล้มเหลว (ตรวจจาก `go doc`) ดังนั้น handler ที่ช้าต้องดู `ctx` เอง
 4. pattern ไม่มีค่าที่ client ส่งมา (ID, query) จึงไม่เอาข้อมูลของผู้ใช้เข้า log และจัดกลุ่มสถิติต่อ route ได้
 5. panic จะผ่าน `logRequests` ไปก่อนถูกจับ `logRequests` ไม่ได้ทำงานต่อ (บรรทัด log ไม่ถูกเขียน) คำขอที่พังจึงหายจาก access log
 6. คล้ายกัน (ส่งต่อลงไปทุกชั้น, ตรวจ `ctx.Err()`/`ctx.Done()`) แต่ใน Go เป็นพารามิเตอร์แรกตามธรรมเนียมและเป็นค่าเดียวที่พกทั้งการยกเลิก, deadline และค่าตามคำขอ (request ID); ผู้ยกเลิกคือ net/http เมื่อ client ตัดการเชื่อมต่อ หรือโค้ดที่เรียก `cancel()`
@@ -145,7 +146,9 @@ writeJSON(w, http.StatusOK, listResponse{Items: items})
 - ยังไม่มี auth, CORS, rate limit, `Delete`/`Update`, ลิสต์ทั้งหมดโดยไม่ระบุกลุ่ม
 - 404/405 ของ mux เป็น plain text ไม่ใช่ซอง error ของเรา
 - `recoverPanic` log ค่า panic: ปลอดภัยตราบที่ไม่มีใครเอาข้อมูลสุขภาพใส่ใน `panic(...)`
-- ยังไม่มีการ log ระดับ debug เมื่อ client ยกเลิกกลางคัน (ตอนนี้ `context.Canceled` จากการยกเลิกตกเป็น 500 ที่ log ระดับ error)
+- client ยกเลิกกลางคัน (`context.Canceled`) ตอบ 499 (รหัสไม่เป็นทางการของ nginx) และ log ระดับ debug ไม่ใช่ error (`TestClientCancelIsNotAServerError`)
+- panic หลัง handler เขียน header ไปแล้ว: client ได้ status เดิม แต่ log บันทึก 500
+- `respondError` log `err` ตรง ๆ: repository ต้องไม่ใส่ DSN/query/ข้อมูลสุขภาพลงใน error
 - `-race` ยังไม่ได้รัน; พอร์ต 8080 ยังไม่ได้ตรวจว่าว่าง
 
 ## อ่านต่อ
