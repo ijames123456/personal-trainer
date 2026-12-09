@@ -9,13 +9,9 @@
 *.out
 coverage.*
 
-# web/ and agent/
+# web/
 node_modules/
 dist/
-__pycache__/
-.venv/
-.pytest_cache/
-.ruff_cache/
 
 # Editor and OS
 .vscode/

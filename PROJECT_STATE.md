@@ -4,14 +4,14 @@
 
 ## Current
 - Phase: เริ่มต้น (commit แรก `316b395` push แล้ว; แก้ผล review ใน branch `review-fixes`)
-- สถานะ: บทที่ 1 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `internal/coach`, ฐานข้อมูล, CI
+- สถานะ: บทที่ 1 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, ฐานข้อมูล, CI
 - หมายเหตุ: ไฟล์แรกเขียนใน checkout หลักเพราะยังไม่มี commit; งานถัดไปทำใน worktree
 
 ## Decisions Log
 | วันที่ | การตัดสินใจ | เหตุผล | สถานะ |
 |---|---|---|---|
 | 2026-12-09 | Capstone = แอป personal trainer: บันทึกการออกกำลังกาย, โปรแกรมฝึก, AI coach | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
-| 2026-12-09 | Go + React; โครง `api/` + `web/` + `agent/` (agent เพิ่มทีหลัง); ผู้เรียนรู้ C#, Python, JS/TS | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
+| 2026-12-09 | Go + React; โครง `api/` + `web/` + `agent/` (agent เพิ่มทีหลัง); ผู้เรียนรู้ C#, Python, JS/TS | ผู้เรียนเลือก | อนุมัติ 2026-12-09; ส่วน `agent/` ถูกแทนโดยแถวถัดไป |
 | 2026-12-09 | AI coach เขียนด้วย Go ที่ `api/internal/coach` (เปลี่ยนจาก `agent/` Python); ไม่มี service แยก | ผู้เรียนเลือก; ไม่ต้องมี service เพิ่ม เรียก `workout.Service` ได้ตรง | อนุมัติ 2026-12-09 (แทนแถว `agent/` ด้านบน) |
 | 2026-12-09 | ไม่ผูกสัปดาห์ เรียงเป็นบท; ภาษาและกฎเอกสารเหมือนโปรเจกต์ต้นแบบ | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
 | 2026-12-09 | PWA (React เว็บ) + offline-first + deploy `api/`; ไม่ทำ React Native/Expo | ใช้ที่ gym ได้โดยไม่มี Wi-Fi ที่บ้าน; ไม่มี Mac จึง build iOS เองไม่ได้ | อนุมัติ 2026-12-09 |
@@ -37,8 +37,7 @@
 - 2026-12-09: `api/internal/workout` (Exercise, Repository, MemoryRepository, Service, test): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน
 - 2026-12-09: Opus review commit แรก แล้วแก้ใน branch `review-fixes`: ข้อเท็จจริง TS ในบท, `rand.Read` ไม่คืน error, ตรวจชื่อ (UTF-8/ตัวควบคุม), `Get` ตรวจรูปแบบ ID, test เพิ่ม (ลำดับ, round trip, repo ล้ม, upsert, concurrent), `.gitignore` ไม่แยกตัวพิมพ์ใหญ่เล็ก, ลบชื่อรุ่น InBody; รอ Opus review ซ้ำ
 - 2026-12-09: บทที่ 1 เขียนแล้ว; Exercise `ListByGroup` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
-
-- 2026-12-09: เปลี่ยน AI coach จาก Python เป็น Go (`api/internal/coach`): แก้ CLAUDE.md, CONTEXT.md, README.md, ROADMAP.md, PROJECT_STATE.md (เอกสารเท่านั้น ยังไม่มีโค้ด) ใน branch `worktree-coach-in-go`
+- 2026-12-09: เปลี่ยน AI coach จาก Python เป็น Go (`api/internal/coach`): แก้ CLAUDE.md, CONTEXT.md, README.md, ROADMAP.md, PROJECT_STATE.md (เอกสารเท่านั้น ยังไม่มีโค้ด) ใน branch `worktree-coach-in-go`; แก้ตามผล Opus review (`.gitignore`, สถานะแถวเก่า)
 
 ## In Progress
 - บทที่ 1: ผู้เรียนอ่านบทและตอบ Knowledge Check
