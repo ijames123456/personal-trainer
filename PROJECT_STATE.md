@@ -3,8 +3,8 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 4
 
 ## Current
-- Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 เขียนแล้ว เปิด PR #10 แล้ว อยู่ระหว่าง Opus review)
-- สถานะ: บทที่ 1–4 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`
+- Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
+- สถานะ: บทที่ 1–4 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`; CI เขียนแล้ว (PR #8)
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #7 ลบแล้ว
 
 ## Decisions Log
@@ -26,6 +26,7 @@
 | 2026-12-09 | API บทที่ 2: `POST /exercises`, `GET /exercises/{id}`, `GET /exercises?group=`; JSON `id/name/group`; ซอง error `{"error":{code,field,message}}`; list = `{"items":[]}`; body ≤ 16 KiB; `127.0.0.1:8080` ผ่าน `ADDR`; `Service`/`Repository` รับ `ctx` ตัวแรก | แผน Opus | อนุมัติ 2026-12-09 |
 | 2026-12-09 | บทที่ 3: pgx v5 + pgxpool (ไม่ใช้ ORM/sqlc), migration runner เขียนเอง forward-only + SHA-256 + advisory lock, migrate ด้วยคำสั่งแยก `cmd/migrate` (server ไม่ migrate เอง), `DATABASE_URL` ว่าง = memory, DB `CHECK` + `COLLATE "C"`, compose `postgres:17` พอร์ต 127.0.0.1:55432 ชื่อโปรเจกต์ `personal-trainer`, contract test `repotest`, ยังไม่มี `created_at`/`updated_at` | แผน Opus | อนุมัติ 2026-12-09 (ผู้เรียนเลือกคำสั่งแยก และให้ถามก่อนถ้า `go` ใน `go.mod` เปลี่ยน; ไม่เปลี่ยน) |
 | 2026-12-10 | บทที่ 4: domain อย่างเดียว (`internal/profile`) ไม่มี DB/HTTP จนกว่าจะมี auth+sync (บทที่ 12); อายุ 18–100 นับเป็นปี; ฟิลด์ snake_case (`weight_kg`…); รายงานทุกช่องที่ผิด (`errors.Join`); รับ float ที่ finite ทุกค่า (UI ปัดเอง); `now` ส่งเข้ามา เขตเวลาให้ผู้เรียกเลือก; กฎ BMI < 18.5 ไว้บทที่ 6; test vector validation ร่วมรอบทที่ 6; ระดับกิจกรรม `sedentary/light/moderate/active/very_active`; Exercise = `WithWeight` | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือก 4 ข้อ: ขอบเขต, อายุ, ชื่อฟิลด์, วิธีรายงาน error และอนุมัติแผน; ที่เหลือเป็นค่าแนะนำของ Opus ที่ผู้เรียนไม่ได้ปฏิเสธ) |
+| 2026-12-10 | CI ของ Go: `go-ci.yml` (lint/test/vulncheck/integration; integration ใช้ service container `postgres:17`), `codeql.yml` (Go + actions), `dependabot.yml` (gomod, github-actions, docker); actions ปักด้วย SHA; เพิ่ม `toolchain go1.26.12` ใน `api/go.mod` | golangci-lint v2.15.0 และ govulncheck ต้องใช้ Go 1.26+ แต่ setup-go ใช้ `GOTOOLCHAIN=local`; ตัด `paths:` filter เพราะ required check ที่ถูกข้ามทำให้ PR ค้าง | อนุมัติ 2026-12-10 (แผนผ่าน Opus review) |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
@@ -51,10 +52,11 @@
 - 2026-12-10: PR #7 (บทที่ 3) ผ่าน Opus review 3 รอบ (0 บั๊กร้ายแรงทุกรอบ) แล้ว merge โดยผู้เรียนสั่ง; แก้ตามรีวิว: error ของ repository รั่ว user/database/host เมื่อ DB ล่มหลังเริ่ม (เพิ่ม `dbError`; ปิดการแปลงแล้ว test ล้มจริง), test cancel ให้ยกเลิกระหว่าง query จริง (`pg_sleep`), test changed-file ตรวจข้อความ, ลบ test นับ 2 แถวที่ผูกเลข, `TestDBErrorKeepsContextCause` ครอบคลุมกิ่ง context ของ `dbError`, ปรับคำอธิบาย `COLLATE "C"` และข้ออ้างเรื่อง error ในบท; ผล ณ commit สุดท้าย `fde95d8`: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่านพร้อม `TEST_DATABASE_URL`; ลบ branch และ worktree แล้ว
 - 2026-12-10: บทที่ 4 เขียนแล้ว: `api/internal/profile` (`profile.go`, `enums.go`, `errors.go`, `redact.go`, test, fuzz), `lessons/04-profile-domain.md`; Exercise `WithWeight` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
 - รันแล้ว 2026-12-10 (บทที่ 4): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่านทุกแพ็กเกจ (integration Postgres ถูก skip), fuzz 15 วินาที ~2.7 ล้านรอบไม่พบ failure, mutation 3 จุด (ลบ `IsNaN`, `>` เป็น `>=`, เปลี่ยนชื่อ `LogValue`) ทำให้ test ล้มจริง
+- 2026-12-10: เปิด branch protection บน `master` (ต้องผ่าน PR, 0 approval, ห้าม force-push/ลบ branch, `enforce_admins` ปิด) และตั้ง required status checks: `lint`, `test`, `vulncheck`, `integration` (ไม่รวม CodeQL; ตรวจจากผลตอบกลับของ API); เขียน CI ใน branch `worktree-ci-go` (PR #8): ที่ head `fde52ef` check ผ่านหมดบน GitHub (lint, test, vulncheck, integration 38s, codeql); Opus review PR #8 พบ 0 บั๊กร้ายแรง แก้แล้ว: integration ล้มเฉพาะข้อความ `TEST_DATABASE_URL not set` (ไม่ใช่ SKIP ทุกแบบ), CodeQL เพิ่มภาษา `actions`, Dependabot เพิ่ม `docker`, แก้ถ้อยคำใน go.mod/README/CLAUDE.md; ไม่ได้ทำ: pin digest ของ `postgres:17` (ใช้ Dependabot docker แทน); ผล CI หลังแก้ดูที่ PR
 
 ## In Progress
 - บทที่ 1–4: ผู้เรียนอ่านบทและตอบ Knowledge Check
-- บทที่ 4: PR #10 เปิดแล้ว; Opus review รอบ 1 พบ 13 ข้อ, รอบ 2 พบ 8 ข้อ (`%p`/`%w` ทะลุ `Format`, `Input` ซ้อนใน JSON log, ข้อความในบท; แก้แล้วเป็นการบันทึกข้อจำกัด + test), รอบ 3 ไม่พบบั๊ก มี nit 4 ข้อ (แก้แล้ว) พร้อม merge เมื่อผู้เรียนสั่ง
+- บทที่ 4: PR #10 merge แล้ว; Opus review รอบ 1 พบ 13 ข้อ, รอบ 2 พบ 8 ข้อ (`%p`/`%w` ทะลุ `Format`, `Input` ซ้อนใน JSON log, ข้อความในบท; แก้แล้วเป็นการบันทึกข้อจำกัด + test), รอบ 3 ไม่พบบั๊ก มี nit 4 ข้อ (แก้แล้ว) merge โดยผู้เรียนสั่ง; ผล ณ commit สุดท้ายก่อน merge: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่าน (integration Postgres ถูก skip), ไม่ได้รัน `-race`
 - ยังไม่ได้รัน: `go test -race` (ต้องใช้ Docker + `host.docker.internal`), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
 - ข้อจำกัดที่ยอมรับ (บันทึกในบทที่ 3): ถ้า DB ตายกลางคันบน connection ที่เปิดอยู่แล้ว error เครือข่ายของ pgx ยังมี `host:port` ไปถึง log (ไม่มี user, รหัสผ่าน, ชื่อ DB)
 - เครื่องนี้มี Docker volume `api_pgdata` (Postgres 16, ไม่ใช่ของโปรเจกต์นี้) ห้ามลบ; `api/compose.yaml` ตั้งชื่อโปรเจกต์ `personal-trainer` เพื่อไม่ชน
