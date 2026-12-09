@@ -29,7 +29,9 @@ Workout, Set, Program, Profile, Goal, TDEE, Measurement and Coach are not in the
 |---|---|---|
 | `internal/workout` | Domain, validation, use cases | Know about HTTP or the database |
 | `internal/httpapi` | Routes, JSON shapes (DTOs), status codes, middleware | Hold business rules; send internal error text to clients |
-| `cmd/server` | Wiring only: listener, `http.Server`, shutdown | Hold rules or routes |
+| `internal/postgres` | SQL, `pgxpool`, migrations, `workout.Repository` for PostgreSQL | Hold business rules; put the DSN, SQL or values in errors |
+| `cmd/server` | Wiring only: listener, `http.Server`, shutdown, choosing the repository | Hold rules or routes; run migrations |
+| `cmd/migrate` | Wiring only: apply migrations, then exit | Hold rules |
 
 Other layers are added with their lessons.
 
@@ -38,6 +40,12 @@ Other layers are added with their lessons.
 - Errors use `{"error":{"code","field"?,"message"}}`. Codes: `validation` (400), `invalid_json` (400), `not_found` (404), `too_large` (413), `unsupported_media_type` (415), `canceled` (499, only when the request context is done, i.e. the client hung up; debug log only; any other `context.Canceled` is a 500), `internal` (500).
 - Every `Service` and `Repository` method takes a `context.Context` first.
 - Logs hold the route pattern, status, duration and request ID: never the URL, query, headers or body.
+
+## Storage (lesson 3)
+- `DATABASE_URL` empty: the server uses memory. Set: PostgreSQL. The server never migrates; `go run ./cmd/migrate` does.
+- Migrations are embedded `internal/postgres/migrations/*.sql`, forward-only. A recorded SHA-256 makes an edited, already-applied file an error.
+- The table keeps the domain rules as `CHECK`s too; the column is `muscle_group` (`group` is reserved in SQL). `id` is `COLLATE "C"` so the order matches Go.
+- Integration tests run only with `TEST_DATABASE_URL`, and fail if the database name does not end in `_test`.
 
 ## Planned direction (not built, pending approval in PROJECT_STATE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
