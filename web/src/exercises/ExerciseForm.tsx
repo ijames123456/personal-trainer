@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { createExercise } from "./api";
 import { MUSCLE_GROUPS, type Exercise } from "./types";
-import { validateNewExercise, type FieldErrors } from "./validate";
+import { goTrim, validateNewExercise, type FieldErrors } from "./validate";
 
 interface Props {
   /** Called once after the server accepted the new exercise. */
@@ -12,6 +12,7 @@ interface Props {
  * Form to create an exercise. Inputs are controlled: React state is the single
  * source of truth and every keystroke goes through onChange.
  * @param props - see Props.
+ * @returns the form.
  */
 export function ExerciseForm({ onCreated }: Readonly<Props>) {
   const [name, setName] = useState("");
@@ -34,7 +35,7 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
     if (Object.keys(found).length > 0) return;
 
     setBusy(true);
-    const result = await createExercise({ name: name.trim(), group });
+    const result = await createExercise({ name: goTrim(name), group });
     setBusy(false);
     if (result.ok) {
       setName("");
@@ -76,6 +77,7 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
             setGroup(e.target.value);
           }}
           aria-invalid={errors.group !== undefined}
+          aria-describedby={errors.group === undefined ? undefined : "exercise-group-error"}
         >
           <option value="">Choose…</option>
           {MUSCLE_GROUPS.map((g) => (
@@ -84,7 +86,11 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
             </option>
           ))}
         </select>
-        {errors.group !== undefined && <output className="block">{errors.group}</output>}
+        {errors.group !== undefined && (
+          <output id="exercise-group-error" className="block">
+            {errors.group}
+          </output>
+        )}
       </div>
       <button type="submit" disabled={busy}>
         Add exercise

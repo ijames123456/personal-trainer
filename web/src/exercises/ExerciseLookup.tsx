@@ -17,12 +17,15 @@ function lookupMessage(error: ApiError): string {
 
 /**
  * Box that loads one exercise by ID (GET /exercises/{id}).
- * A badly shaped ID is refused here without a request.
+ * A badly shaped ID is refused here without a request. While a request is
+ * running the button is disabled, so an old answer cannot overwrite a newer one.
+ * @returns the form.
  */
 export function ExerciseLookup() {
   const [id, setId] = useState("");
   const [found, setFound] = useState<Exercise | undefined>(undefined);
   const [message, setMessage] = useState<string | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
 
   /**
    * Checks the ID shape, then asks the server.
@@ -30,6 +33,7 @@ export function ExerciseLookup() {
    */
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     setFound(undefined);
     setMessage(undefined);
     const wanted = id.trim();
@@ -37,7 +41,9 @@ export function ExerciseLookup() {
       setMessage("That ID is not valid.");
       return;
     }
+    setBusy(true);
     const result = await getExercise(wanted);
+    setBusy(false);
     if (result.ok) setFound(result.data);
     else setMessage(lookupMessage(result.error));
   }
@@ -52,7 +58,9 @@ export function ExerciseLookup() {
           setId(e.target.value);
         }}
       />
-      <button type="submit">Load exercise</button>
+      <button type="submit" disabled={busy}>
+        Load exercise
+      </button>
       {message !== undefined && <output className="block">{message}</output>}
       {found !== undefined && (
         <p>

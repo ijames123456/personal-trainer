@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ExerciseForm } from "./ExerciseForm";
@@ -7,6 +7,7 @@ import { ExerciseForm } from "./ExerciseForm";
  * Replaces global fetch with a fake that answers once with JSON.
  * @param status - HTTP status of the fake answer.
  * @param body - value sent back as JSON.
+ * @returns the fake fetch, so a test can check how it was called.
  */
 function stubFetch(status: number, body: unknown) {
   const fake = vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
@@ -36,7 +37,9 @@ describe("ExerciseForm", () => {
     await user.selectOptions(screen.getByLabelText("Group"), "legs");
     await user.click(screen.getByRole("button", { name: "Add exercise" }));
 
-    expect(onCreated).toHaveBeenCalledWith({ id: "e_1", name: "Squat", group: "legs" });
+    await waitFor(() => {
+      expect(onCreated).toHaveBeenCalledWith({ id: "e_1", name: "Squat", group: "legs" });
+    });
     expect(screen.getByLabelText("Name")).toHaveValue("");
   });
 

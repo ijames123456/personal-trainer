@@ -27,13 +27,26 @@ function readEnvelope(body: unknown): ApiError | undefined {
 }
 
 /**
+ * Tells whether a thrown value is the error of an aborted fetch.
+ * @param cause - anything caught in a catch block.
+ * @returns true for a DOMException named AbortError.
+ */
+export function isAbortError(cause: unknown): boolean {
+  return cause instanceof DOMException && cause.name === "AbortError";
+}
+
+/**
  * Parses a response body as JSON, or returns undefined when it is not JSON.
+ * An abort while the body is being read is rethrown: it is the caller's choice,
+ * not a bad answer from the server.
  * @param res - the fetch response.
+ * @returns the parsed JSON, or undefined when the body is not JSON.
  */
 async function readJSON(res: Response): Promise<unknown> {
   try {
     return await res.json();
-  } catch {
+  } catch (cause) {
+    if (isAbortError(cause)) throw cause;
     return undefined;
   }
 }
@@ -57,7 +70,7 @@ export async function request<T>(
     res = await fetch(API_BASE + path, init);
   } catch (cause) {
     // An aborted request is the caller's choice, so let it pass through as a throw.
-    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
+    if (isAbortError(cause)) throw cause;
     return { ok: false, error: { code: "network", message: "could not reach the server" } };
   }
   const body = await readJSON(res);

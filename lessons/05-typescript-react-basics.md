@@ -19,8 +19,8 @@ last_verified: 2026-12-10
 | ส่วน | สถานะ |
 |---|---|
 | `npm run lint` (ESLint `strictTypeChecked`), `npm run typecheck`, `npm run build` | ✅ 0 ปัญหา |
-| `npm test` (Vitest + Testing Library): 22 test ใน 4 ไฟล์ | ✅ ผ่านหมด |
-| ทดสอบว่า test จับได้จริง: เปลี่ยน `Array.from(text).length` เป็น `text.length` → 2 test ล้ม; ปิดกิ่งแมป error ตามฟิลด์ใน `ExerciseForm` → test "server validation error" ล้ม; คืนโค้ดเดิมแล้ว | ✅ |
+| `npm test` (Vitest + Testing Library): 27 test ใน 5 ไฟล์ | ✅ ผ่านหมด |
+| ทดสอบว่า test จับได้จริง: เปลี่ยน `Array.from(text).length` เป็น `text.length` → 2 test ล้ม; ปิดกิ่งแมป error ตามฟิลด์ใน `ExerciseForm` → test "server validation error" ล้ม; (หลังรีวิวรอบ 1) ลบ `isAbortError` ใน `readJSON` → test "rethrows an abort…" ล้ม; ลบเช็ค `controller.signal.aborted` ใน `ExercisesPage` → test "out of order" ล้ม; คืนโค้ดเดิมทุกครั้ง | ✅ |
 | smoke test: Go server พอร์ต 18080 + `npm run dev` พอร์ต 15173 + `curl` ผ่าน proxy (POST → 201, list, group ผิด → 400 envelope) | ✅ |
 | เปิดหน้าเว็บในเบราว์เซอร์จริงและกดฟอร์มเอง | ⏭️ ไม่ได้ทำ (ทดสอบผ่าน jsdom + curl เท่านั้น) |
 | CI `web-ci.yml` | ⏭️ ยังไม่เคยรันบน GitHub |
@@ -57,7 +57,8 @@ last_verified: 2026-12-10
 | `vite.config.ts` | React plugin, proxy `/api` → Go, ค่า test (jsdom) |
 | `eslint.config.js`, `tsconfig*.json` | lint แบบ type-aware, `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes` |
 | `src/exercises/types.ts` | `MUSCLE_GROUPS`, `MuscleGroup`, `Exercise`, `ApiResult<T>` |
-| `src/exercises/validate.ts` | กฎชื่อ/กลุ่มฝั่ง client (สะท้อน Go), `countRunes`, `isExerciseId` |
+| `src/exercises/validate.ts` | กฎชื่อ/กลุ่มฝั่ง client (สะท้อน Go), `countRunes`, `goTrim`, `isExerciseId` |
+| `tsconfig.test.json` | แยก type ของ test (`vitest/globals`) ออกจากโค้ดแอป |
 | `src/api/client.ts` | `request<T>()` ไม่ throw, อ่าน error envelope |
 | `src/exercises/api.ts` | `createExercise`, `listExercises`, `getExercise`, `parseExercise` |
 | `src/exercises/*.tsx` | `ExercisesPage`, `ExerciseForm`, `ExerciseList`, `ExerciseLookup` |
@@ -84,7 +85,7 @@ C# `JsonSerializer.Deserialize<Exercise>` ตรวจรูปร่างต�
 type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 ```
 
-หลังเช็ค `if (result.ok)` TypeScript รู้เองว่ามี `data` หรือ `error` (narrowing) `request` จึงไม่ throw: ล้มเครือข่าย → `network`, body ไม่ใช่ envelope → `bad_response` ข้อยกเว้นเดียวคือ `AbortError` ที่ปล่อยให้ผู้เรียก (หัวข้อ 4.5)
+หลังเช็ค `if (result.ok)` TypeScript รู้เองว่ามี `data` หรือ `error` (narrowing) `request` จึงไม่ throw: ล้มเครือข่าย → `network`, body ไม่ใช่ envelope → `bad_response` ข้อยกเว้นเดียวคือ `AbortError` ที่ปล่อยให้ผู้เรียก (หัวข้อ 4.5) ทั้งตอนรอ response และตอนอ่าน body (`readJSON` ต้อง rethrow เอง ไม่งั้น abort กลางการอ่าน body จะกลายเป็น `bad_response` ปลอม ซึ่งรีวิวรอบ 1 จับได้)
 
 ### 4.4 Controlled input และ form
 
@@ -102,7 +103,7 @@ useEffect(() => {
 }, [group, reload]);
 ```
 
-effect ใช้ซิงก์กับโลกนอก React (เครือข่าย) Cleanup ทำงานก่อน effect รอบถัดไป: ถ้าผู้ใช้สลับกลุ่มเร็ว คำตอบช้าของกลุ่มเก่าจะไม่เขียนทับรายการกลุ่มใหม่ `StrictMode` รัน effect สองรอบใน dev โดยตั้งใจเพื่อโชว์ว่าลืม cleanup หรือไม่ นั่นไม่ใช่บั๊กที่ต้องแก้ด้วย ref
+effect ใช้ซิงก์กับโลกนอก React (เครือข่าย) Cleanup ทำงานก่อน effect รอบถัดไป: ถ้าผู้ใช้สลับกลุ่มเร็ว คำตอบช้าของกลุ่มเก่าจะไม่เขียนทับรายการหรือ error ของกลุ่มใหม่ (มี 3 ชั้น: abort, เช็ค `controller.signal.aborted` ก่อนตั้ง state, และ state `loaded` ติดป้ายกลุ่ม หน้าจอแสดงเฉพาะเมื่อป้ายตรงกลุ่มที่เลือก จึงไม่เห็นรายการกลุ่มเก่าค้างตอนโหลดกลุ่มใหม่) มี test `ExercisesPage.test.tsx` ที่ fetch ปลอมไม่สนใจ abort เพื่อพิสูจน์ชั้นที่สอง `StrictMode` รัน effect สองรอบใน dev โดยตั้งใจเพื่อโชว์ว่าลืม cleanup หรือไม่ นั่นไม่ใช่บั๊กที่ต้องแก้ด้วย ref
 
 ### 4.6 Proxy แทน CORS
 
@@ -136,13 +137,14 @@ effect ใช้ซิงก์กับโลกนอก React (เครื�
 
 - ยังไม่มีข้อมูลออฟไลน์ (บท 7), ยังไม่ใช่ PWA, ไม่มี CORS (บท 12–13)
 - server ส่ง error แค่ฟิลด์เดียว; ถ้าอยากให้ครบต้องแก้ซอง (บท 12)
-- `trim()` ของ JS กับ `strings.TrimSpace` ของ Go ต่างกันที่ U+0085 และ U+FEFF; server ตัดสินสุดท้าย
+- `trim()` ของ JS กับ `strings.TrimSpace` ของ Go ต่างกันที่ U+0085 (Go ตัด, JS ไม่ตัด) และ U+FEFF (JS ตัด, Go ไม่ตัด) จึงใช้ `goTrim` ใน `validate.ts` ที่ตัดแบบ Go; ตรวจเฉพาะสองจุดนี้ ยังไม่ได้เทียบทุก code point ของ `unicode.IsSpace` กับ `\s` ของ JS
+- ช่อง Find by ID ปิดปุ่มระหว่างรอ (กัน race) ส่วนฟอร์มสร้างก็ปิดปุ่มระหว่างส่ง
 - ไม่ได้ลองเปิดเบราว์เซอร์จริง (ดูตารางสถานะ)
 - `typescript` ปักที่ 6.0.3 เพราะ typescript-eslint 8.75.0 รองรับ `<6.1.0`; npm มี TS 7.0.2 แล้ว ต้องรอ typescript-eslint
 
 ## 8. Exercise
 
-ทำโดย Claude ตามคำขอผู้เรียน: ช่อง "Find by ID" (`ExerciseLookup`) เรียก `GET /exercises/{id}`: ตรวจรูปแบบ `e_` + hex 32 ตัวก่อนส่ง, แยกข้อความ `not_found` กับ `validation`, มี test 5 ข้อ
+ทำโดย Claude ตามคำขอผู้เรียน: ช่อง "Find by ID" (`ExerciseLookup`) เรียก `GET /exercises/{id}`: ตรวจรูปแบบ `e_` + hex 32 ตัวก่อนส่ง, แยกข้อความ `not_found` กับ `validation`, มี test 5 ข้อ (ข้อ validation ตรวจด้วยว่า fetch ถูกเรียกจริง เพราะข้อความตรงกับกรณีตรวจในเครื่อง)
 
 ให้ผู้เรียนลอง: เพิ่มตัวนับ "12/100" สดใต้ช่อง Name ที่นับ code point ถูก พร้อม test ด้วยอีโมจิและ "กี่" (= 3)
 

@@ -1,35 +1,51 @@
 import { useEffect, useState } from "react";
+import { isAbortError } from "../api/client";
 import { listExercises } from "./api";
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseList } from "./ExerciseList";
 import { ExerciseLookup } from "./ExerciseLookup";
-import { MUSCLE_GROUPS, isMuscleGroup, type Exercise, type MuscleGroup } from "./types";
+import { MUSCLE_GROUPS, isMuscleGroup, type ApiResult, type Exercise, type MuscleGroup } from "./types";
+
+/**
+ * What the last finished load said, tagged with the group it was for.
+ * The tag lets the page ignore an answer that belongs to another group, so
+ * the old list or error never shows under a newly chosen group.
+ */
+type Loaded = { group: MuscleGroup; items: Exercise[]; error?: undefined } | { group: MuscleGroup; items?: undefined; error: string };
+
+/**
+ * Turns a list result into the state to keep.
+ * @param group - the group the request was made for.
+ * @param result - the answer from listExercises.
+ * @returns a Loaded value holding either the items or the error message.
+ */
+function toLoaded(group: MuscleGroup, result: ApiResult<Exercise[]>): Loaded {
+  return result.ok ? { group, items: result.data } : { group, error: result.error.message };
+}
 
 /**
  * Page: pick a group to list, and add new exercises.
  * The list is loaded in an effect (synchronising with the outside world);
  * its cleanup aborts the request, so a slow answer for an old group can never
- * overwrite the list of the new group.
+ * overwrite the list or the error of the new group.
+ * @returns the page.
  */
 export function ExercisesPage() {
   const [group, setGroup] = useState<MuscleGroup>("chest");
-  const [items, setItems] = useState<Exercise[]>([]);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [loaded, setLoaded] = useState<Loaded | undefined>(undefined);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     listExercises(group, controller.signal)
       .then((result) => {
-        if (result.ok) {
-          setItems(result.data);
-          setError(undefined);
-        } else {
-          setError(result.error.message);
-        }
+        // Belt and braces: even if an answer slips past the abort, drop it.
+        if (controller.signal.aborted) return;
+        setLoaded(toLoaded(group, result));
       })
-      .catch(() => {
-        // Aborted by the cleanup below: nothing to show.
+      .catch((cause: unknown) => {
+        // An abort is expected (the cleanup below); anything else is a real bug.
+        if (!isAbortError(cause)) throw cause;
       });
     return () => {
       controller.abort();
@@ -43,6 +59,8 @@ export function ExercisesPage() {
   function handleCreated(created: Exercise) {
     if (created.group === group) setReload((n) => n + 1);
   }
+
+  const current = loaded?.group === group ? loaded : undefined;
 
   return (
     <main>
@@ -61,8 +79,8 @@ export function ExercisesPage() {
           </option>
         ))}
       </select>
-      {error !== undefined && <output className="block">{error}</output>}
-      <ExerciseList items={items} />
+      {current?.error !== undefined && <output className="block">{current.error}</output>}
+      {current?.items !== undefined && <ExerciseList items={current.items} />}
       <h2>Add exercise</h2>
       <ExerciseForm onCreated={handleCreated} />
       <h2>Find by ID</h2>

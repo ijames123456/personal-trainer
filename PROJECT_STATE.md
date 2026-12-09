@@ -4,7 +4,7 @@
 
 ## Current
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
-- สถานะ: บทที่ 1–5 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); มี `web/` (หน้า Exercise), ยังไม่มี `api/internal/coach`; CI Go (PR #8) และ `web-ci.yml` (ยังไม่เคยรันบน GitHub) — บทที่ 5 อยู่ใน branch `worktree-lesson-05-react-basics` ยังไม่เปิด PR
+- สถานะ: บทที่ 1–5 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); มี `web/` (หน้า Exercise), ยังไม่มี `api/internal/coach`; CI Go (PR #8) และ `web-ci.yml` (ยังไม่เคยรันบน GitHub) — บทที่ 5: PR #11 (branch `worktree-lesson-05-react-basics`) เปิดแล้ว ผ่าน Opus review รอบ 1 แก้แล้ว รอรอบถัดไป/merge
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #7 ลบแล้ว
 
 ## Decisions Log
@@ -58,6 +58,7 @@
 - 2026-12-10: เปิด branch protection บน `master` (ต้องผ่าน PR, 0 approval, ห้าม force-push/ลบ branch, `enforce_admins` ปิด) และตั้ง required status checks: `lint`, `test`, `vulncheck`, `integration` (ไม่รวม CodeQL; ตรวจจากผลตอบกลับของ API); เขียน CI ใน branch `worktree-ci-go` (PR #8): ที่ head `fde52ef` check ผ่านหมดบน GitHub (lint, test, vulncheck, integration 38s, codeql); Opus review PR #8 พบ 0 บั๊กร้ายแรง แก้แล้ว: integration ล้มเฉพาะข้อความ `TEST_DATABASE_URL not set` (ไม่ใช่ SKIP ทุกแบบ), CodeQL เพิ่มภาษา `actions`, Dependabot เพิ่ม `docker`, แก้ถ้อยคำใน go.mod/README/CLAUDE.md; ไม่ได้ทำ: pin digest ของ `postgres:17` (ใช้ Dependabot docker แทน); ผล CI หลังแก้ดูที่ PR
 - 2026-12-10: บทที่ 5 เขียนแล้ว: `web/` (Vite + React + TS: `src/exercises/`, `src/api/client.ts`, test), `.github/workflows/web-ci.yml`, `lessons/05-typescript-react-basics.md`, แก้ CLAUDE.md/README/ROADMAP; Exercise "Find by ID" (`ExerciseLookup`) ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
 - รันแล้ว 2026-12-10 (บทที่ 5): ใน `web/` `npm run lint` 0 ปัญหา, `npm run typecheck` ผ่าน, `npm test` 22 test ผ่าน, `npm run build` ผ่าน; mutation 2 จุด (`.length` แทน `Array.from`, ปิดกิ่งแมป error ตามฟิลด์) ทำให้ test ล้มจริง; smoke test Go พอร์ต 18080 + Vite พอร์ต 15173 + `curl` ผ่าน proxy; ไม่ได้ทำ: เปิดเบราว์เซอร์จริง, `web-ci.yml` บน GitHub, Go ไม่ได้รันซ้ำ (ไม่ได้แก้)
+- 2026-12-10: Opus review PR #11 รอบ 1 พบ 1 บั๊ก (abort ระหว่างอ่าน body กลายเป็น `bad_response` ปลอมจนแสดง error บนกลุ่มใหม่) + 9 ความเสี่ยง + nit; แก้แล้ว: `readJSON` rethrow `AbortError`, `ExercisesPage` ติดป้ายกลุ่มให้ state และทิ้งคำตอบที่ถูก abort, ช่อง Find by ID ปิดปุ่มระหว่างรอ, `goTrim` ตัดแบบ Go (U+0085/U+FEFF), `@returns`, `aria-describedby` ของ group, `tsconfig.test.json`, test เพิ่ม (race ของหน้า, abort ระหว่างอ่าน body, `waitFor`, เช็ค fetch ถูกเรียก); หลังแก้: `npm run lint` 0 ปัญหา, `typecheck`/`build` ผ่าน, `npm test` 27 test ผ่าน, mutation 2 จุดใหม่ทำให้ test ล้มจริง; ยังไม่ทำ: `NOSONAR` ที่ proxy (ยังไม่รู้ว่า Sonar เตือนจริง)
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
@@ -68,7 +69,7 @@
 - container `personal-trainer-db-1` ยังรันอยู่ (volume `personal-trainer_pgdata` เก็บรหัสผ่านเดิม); `api/.env` ที่ gitignored หายไปพร้อม worktree ถ้าจะรันใหม่ให้คัดลอก `api/.env.example` เป็น `api/.env` แล้วใช้รหัสผ่านเดิม หรือ `docker compose down -v` ซึ่งลบข้อมูลใน volume
 
 ## Next
-- เปิด PR บทที่ 5 (ผู้เรียนสั่ง) → Opus review; ตั้ง `web` เป็น required check หลัง `web-ci.yml` ผ่านเขียวครั้งแรก
+- PR #11: ดูผล `web-ci.yml` บน GitHub, Opus review รอบ 2 (ถ้าผู้เรียนสั่ง), merge (ผู้เรียนสั่ง); ตั้ง `web` เป็น required check หลัง `web-ci.yml` ผ่านเขียวครั้งแรก
 - บทที่ 6: สูตร energy ใน TS
 
 ## Open Questions

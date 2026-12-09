@@ -10,6 +10,7 @@ const GOOD_ID = "e_" + "a".repeat(32);
  * Replaces global fetch with a fake that answers once with JSON.
  * @param status - HTTP status of the fake answer.
  * @param body - value sent back as JSON.
+ * @returns the fake fetch, so a test can check how it was called.
  */
 function stubFetch(status: number, body: unknown) {
   const fake = vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })));
@@ -58,8 +59,10 @@ describe("ExerciseLookup", () => {
   });
 
   it("says invalid when the server answers validation", async () => {
-    stubFetch(400, { error: { code: "validation", field: "id", message: "bad id" } });
+    const fake = stubFetch(400, { error: { code: "validation", field: "id", message: "bad id" } });
     await lookup(GOOD_ID);
     expect(await screen.findByText("That ID is not valid.")).toBeInTheDocument();
+    // The same text also comes from the local check, so prove the request was sent.
+    expect(fake).toHaveBeenCalledOnce();
   });
 });

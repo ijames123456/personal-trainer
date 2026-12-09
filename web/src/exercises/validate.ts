@@ -22,12 +22,29 @@ export function countRunes(text: string): number {
 }
 
 /**
+ * White space at either end, as Go `unicode.IsSpace` sees it. JS `\s` differs in
+ * two code points: it has U+FEFF (Go does not) and lacks U+0085 (Go has it).
+ */
+const EDGE_SPACE = /^(?:(?!\uFEFF)[\s\u0085])+|(?:(?!\uFEFF)[\s\u0085])+$/gu;
+
+/**
+ * Trims like Go `strings.TrimSpace`, so the client never refuses a name the
+ * server would accept (or the other way round) because of U+0085 or U+FEFF.
+ * @param text - the string to trim.
+ * @returns text without white space at both ends.
+ */
+export function goTrim(text: string): string {
+  return text.replace(EDGE_SPACE, "");
+}
+
+/**
  * Checks the name rules and returns a message, or undefined when the name is fine.
  * The server stays the authority: this only saves a round trip.
  * @param rawName - the name as typed; it is trimmed here.
+ * @returns a message for the user, or undefined when the name is valid.
  */
 function nameError(rawName: string): string | undefined {
-  const name = rawName.trim();
+  const name = goTrim(rawName);
   if (name === "") return "must not be blank";
   if (countRunes(name) > MAX_NAME_LENGTH) return `must be at most ${String(MAX_NAME_LENGTH)} characters`;
   if (CONTROL_CHARS.test(name)) return "must not contain control characters";

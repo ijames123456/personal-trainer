@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { MAX_NAME_LENGTH, countRunes, validateNewExercise } from "./validate";
+import { MAX_NAME_LENGTH, countRunes, goTrim, validateNewExercise } from "./validate";
+
+describe("goTrim", () => {
+  it("trims U+0085 like Go, which JS trim() does not", () => {
+    expect(goTrim("\u0085Squat\u0085")).toBe("Squat");
+    expect(validateNewExercise({ name: " Squat\u0085", group: "legs" })).toEqual({});
+  });
+
+  it("keeps U+FEFF like Go, which JS trim() strips", () => {
+    expect(goTrim("\uFEFFSquat")).toBe("\uFEFFSquat");
+    expect(goTrim("  Squat  ")).toBe("Squat");
+  });
+});
 
 describe("countRunes", () => {
   it("counts code points, not UTF-16 units", () => {

@@ -5,6 +5,7 @@ import { createExercise, listExercises } from "../exercises/api";
  * Replaces global fetch with a fake that answers once.
  * @param status - HTTP status of the fake answer.
  * @param body - value sent back as JSON text (a string is sent as is).
+ * @returns the fake fetch, so a test can check how it was called.
  */
 function stubFetch(status: number, body: unknown) {
   const text = typeof body === "string" ? body : JSON.stringify(body);
@@ -42,6 +43,14 @@ describe("api client", () => {
     stubFetch(502, "<html>bad gateway</html>");
     const result = await listExercises("legs");
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response" } });
+  });
+
+  it("rethrows an abort that lands while the body is read", async () => {
+    const abort = new DOMException("aborted", "AbortError");
+    const res = new Response("{}", { status: 200 });
+    vi.spyOn(res, "json").mockRejectedValue(abort);
+    vi.stubGlobal("fetch", () => Promise.resolve(res));
+    await expect(listExercises("legs")).rejects.toBe(abort);
   });
 
   it("maps a fetch failure to network", async () => {
