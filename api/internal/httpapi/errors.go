@@ -41,8 +41,10 @@ func respondError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err 
 	var ve *workout.ValidationError
 	var tooBig *http.MaxBytesError
 	switch {
-	case errors.Is(err, context.Canceled):
-		// The client hung up: not a server fault, so no error log. 499 is the
+	case errors.Is(err, context.Canceled) && r.Context().Err() != nil:
+		// The request context is done, so the client hung up (a cancel from some
+		// inner context would leave r.Context() alive and stay a 500).
+		// Not a server fault, so no error log. 499 is the
 		// de-facto "client closed request" code; nobody is left to read it.
 		log.Debug("request canceled by client", "request_id", requestIDFrom(r.Context()))
 		writeError(w, statusClientClosed, errorDetail{Code: "canceled", Message: "request canceled"})

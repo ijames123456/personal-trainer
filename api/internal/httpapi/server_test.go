@@ -23,7 +23,7 @@ func newTestHandler(t *testing.T, repo workout.Repository) (http.Handler, *bytes
 		repo = workout.NewMemoryRepository()
 	}
 	logs := &bytes.Buffer{}
-	log := slog.New(slog.NewTextHandler(logs, nil))
+	log := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	return NewHandler(workout.NewService(repo), log), logs
 }
 
@@ -210,8 +210,14 @@ func TestInternalErrorDoesNotLeak(t *testing.T) {
 		t.Fatalf("client body leaks the cause: %s", rec.Body)
 	}
 	// The access log line also has the request ID, so check the error line itself.
-	if !strings.Contains(logs.String(), "request failed") || !strings.Contains(logs.String(), "hunter2") {
-		t.Fatalf("log lacks the real cause: %s", logs)
+	errLine := ""
+	for _, line := range strings.Split(logs.String(), "\n") {
+		if strings.Contains(line, "request failed") {
+			errLine = line
+		}
+	}
+	if !strings.Contains(errLine, "hunter2") || !strings.Contains(errLine, rec.Header().Get("X-Request-ID")) {
+		t.Fatalf("error line lacks the real cause or the request ID: %q", errLine)
 	}
 }
 
@@ -227,8 +233,8 @@ func TestClientCancelIsNotAServerError(t *testing.T) {
 	if rec.Code != statusClientClosed || decodeError(t, rec).Code != "canceled" {
 		t.Fatalf("want 499 canceled, got %d %s", rec.Code, rec.Body)
 	}
-	if strings.Contains(logs.String(), "level=ERROR") {
-		t.Fatalf("a client hang-up must not be an error line: %s", logs)
+	if strings.Contains(logs.String(), "level=ERROR") || !strings.Contains(logs.String(), "request canceled by client") {
+		t.Fatalf("want a debug line and no error line, got: %s", logs)
 	}
 }
 
