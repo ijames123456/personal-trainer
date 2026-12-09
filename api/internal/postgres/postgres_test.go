@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"personaltrainer/api/internal/workout"
@@ -102,8 +103,8 @@ func assertNoLeak(t *testing.T, err error) {
 }
 
 // silentServer listens on a local port and never accepts or answers: the TCP
-// connect succeeds (the OS queues it) but the Postgres handshake hangs. That
-// gives a connect error that carries a context error, with no real database.
+// connect succeeds (the OS queues it) but the Postgres handshake hangs, so the
+// connect lasts until the context ends, with no real database.
 // It returns the pool URL; t cleans the listener up.
 func silentServer(t *testing.T) string {
 	t.Helper()
@@ -118,9 +119,8 @@ func silentServer(t *testing.T) string {
 // TestRepositoryKeepsContextErrorWhenConnecting checks that a deadline or a
 // cancel while the pool is connecting still matches errors.Is after the
 // repository wraps it (the HTTP layer needs context.Canceled for its 499 path),
-// and that nothing leaks. Limit: here pgx returns the plain context error, so
-// this does not run the ConnectError branch of dbError that keeps a context
-// cause; that branch is a guard for a driver path no test reaches yet.
+// and that nothing leaks. Here pgxpool returns the plain context error, so the
+// ConnectError branch of dbError is covered by TestDBErrorKeepsContextCause.
 func TestRepositoryKeepsContextErrorWhenConnecting(t *testing.T) {
 	pool, err := pgxpool.New(context.Background(), silentServer(t))
 	if err != nil {
@@ -145,6 +145,28 @@ func TestRepositoryKeepsContextErrorWhenConnecting(t *testing.T) {
 	assertNoLeak(t, err)
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("want Canceled, got %v", err)
+	}
+}
+
+// TestDBErrorKeepsContextCause feeds dbError a real pgconn connect error that
+// ended because the context did. It checks the result is ErrConnect plus the
+// context error, with nothing leaked: the guard branch the repository tests do
+// not reach, because pgxpool hands them the plain context error.
+func TestDBErrorKeepsContextCause(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	_, connErr := pgconn.Connect(ctx, silentServer(t))
+	if connErr == nil {
+		t.Fatal("want a connect error")
+	}
+	var ce *pgconn.ConnectError
+	if !errors.As(connErr, &ce) {
+		t.Skipf("pgconn returned %T, not *pgconn.ConnectError: branch not reachable this way", connErr)
+	}
+	got := dbError("op", connErr)
+	assertNoLeak(t, got)
+	if !errors.Is(got, ErrConnect) || !errors.Is(got, context.DeadlineExceeded) {
+		t.Errorf("want ErrConnect and DeadlineExceeded, got %v", got)
 	}
 }
 
