@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts the Go API and the Vite dev server together; Ctrl+C stops both.
+# Starts the Go API and the Vite dev server together; SIGTERM stops both
+# (Ctrl+C is meant to, but has not been tried in a real terminal).
 # Run with Git Bash (not WSL bash) from anywhere:  scripts/dev.sh
 #
 # Env: ADDR (API listen address as host:port, default 127.0.0.1:8080),
@@ -17,6 +18,15 @@ case "$ADDR" in
 esac
 host="${ADDR%:*}"
 port="${ADDR##*:}"
+# Go treats an empty port or 0 as "pick any free port", which would leave the
+# proxy and the printed link pointing at the wrong place without any error.
+case "$port" in
+  "" | *[!0-9]* | 0*)
+    echo "dev: ADDR port must be a number from 1 to 65535" >&2; exit 2 ;;
+esac
+if [ "${#port}" -gt 5 ] || [ "$port" -gt 65535 ]; then
+  echo "dev: ADDR port must be a number from 1 to 65535" >&2; exit 2
+fi
 # A listen address may be a wildcard, but a client cannot connect to one
 # (Windows refuses 0.0.0.0), so the proxy and the printed link use loopback.
 case "$host" in
@@ -46,7 +56,11 @@ cleanup() {
   fi
 }
 # Set before mktemp so a signal in between cannot leave the folder behind.
-trap cleanup EXIT INT TERM
+# INT and TERM must exit: a handler that only returns lets the script go on
+# (even into the build and start steps) after cleanup has cleared the traps.
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
 bin_dir="$(mktemp -d)"
 
 echo "dev: building API"
@@ -58,7 +72,7 @@ pids+=($!)
 
 # --strictPort: fail when 5173 is busy instead of moving to another port,
 # so the link printed below is always right.
-echo "dev: web on http://localhost:5173 (Ctrl+C stops both)"
+echo "dev: web on http://localhost:5173"
 (cd "$root/web" && exec node node_modules/vite/bin/vite.js --strictPort) &
 pids+=($!)
 
