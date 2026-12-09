@@ -1,0 +1,28 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Go build output
+*.exe
+*.test
+*.out
+coverage.*
+
+# web/ and agent/
+node_modules/
+dist/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Editor and OS
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+
+# Personal body-composition exports (health data): never commit
+InBody*.csv

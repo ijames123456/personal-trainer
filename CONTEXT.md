@@ -1,0 +1,41 @@
+# CONTEXT
+
+The shared language and rules of the system. Use these names in code, the API and documents.
+
+## Goal
+A personal-trainer app that works on a phone (installable PWA), including in the gym without internet: log workouts, follow a training program, get calorie and protein targets from the user's body data, and later ask an AI coach. Data stays on the device first; the Go API syncs it later.
+
+## Vocabulary (already in the code)
+
+| Term | Meaning |
+|---|---|
+| **Exercise** | One movement the user can train, such as a squat: ID, Name, Group |
+| **Muscle group** | `chest`, `back`, `legs`, `shoulders`, `arms` or `core` |
+| **Service** | Use cases and business rules (`workout.Service`) |
+| **Repository** | Storage interface, declared by its user (`workout.Repository`) |
+| **Validation error** | A rule broke; names the field (`workout.ValidationError`) |
+
+Workout, Set, Program, Profile, Goal, TDEE, Measurement and Coach are not in the code yet. Define them when work on them starts.
+
+## Domain rules
+- Exercise name must not be blank and is at most 100 characters (characters, not bytes).
+- The group must be one of the known muscle groups. An unknown group is a validation error, also when listing.
+- The server assigns IDs (`e_` + 128 random bits). Callers cannot choose them.
+- `Save` is an upsert.
+
+## Layer boundaries
+
+| Package (under `api/`) | Owns | Must not |
+|---|---|---|
+| `internal/workout` | Domain, validation, use cases | Know about HTTP or the database |
+
+Other layers are added with their lessons.
+
+## Planned direction (not built, pending approval in PROJECT_STATE)
+- `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
+- Onboarding collects weight, height, birth year, sex for the formula, activity level and goal. It calculates BMR and TDEE in TypeScript; Go checks the same formulas with shared test vectors.
+- The InBody CSV export is read in the browser, never uploaded. All columns are kept.
+- Calorie and protein numbers are estimates and are shown as ranges. The app gives no medical advice.
+- `agent/` (Python) is added after Go and React.
+
+Decisions and their status are logged in [PROJECT_STATE.md](PROJECT_STATE.md).

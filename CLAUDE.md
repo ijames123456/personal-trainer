@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This is a **learning project**: the learner knows C#, Python and JavaScript/TypeScript, and is learning Go and React through the capstone in `api/` (Go), `web/` (React PWA) and later `agent/` (Python).
+
+@CONTEXT.md
+
+## Starting work
+- Read `PROJECT_STATE.md` first. The overall plan is in `ROADMAP.md`.
+- When work changes the status, update `PROJECT_STATE.md`.
+- Plan first, get the learner's approval, then implement.
+
+## How to work
+- Reply to the learner and write lessons in Thai. Code and comments are in English.
+- README.md, CONTEXT.md and CLAUDE.md are written in English. ROADMAP.md and PROJECT_STATE.md are in Thai.
+- After a new lesson, Claude does its Exercise and Knowledge Check and teaches the learner (standing request, recorded in PROJECT_STATE as "done by Claude on request"). Exercise solutions may therefore be in `api/` and `web/`.
+- Code comments explain "why" for teaching purposes; keep that style.
+- Report faithfully: separate what was run, what was not run, and what was skipped.
+
+## Privacy
+- The learner's InBody export (`InBody*.csv`) and any body data are health data. They are gitignored and must never be committed, logged, or sent to an outside service.
+- Tests, lessons and docs use synthetic data only, never values copied from the real file.
+
+## Commands (in `api/`)
+- Checks: `gofmt -l .` (must print nothing) · `go vet ./...` · `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...` (pinned version, so results do not change with an installed `golangci-lint`) · `go test -count=1 ./...`
+- Race detector: `go test -race -count=1 ./...` in the `golang` Docker image (command in README once it is tested).
+- The commands for `web/` and `agent/` are added when those folders exist.
+
+On this machine (Windows):
+- No gcc: `-race` needs the Docker image above.
+- Run `scripts/*.sh` with Git Bash, not the WSL `bash`.
+- Ports and other limits: add them here when found.
+
+## Code rules
+- Every function has a doc comment that describes its arguments and return values (Go: a doc comment starting with the function name; TypeScript: JSDoc; Python: docstring). Other comments still explain "why".
+- Do not nest code: extract nested logic into separate functions.
+- SQL uses `$n` placeholders only; never build it from input.
+- Migrations are forward-only: never edit an applied file, add a new one.
+- Integration tests delete data: use only a database whose name ends in `_test`.
+- Never log the DSN, query strings or health data; never send internal error text to clients.
+
+## SonarQube rules (in `web/`)
+`npm run lint` does not report these; only SonarQube in the editor does. Follow them when writing code.
+- Component props are read-only: `Readonly<Props>`.
+- A context `value` that is an object keeps its identity between renders: `useMemo`, with `useCallback` for its functions.
+- Use `<output className="block …">`, not `role="status"`.
+- A fixed list used only for membership checks is a `Set` with `has()`.
+- Type form submit events as `SubmitEvent<HTMLFormElement>`, not the deprecated `FormEvent`.
+- No `void` to discard a return value (use a block body). `void` on a promise nobody awaits is fine.
+- Do not pass a possible plain object to `String()`, unless only primitives or Errors can arrive (then suppress it).
+- URLs use `https://`, dummy base URLs in tests included.
+- Suppress only when the fix would be wrong or the warning cannot apply: `NOSONAR <rule id>: reason` on the line Sonar reports.

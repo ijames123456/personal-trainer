@@ -1,0 +1,72 @@
+# PROJECT_STATE
+
+> อัปเดตล่าสุด: 9 ธ.ค. 2026 · โดย: ตั้งโปรเจกต์ + บทที่ 1
+
+## Current
+- Phase: เริ่มต้น (ยังไม่มี commit)
+- สถานะ: บทที่ 1 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `agent/`, ฐานข้อมูล, CI
+- หมายเหตุ: ไฟล์แรกทั้งหมดเขียนใน checkout หลักเพราะยังไม่มี commit ให้สร้าง worktree
+
+## Decisions Log
+| วันที่ | การตัดสินใจ | เหตุผล | สถานะ |
+|---|---|---|---|
+| 2026-12-09 | Capstone = แอป personal trainer: บันทึกการออกกำลังกาย, โปรแกรมฝึก, AI coach | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
+| 2026-12-09 | Go + React; โครง `api/` + `web/` + `agent/` (agent เพิ่มทีหลัง); ผู้เรียนรู้ C#, Python, JS/TS | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
+| 2026-12-09 | ไม่ผูกสัปดาห์ เรียงเป็นบท; ภาษาและกฎเอกสารเหมือนโปรเจกต์ต้นแบบ | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
+| 2026-12-09 | PWA (React เว็บ) + offline-first + deploy `api/`; ไม่ทำ React Native/Expo | ใช้ที่ gym ได้โดยไม่มี Wi-Fi ที่บ้าน; ไม่มี Mac จึง build iOS เองไม่ได้ | อนุมัติ 2026-12-09 |
+| 2026-12-09 | อ่าน CSV InBody ใน TypeScript ในเบราว์เซอร์ เก็บทุกคอลัมน์ (~50) ในเครื่อง | ข้อมูลสุขภาพไม่ออกจากเครื่อง | อนุมัติ 2026-12-09 |
+| 2026-12-09 | เพศในสูตรมีตัวเลือก "ไม่ระบุ" (ค่ากลาง −78); BMR จาก InBody เสนอให้เลือก ไม่แทนอัตโนมัติ | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
+| 2026-12-09 | TS เป็นตัวคำนวณ TDEE หลัก; Go ตรวจซ้ำด้วย test vector JSON เดียวกัน | offline-first ต้องคำนวณบนมือถือ | อนุมัติ 2026-12-09 (ภายในแผนฉบับที่ 4) |
+| 2026-12-09 | ใช้ git/GitHub, PR ต่อบท, Opus review หลังเปิด PR, worktree, ลบ branch หลัง merge | เหมือนต้นแบบ | อนุมัติ 2026-12-09 (ยังไม่ได้สร้าง repo บน GitHub) |
+| 2026-12-09 | กฎโค้ด: doc comment ทุกฟังก์ชัน, ห้าม nest, SonarQube ของ `web/`, กฎปลอดภัยทั่วไป | เลือกจากต้นแบบ | อนุมัติ 2026-12-09 |
+| 2026-12-09 | คำสั่ง check/test/lint ตัดสินในบทที่ 1 | ยังไม่มีโค้ด | อนุมัติ 2026-12-09: gofmt, go vet, golangci-lint v2.15.0 (ปักเวอร์ชัน), go test -count=1, -race ใน Docker; อัปเดต CLAUDE.md แล้ว |
+| 2026-12-09 | สูตร BMR/TDEE/macro/เพดานแคลอรี่ตาม ROADMAP หัวข้อ 3 | ข้อเสนอของ Opus | รออนุมัติ (ยังไม่ได้ตรวจกับแหล่งอ้างอิง) |
+| 2026-12-09 | Exercise: ID `e_`+128 บิต, ชื่อ ≤ 100 ตัวอักษร, กลุ่มกล้ามเนื้อ 6 กลุ่ม, `Save` เป็น upsert, กลุ่มไม่รู้จักตอน list = validation error | ต้องเลือกกติกาเพื่อเขียนบทที่ 1 | รออนุมัติ |
+
+## Verified Versions
+| รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
+|---|---|---|---|
+| Go (ที่ใช้ทดสอบ) | go1.27.4 windows/amd64; `go.mod` = 1.25.0 | 2026-12-09 | `go version` บนเครื่องผู้เรียน |
+| Node | v26.14.0 (ไม่ได้ใช้ในบทที่ 1) | 2026-12-09 | `node -v` |
+| Docker | 29.10.1 | 2026-12-09 | `docker -v` |
+| React, Vite, TypeScript, Python, uv, SDK ของ LLM | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
+
+## Done
+- 2026-12-09: ตั้งโปรเจกต์: `git init` (ไม่มี commit), `.gitignore` (กัน `InBody*.csv`), `.gitattributes`, เอกสาร 5 ไฟล์, memory 7 ไฟล์
+- 2026-12-09: `api/internal/workout` (Exercise, Repository, MemoryRepository, Service, test): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน
+- 2026-12-09: บทที่ 1 เขียนแล้ว; Exercise `ListByGroup` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
+
+## In Progress
+- บทที่ 1: ผู้เรียนอ่านบทและตอบ Knowledge Check
+- รันแล้ว 2026-12-09: golangci-lint v2.15.0 = 0 issues
+- ยังไม่ได้รัน: `go test -race` (ไม่มี gcc ต้องใช้ Docker), CI
+
+## Next
+- สร้าง commit แรกและ repo บน GitHub เมื่อผู้เรียนสั่ง (ไม่ได้ทำเอง)
+- บทที่ 2: `net/http`
+
+## Open Questions
+- Auth ข้ามโดเมนระหว่าง `web/` กับ `api/` ที่ deploy (cookie หรือแบบอื่น)
+- Deploy `api/` ที่ไหน
+- HTTPS สำหรับทดสอบ PWA บน iPhone จริง (deploy หรือ tunnel)
+- iOS ลบข้อมูล IndexedDB เมื่อไม่ได้ใช้นานหรือไม่ และจะรับมืออย่างไร
+- ลบโปรไฟล์และข้อมูลวัดทั้งหมดได้หรือไม่ (เสนอ: ต้องมี)
+- อาการบาดเจ็บ: แท็กอย่างเดียว หรือมีข้อความอิสระ (≤ 500 ตัวอักษร)
+- เพดานแคลอรี่และโปรตีนให้ผู้ใช้แก้เองได้หรือไม่
+- ไฟล์ InBody บอกเขตเวลาหรือไม่ (ตอนนี้สันนิษฐาน Asia/Bangkok)
+- ชื่อหัวคอลัมน์ไทยของ InBody รุ่นอื่นต่างจาก 270S หรือไม่
+
+## Known Issues
+- ไม่มี (ยังไม่มีผู้ใช้หรือ server)
+
+## File Map
+| ไฟล์ | หน้าที่ |
+|---|---|
+| `CLAUDE.md` | กติกาการทำงานและกฎโค้ด |
+| `CONTEXT.md` | คำศัพท์ กฎโดเมน ขอบเขต layer |
+| `PROJECT_STATE.md` | ไฟล์นี้ |
+| `ROADMAP.md` | แผนบท onboarding/TDEE/InBody และความเสี่ยง |
+| `README.md` | ภาพรวมและวิธีรัน |
+| `lessons/01-go-fundamentals-and-toolchain.md` | บทที่ 1 |
+| `api/internal/workout/` | โดเมน Exercise (`exercise.go`, `repository.go`, `memory.go`, `service.go`, `service_test.go`) |
+| `InBody-*.csv` | ข้อมูลส่วนตัวของผู้เรียน อยู่ใน `.gitignore` ห้าม commit |
