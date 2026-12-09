@@ -2,15 +2,14 @@
 
 A personal-trainer app for the phone: workout log, training programs, calorie targets from body data, and later an AI coach. It is a learning project; the plan is in [ROADMAP.md](ROADMAP.md) (in Thai).
 
-**Status:** early. The Go API has a domain package (`api/internal/workout`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) with an in-memory repository. There is no web app, no database and no agent yet.
+**Status:** early. The Go API has a domain package (`api/internal/workout`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) with an in-memory repository. There is no web app, no database and no AI coach yet.
 
 ## Layout
 
 | Folder | Content | State |
 |---|---|---|
-| `api/` | Go API | domain + HTTP, in-memory data |
+| `api/` | Go API, later with the AI coach (`internal/coach`) | domain + HTTP, in-memory data |
 | `web/` | React PWA, offline-first | not started |
-| `agent/` | Python AI coach | not started |
 | `lessons/` | The lessons in order (in Thai) | lessons 1-2 |
 
 ## Run the tests

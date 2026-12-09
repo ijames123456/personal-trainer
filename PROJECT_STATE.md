@@ -4,14 +4,15 @@
 
 ## Current
 - Phase: Go backend (บทที่ 2 merge เข้า `master` แล้วผ่าน PR #4, merge commit `2bde064`)
-- สถานะ: บทที่ 1–2 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `agent/`, ฐานข้อมูล, CI
+- สถานะ: บทที่ 1–2 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, ฐานข้อมูล, CI
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #4 ลบแล้ว
 
 ## Decisions Log
 | วันที่ | การตัดสินใจ | เหตุผล | สถานะ |
 |---|---|---|---|
 | 2026-12-09 | Capstone = แอป personal trainer: บันทึกการออกกำลังกาย, โปรแกรมฝึก, AI coach | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
-| 2026-12-09 | Go + React; โครง `api/` + `web/` + `agent/` (agent เพิ่มทีหลัง); ผู้เรียนรู้ C#, Python, JS/TS | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
+| 2026-12-09 | Go + React; โครง `api/` + `web/` + `agent/` (agent เพิ่มทีหลัง); ผู้เรียนรู้ C#, Python, JS/TS | ผู้เรียนเลือก | อนุมัติ 2026-12-09; ส่วน `agent/` ถูกแทนโดยแถวถัดไป |
+| 2026-12-09 | AI coach เขียนด้วย Go ที่ `api/internal/coach` (เปลี่ยนจาก `agent/` Python); ไม่มี service แยก | ผู้เรียนเลือก; ไม่ต้องมี service เพิ่ม เรียก `workout.Service` ได้ตรง | อนุมัติ 2026-12-09 (แทนแถว `agent/` ด้านบน) |
 | 2026-12-09 | ไม่ผูกสัปดาห์ เรียงเป็นบท; ภาษาและกฎเอกสารเหมือนโปรเจกต์ต้นแบบ | ผู้เรียนเลือก | อนุมัติ 2026-12-09 |
 | 2026-12-09 | PWA (React เว็บ) + offline-first + deploy `api/`; ไม่ทำ React Native/Expo | ใช้ที่ gym ได้โดยไม่มี Wi-Fi ที่บ้าน; ไม่มี Mac จึง build iOS เองไม่ได้ | อนุมัติ 2026-12-09 |
 | 2026-12-09 | อ่าน CSV InBody ใน TypeScript ในเบราว์เซอร์ เก็บทุกคอลัมน์ (~50) ในเครื่อง | ข้อมูลสุขภาพไม่ออกจากเครื่อง | อนุมัติ 2026-12-09 |
@@ -30,13 +31,14 @@
 | Go (ที่ใช้ทดสอบ) | go1.27.4 windows/amd64; `go.mod` = 1.25.0 | 2026-12-09 | `go version` บนเครื่องผู้เรียน |
 | Node | v26.14.0 (ไม่ได้ใช้ในบทที่ 1) | 2026-12-09 | `node -v` |
 | Docker | 29.10.1 | 2026-12-09 | `docker -v` |
-| React, Vite, TypeScript, Python, uv, SDK ของ LLM | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
+| React, Vite, TypeScript, SDK ของ LLM (Go) | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
 
 ## Done
 - 2026-12-09: ตั้งโปรเจกต์: `git init`, commit แรก `316b395`, push ไป https://github.com/ijames123456/personal-trainer (public), `.gitignore` (กัน `InBody*.csv`), `.gitattributes`, เอกสาร 5 ไฟล์, memory 7 ไฟล์
 - 2026-12-09: `api/internal/workout` (Exercise, Repository, MemoryRepository, Service, test): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน
 - 2026-12-09: Opus review commit แรก แล้วแก้ใน branch `review-fixes`: ข้อเท็จจริง TS ในบท, `rand.Read` ไม่คืน error, ตรวจชื่อ (UTF-8/ตัวควบคุม), `Get` ตรวจรูปแบบ ID, test เพิ่ม (ลำดับ, round trip, repo ล้ม, upsert, concurrent), `.gitignore` ไม่แยกตัวพิมพ์ใหญ่เล็ก, ลบชื่อรุ่น InBody; รอ Opus review ซ้ำ
 - 2026-12-09: บทที่ 1 เขียนแล้ว; Exercise `ListByGroup` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
+- 2026-12-09: เปลี่ยน AI coach จาก Python เป็น Go (`api/internal/coach`): แก้ CLAUDE.md, CONTEXT.md, README.md, ROADMAP.md, PROJECT_STATE.md (เอกสารเท่านั้น ยังไม่มีโค้ด) ใน branch `worktree-coach-in-go`; แก้ตามผล Opus review (`.gitignore`, สถานะแถวเก่า)
 - 2026-12-09: บทที่ 2 เขียนแล้ว: `api/internal/httpapi`, `api/cmd/server`, เพิ่ม `ctx` ใน `workout`, `lessons/02-...md`; Exercise `GET /exercises?group=` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
 - รันแล้ว 2026-12-09 (บทที่ 2): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues, mutation 2 จุดทำให้ test ล้มจริง, รัน binary พอร์ต 18080 + `curl` ผ่าน
 - 2026-12-09: PR #4 (บทที่ 2) ผ่าน Opus review 3 รอบ (รอบ 1: ข้อเท็จจริง `WriteTimeout` ในบท, test ที่ผ่านแบบผิด, `context.Canceled` → 499 แบบ debug, test ปิดสุภาพ; รอบ 2–3: 499 เฉพาะเมื่อ ctx ของ request หมดอายุ, test กรณี cancel ภายใน) แล้ว merge โดยผู้เรียนสั่ง; ผล ณ commit สุดท้าย `ee6d94a`: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues; ลบ branch และ worktree แล้ว

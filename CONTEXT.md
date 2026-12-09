@@ -44,6 +44,6 @@ Other layers are added with their lessons.
 - Onboarding collects weight, height, birth year, sex for the formula, activity level and goal. It calculates BMR and TDEE in TypeScript; Go checks the same formulas with shared test vectors.
 - The InBody CSV export is read in the browser, never uploaded. All columns are kept.
 - Calorie and protein numbers are estimates and are shown as ranges. The app gives no medical advice.
-- `agent/` (Python) is added after Go and React.
+- The AI coach is written in Go as `api/internal/coach`, added after the Go and React lessons. There is no separate `agent/` service.
 
 Decisions and their status are logged in [PROJECT_STATE.md](PROJECT_STATE.md).

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This is a **learning project**: the learner knows C#, Python and JavaScript/TypeScript, and is learning Go and React through the capstone in `api/` (Go), `web/` (React PWA) and later `agent/` (Python).
+This is a **learning project**: the learner knows C#, Python and JavaScript/TypeScript, and is learning Go and React through the capstone in `api/` (Go), `web/` (React PWA) and later the AI coach (Go, `api/internal/coach`).
 
 @CONTEXT.md
 
@@ -23,7 +23,7 @@ This is a **learning project**: the learner knows C#, Python and JavaScript/Type
 ## Commands (in `api/`)
 - Checks: `gofmt -l .` (must print nothing) · `go vet ./...` · `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run ./...` (pinned version, so results do not change with an installed `golangci-lint`) · `go test -count=1 ./...`
 - Race detector: `go test -race -count=1 ./...` in the `golang` Docker image (command in README once it is tested).
-- The commands for `web/` and `agent/` are added when those folders exist.
+- The commands for `web/` are added when that folder exists. The AI coach lives in `api/`, so it uses the commands above.
 
 On this machine (Windows):
 - No gcc: `-race` needs the Docker image above.
@@ -33,7 +33,7 @@ On this machine (Windows):
 - Other ports and limits: add them here when found.
 
 ## Code rules
-- Every function has a doc comment that describes its arguments and return values (Go: a doc comment starting with the function name; TypeScript: JSDoc; Python: docstring). Other comments still explain "why".
+- Every function has a doc comment that describes its arguments and return values (Go: a doc comment starting with the function name; TypeScript: JSDoc). Other comments still explain "why".
 - Do not nest code: extract nested logic into separate functions.
 - SQL uses `$n` placeholders only; never build it from input.
 - Migrations are forward-only: never edit an applied file, add a new one.
