@@ -2,7 +2,7 @@
 
 A personal-trainer app for the phone: workout log, training programs, calorie targets from body data, and later an AI coach. It is a learning project; the plan is in [ROADMAP.md](ROADMAP.md) (in Thai).
 
-**Status:** early. The Go API has a domain package (`api/internal/workout`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) and two repositories: in-memory, and PostgreSQL (`api/internal/postgres`, selected by `DATABASE_URL`). There is no web app and no AI coach yet.
+**Status:** early. The Go API has two domain packages (`api/internal/workout`, `api/internal/profile`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) and two repositories: in-memory, and PostgreSQL (`api/internal/postgres`, selected by `DATABASE_URL`). There is no web app and no AI coach yet.
 
 ## Layout
 
