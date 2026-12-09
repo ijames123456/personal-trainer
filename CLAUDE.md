@@ -33,7 +33,7 @@ This is a **learning project**: the learner knows C#, Python and JavaScript/Type
 
 On this machine (Windows):
 - No gcc: `-race` needs the Docker image above.
-- Run `scripts/*.sh` with Git Bash, not the WSL `bash`. `scripts/dev.sh` starts the API and the web dev server together (Ctrl+C stops both); it runs the built binary and `node` directly because `go run` and `npm run` leave child processes behind when killed from Git Bash.
+- Run `scripts/*.sh` with Git Bash, not the WSL `bash`. `scripts/dev.sh` starts the API and the web dev server together (stops both on SIGTERM or when one exits; Ctrl+C in a real terminal not tried yet); it runs the built binary and `node` directly because `go run` and `npm run` leave child processes behind when killed from Git Bash.
 - The server defaults to `127.0.0.1:8080` (set `ADDR` to change it). Whether 8080 is free on this machine is not checked; the lesson 2 smoke test used 18080.
 - Docker Desktop's daemon may be off: `docker run` fails with "failed to connect to the docker API"; start Docker Desktop before `-race`.
 - This machine already has a Docker volume `api_pgdata` (Postgres 16, not from this project). `api/compose.yaml` sets `name: personal-trainer` so it does not collide; never delete `api_pgdata`.

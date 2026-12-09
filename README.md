@@ -63,10 +63,10 @@ npm run lint && npm run typecheck && npm test && npm run build
 With Git Bash, from the repository root:
 
 ```bash
-scripts/dev.sh     # API on 127.0.0.1:8080, web on http://localhost:5173; Ctrl+C stops both
+scripts/dev.sh     # API on 127.0.0.1:8080, web on http://localhost:5173
 ```
 
-It runs `npm ci` if `web/node_modules` is missing. `DATABASE_URL` empty means the memory store; the script does not start Docker or run migrations. `ADDR` changes the API address and the web proxy follows it.
+It stops both when one of them exits or when it gets SIGTERM (Ctrl+C is meant to do the same, but it has not been tried in a real terminal yet). It runs `npm ci` if `web/node_modules` is missing, and fails if port 5173 is busy. `DATABASE_URL` empty means the memory store; the script does not start Docker or run migrations. `ADDR` (`host:port`) changes the API address; the web proxy follows it, with an empty or wildcard host (`0.0.0.0`, `[::]`) replaced by `127.0.0.1`. Set `API_TARGET` to point the proxy somewhere else.
 
 ## More documents
 
