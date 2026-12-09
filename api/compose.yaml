@@ -1,0 +1,20 @@
+# Local PostgreSQL for development and integration tests.
+# Start: docker compose up -d   (needs api/.env, copy it from .env.example)
+# An explicit project name: the default is the folder name ("api"), which can
+# collide with another project's containers and volumes on the same machine.
+name: personal-trainer
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: pt
+      POSTGRES_DB: personal_trainer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in api/.env}
+    ports:
+      # Loopback only, and 55432 so it does not clash with a local Postgres on 5432.
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./compose/initdb:/docker-entrypoint-initdb.d:ro
+volumes:
+  pgdata:

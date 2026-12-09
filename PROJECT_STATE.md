@@ -1,11 +1,11 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 9 ธ.ค. 2026 · โดย: บทที่ 2
+> อัปเดตล่าสุด: 9 ธ.ค. 2026 · โดย: บทที่ 3
 
 ## Current
-- Phase: Go backend (บทที่ 2 merge เข้า `master` แล้วผ่าน PR #4, merge commit `2bde064`)
-- สถานะ: บทที่ 1–2 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, ฐานข้อมูล, CI
-- หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #4 ลบแล้ว
+- Phase: Go backend (บทที่ 2 merge แล้วผ่าน PR #4; บทที่ 3 เขียนแล้วใน branch `worktree-lesson-03-postgres` ยังไม่เปิด PR)
+- สถานะ: บทที่ 1–3 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `api/internal/coach`, CI
+- หมายเหตุ: งานแก้ไฟล์ทำใน worktree `lesson-03-postgres`
 
 ## Decisions Log
 | วันที่ | การตัดสินใจ | เหตุผล | สถานะ |
@@ -24,11 +24,14 @@
 | 2026-12-09 | สูตร BMR/TDEE/macro/เพดานแคลอรี่ตาม ROADMAP หัวข้อ 3 | ข้อเสนอของ Opus | รออนุมัติ (ยังไม่ได้ตรวจกับแหล่งอ้างอิง) |
 | 2026-12-09 | Exercise: ID `e_`+128 บิต, ชื่อ ≤ 100 ตัวอักษร, กลุ่มกล้ามเนื้อ 6 กลุ่ม, `Save` เป็น upsert, กลุ่มไม่รู้จักตอน list = validation error | ต้องเลือกกติกาเพื่อเขียนบทที่ 1 | รออนุมัติ |
 | 2026-12-09 | API บทที่ 2: `POST /exercises`, `GET /exercises/{id}`, `GET /exercises?group=`; JSON `id/name/group`; ซอง error `{"error":{code,field,message}}`; list = `{"items":[]}`; body ≤ 16 KiB; `127.0.0.1:8080` ผ่าน `ADDR`; `Service`/`Repository` รับ `ctx` ตัวแรก | แผน Opus | อนุมัติ 2026-12-09 |
+| 2026-12-09 | บทที่ 3: pgx v5 + pgxpool (ไม่ใช้ ORM/sqlc), migration runner เขียนเอง forward-only + SHA-256 + advisory lock, migrate ด้วยคำสั่งแยก `cmd/migrate` (server ไม่ migrate เอง), `DATABASE_URL` ว่าง = memory, DB `CHECK` + `COLLATE "C"`, compose `postgres:17` พอร์ต 127.0.0.1:55432 ชื่อโปรเจกต์ `personal-trainer`, contract test `repotest`, ยังไม่มี `created_at`/`updated_at` | แผน Opus | อนุมัติ 2026-12-09 (ผู้เรียนเลือกคำสั่งแยก และให้ถามก่อนถ้า `go` ใน `go.mod` เปลี่ยน; ไม่เปลี่ยน) |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
 |---|---|---|---|
 | Go (ที่ใช้ทดสอบ) | go1.27.4 windows/amd64; `go.mod` = 1.25.0 | 2026-12-09 | `go version` บนเครื่องผู้เรียน |
+| pgx | v5.13.0 (ตัวล่าสุดใน `go list -m -versions`); `go` ใน `go.mod` ยัง 1.25.0 | 2026-12-09 | `go get` + `go mod tidy` |
+| PostgreSQL | 17.6 (image `postgres:17`) | 2026-12-09 | log ของ container |
 | Node | v26.14.0 (ไม่ได้ใช้ในบทที่ 1) | 2026-12-09 | `node -v` |
 | Docker | 29.10.1 | 2026-12-09 | `docker -v` |
 | React, Vite, TypeScript, SDK ของ LLM (Go) | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
@@ -42,13 +45,18 @@
 - 2026-12-09: บทที่ 2 เขียนแล้ว: `api/internal/httpapi`, `api/cmd/server`, เพิ่ม `ctx` ใน `workout`, `lessons/02-...md`; Exercise `GET /exercises?group=` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
 - รันแล้ว 2026-12-09 (บทที่ 2): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues, mutation 2 จุดทำให้ test ล้มจริง, รัน binary พอร์ต 18080 + `curl` ผ่าน
 - 2026-12-09: PR #4 (บทที่ 2) ผ่าน Opus review 3 รอบ (รอบ 1: ข้อเท็จจริง `WriteTimeout` ในบท, test ที่ผ่านแบบผิด, `context.Canceled` → 499 แบบ debug, test ปิดสุภาพ; รอบ 2–3: 499 เฉพาะเมื่อ ctx ของ request หมดอายุ, test กรณี cancel ภายใน) แล้ว merge โดยผู้เรียนสั่ง; ผล ณ commit สุดท้าย `ee6d94a`: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน 3 แพ็กเกจ, golangci-lint v2.15.0 = 0 issues; ลบ branch และ worktree แล้ว
+- 2026-12-09: บทที่ 3 เขียนแล้ว: `api/internal/postgres` (Open, Migrate, ExerciseRepository, migration 0001–0002), `api/internal/workout/repotest`, `api/cmd/migrate`, `newRepository` ใน `cmd/server`, `api/compose.yaml`, `lessons/03-...md`; Exercise (migration 0002 + test) ทำโดย Claude ตามคำขอผู้เรียน
+- รันแล้ว 2026-12-09 (บทที่ 3): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่านทั้งแบบไม่ตั้งและตั้ง `TEST_DATABASE_URL` (DB `personal_trainer_test` ใน Docker), ด่าน `_test` FAIL เมื่อชื่อผิด, mutation 3 จุดทำให้ test ล้มจริง, `cmd/migrate` สองครั้ง, EXPLAIN, smoke test พอร์ต 18080 (ข้อมูลอยู่หลัง restart, 404, log ไม่มีรหัสผ่าน)
 
 ## In Progress
-- บทที่ 1–2: ผู้เรียนอ่านบทและตอบ Knowledge Check
-- ยังไม่ได้รัน: `go test -race` (ไม่มี gcc ต้องใช้ Docker; Docker daemon ปิดอยู่ตอนลอง), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
+- บทที่ 1–3: ผู้เรียนอ่านบทและตอบ Knowledge Check
+- บทที่ 3: ยังไม่ commit/เปิด PR/Opus review
+- ยังไม่ได้รัน: `go test -race` (ต้องใช้ Docker + `host.docker.internal`), Ctrl+C จริงบนเทอร์มินัล, พอร์ต 8080 ว่างหรือไม่, CI
+- เครื่องนี้มี Docker volume `api_pgdata` (Postgres 16, ไม่ใช่ของโปรเจกต์นี้) ห้ามลบ; ตอนรัน `docker compose up` ครั้งแรกด้วยชื่อโปรเจกต์ `api` Compose สร้างใหม่ container `api-db-1` ซึ่งล้มเพราะ volume เก่า (container นั้นมาจากการรันของ Claude เอง แล้วลบทิ้ง); volume ไม่ถูกแตะ
+- container `personal-trainer-db-1` ยังรันอยู่ และ `api/.env` (gitignored) มีรหัสผ่านสำหรับเครื่องนี้
 
 ## Next
-- บทที่ 3: PostgreSQL + pgx + migration
+- บทที่ 4: Profile domain (Go)
 
 ## Open Questions
 - Auth ข้ามโดเมนระหว่าง `web/` กับ `api/` ที่ deploy (cookie หรือแบบอื่น)
@@ -76,5 +84,10 @@
 | `lessons/02-net-http-context-middleware.md` | บทที่ 2 |
 | `api/internal/workout/` | โดเมน Exercise (`exercise.go`, `repository.go`, `memory.go`, `service.go`, `service_test.go`) |
 | `api/internal/httpapi/` | ชั้น HTTP (`server.go`, `exercises.go`, `json.go`, `errors.go`, `middleware.go`, `server_test.go`) |
-| `api/cmd/server/` | `main.go` wiring + ปิดสุภาพ, `main_test.go` |
+| `api/cmd/server/` | `main.go` wiring + ปิดสุภาพ + เลือก repository, `main_test.go` |
+| `api/cmd/migrate/` | `main.go` สั่ง apply migration |
+| `api/internal/postgres/` | `postgres.go`, `migrate.go`, `exercises.go`, `migrations/*.sql`, test (unit + integration) |
+| `api/internal/workout/repotest/` | `contract.go` contract test ของ Repository |
+| `api/compose.yaml`, `api/.env.example` | Postgres 17 สำหรับเครื่องนี้ |
+| `lessons/03-postgres-pgx-migrations.md` | บทที่ 3 |
 | `InBody-*.csv` | ข้อมูลส่วนตัวของผู้เรียน อยู่ใน `.gitignore` ห้าม commit |

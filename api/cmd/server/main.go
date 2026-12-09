@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"personaltrainer/api/internal/httpapi"
+	"personaltrainer/api/internal/postgres"
 	"personaltrainer/api/internal/workout"
 )
 
@@ -25,6 +26,9 @@ const defaultAddr = "127.0.0.1:8080"
 
 // shutdownTimeout is how long in-flight requests get to finish after Ctrl+C.
 const shutdownTimeout = 10 * time.Second
+
+// connectTimeout is how long start-up waits for the database.
+const connectTimeout = 5 * time.Second
 
 // main exits with status 1 when the server stops with an error.
 func main() {
@@ -48,9 +52,35 @@ func listenAndRun(log *slog.Logger) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	repo, closeRepo, err := newRepository(ctx, os.Getenv("DATABASE_URL"), log)
+	if err != nil {
+		_ = ln.Close()
+		return err
+	}
+	defer closeRepo()
 	log.Info("listening", "addr", ln.Addr().String())
-	handler := httpapi.NewHandler(workout.NewService(workout.NewMemoryRepository()), log)
+	handler := httpapi.NewHandler(workout.NewService(repo), log)
 	return run(ctx, ln, handler)
+}
+
+// newRepository picks the storage: PostgreSQL when dsn is set, otherwise memory
+// (so `go run` still works without Docker). It returns the repository and a
+// function that releases it; call that function once on shutdown.
+// The log line and the errors never contain dsn.
+// ctx bounds the connect attempt; log is the server logger.
+func newRepository(ctx context.Context, dsn string, log *slog.Logger) (workout.Repository, func(), error) {
+	if dsn == "" {
+		log.Info("storage", "kind", "memory")
+		return workout.NewMemoryRepository(), func() {}, nil
+	}
+	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
+	defer cancel()
+	pool, err := postgres.Open(connectCtx, dsn)
+	if err != nil {
+		return nil, nil, fmt.Errorf("open database: %w", err)
+	}
+	log.Info("storage", "kind", "postgres")
+	return postgres.NewExerciseRepository(pool), pool.Close, nil
 }
 
 // run serves the API on ln until ctx is done, then shuts down gracefully:

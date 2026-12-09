@@ -16,7 +16,7 @@
 |---|---|---|---|
 | 1 | Go fundamentals + ตั้ง toolchain | `internal/workout`, ตัดสินใจคำสั่ง check/test/lint | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 2 | `net/http`, context, middleware | REST ของ Exercise | ทำแล้ว (รอผู้เรียนอ่าน) |
-| 3 | PostgreSQL + pgx + migration | เก็บ Exercise ใน DB | ร่าง |
+| 3 | PostgreSQL + pgx + migration | เก็บ Exercise ใน DB | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 4 | Profile domain (Go) | น้ำหนัก ส่วนสูง ปีเกิด เพศสำหรับสูตร กิจกรรม เป้าหมาย + validation | ร่าง |
 | 5 | TypeScript + React เบื้องต้น (เทียบ C#/JS) | `web/` เริ่มต้น | ร่าง |
 | 6 | สูตร energy ใน TS | BMR (Mifflin-St Jeor, Katch-McArdle), TDEE, โปรตีน, ช่วงความไม่แน่นอน + test vector JSON ที่ Go ใช้ตรวจซ้ำ | ร่าง |
