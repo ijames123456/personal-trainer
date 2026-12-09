@@ -3,9 +3,9 @@
 > อัปเดตล่าสุด: 9 ธ.ค. 2026 · โดย: ตั้งโปรเจกต์ + บทที่ 1
 
 ## Current
-- Phase: เริ่มต้น (ยังไม่มี commit)
+- Phase: เริ่มต้น (commit แรก `316b395` push แล้ว; แก้ผล review ใน branch `review-fixes`)
 - สถานะ: บทที่ 1 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); ยังไม่มี `web/`, `agent/`, ฐานข้อมูล, CI
-- หมายเหตุ: ไฟล์แรกทั้งหมดเขียนใน checkout หลักเพราะยังไม่มี commit ให้สร้าง worktree
+- หมายเหตุ: ไฟล์แรกเขียนใน checkout หลักเพราะยังไม่มี commit; งานถัดไปทำใน worktree
 
 ## Decisions Log
 | วันที่ | การตัดสินใจ | เหตุผล | สถานะ |
@@ -32,8 +32,9 @@
 | React, Vite, TypeScript, Python, uv, SDK ของ LLM | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
 
 ## Done
-- 2026-12-09: ตั้งโปรเจกต์: `git init` (ไม่มี commit), `.gitignore` (กัน `InBody*.csv`), `.gitattributes`, เอกสาร 5 ไฟล์, memory 7 ไฟล์
+- 2026-12-09: ตั้งโปรเจกต์: `git init`, commit แรก `316b395`, push ไป https://github.com/ijames123456/personal-trainer (public), `.gitignore` (กัน `InBody*.csv`), `.gitattributes`, เอกสาร 5 ไฟล์, memory 7 ไฟล์
 - 2026-12-09: `api/internal/workout` (Exercise, Repository, MemoryRepository, Service, test): `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, `go test -count=1 ./...` ผ่าน
+- 2026-12-09: Opus review commit แรก แล้วแก้ใน branch `review-fixes`: ข้อเท็จจริง TS ในบท, `rand.Read` ไม่คืน error, ตรวจชื่อ (UTF-8/ตัวควบคุม), `Get` ตรวจรูปแบบ ID, test เพิ่ม (ลำดับ, round trip, repo ล้ม, upsert, concurrent), `.gitignore` ไม่แยกตัวพิมพ์ใหญ่เล็ก, ลบชื่อรุ่น InBody; รอ Opus review ซ้ำ
 - 2026-12-09: บทที่ 1 เขียนแล้ว; Exercise `ListByGroup` ทำโดย Claude ตามคำขอผู้เรียน (memory finish-lesson-and-teach)
 
 ## In Progress
@@ -42,7 +43,7 @@
 - ยังไม่ได้รัน: `go test -race` (ไม่มี gcc ต้องใช้ Docker), CI
 
 ## Next
-- สร้าง commit แรกและ repo บน GitHub เมื่อผู้เรียนสั่ง (ไม่ได้ทำเอง)
+- เปิด PR ของ `review-fixes` และ merge เมื่อผู้เรียนสั่ง
 - บทที่ 2: `net/http`
 
 ## Open Questions
@@ -54,7 +55,7 @@
 - อาการบาดเจ็บ: แท็กอย่างเดียว หรือมีข้อความอิสระ (≤ 500 ตัวอักษร)
 - เพดานแคลอรี่และโปรตีนให้ผู้ใช้แก้เองได้หรือไม่
 - ไฟล์ InBody บอกเขตเวลาหรือไม่ (ตอนนี้สันนิษฐาน Asia/Bangkok)
-- ชื่อหัวคอลัมน์ไทยของ InBody รุ่นอื่นต่างจาก 270S หรือไม่
+- ชื่อหัวคอลัมน์ไทยของ InBody รุ่นอื่นต่างกันหรือไม่
 
 ## Known Issues
 - ไม่มี (ยังไม่มีผู้ใช้หรือ server)

@@ -20,7 +20,8 @@ last_verified: 2026-12-09
 |---|---|
 | `gofmt -l .` (ไม่แสดงไฟล์) | ✅ |
 | `go vet ./...` | ✅ |
-| `go test -count=1 ./...` (แพ็กเกจ `workout`) | ✅ |
+| `go test -count=1 ./...` (แพ็กเกจ `workout`, หลังแก้ผล review) | ✅ |
+| ลบ `sort.Slice` ชั่วคราวแล้ว `TestListByGroup` ล้มจริง (ตรวจว่า test จับได้) แล้วคืนโค้ดเดิม | ✅ |
 | `golangci-lint` v2.15.0 (0 issues) | ✅ |
 | `go test -race` (เครื่องนี้ไม่มี gcc ต้องใช้ Docker) | ⏭️ ไม่ได้รัน |
 | CI บน GitHub Actions | ⏭️ ยังไม่มี repo บน GitHub |
@@ -42,7 +43,7 @@ last_verified: 2026-12-09
 | Manifest | .csproj | pyproject.toml | package.json | **go.mod** |
 | Class | `class` | `class` | `class` | **ไม่มี** ใช้ struct + method |
 | Inheritance | มี | มี | มี | **ไม่มี** ใช้ composition |
-| Interface | `class Foo : IBar` ต้องประกาศ | duck typing / ABC | `implements` (TS, เช็คตอน compile) | **เป็นไปตามอัตโนมัติ** ถ้ามี method ครบ |
+| Interface | `class Foo : IBar` ต้องประกาศ | duck typing / ABC | TS เป็น structural เหมือน Go (`implements` ไม่บังคับ) | **เป็นไปตามอัตโนมัติ** ถ้ามี method ครบ (เหมือน TS แต่ใช้กับ method ของ type ที่ประกาศเอง) |
 | Error | `throw` / `try` | `raise` / `try` | `throw` / `try` | **error เป็นค่าที่ return** |
 | Public / private | `public` / `private` | `_ชื่อ` (ธรรมเนียม) | `export` / `#private` | **ตัวอักษรแรก:** `Exercise` = ออกนอก package ได้, `exercise` = ใช้ในแพ็กเกจ |
 | DI | DI container | ไม่ค่อยใช้ | ไม่ค่อยใช้ | **ส่ง dependency ผ่าน constructor เอง** |
@@ -104,11 +105,11 @@ var _ Repository = (*MemoryRepository)(nil)
 
 ## 6. จุดอื่นที่ควรสังเกตในโค้ด
 
-- **ตัวอักษรไม่ใช่ไบต์:** `utf8.RuneCountInString` นับตัวอักษร ชื่อไทย 100 ตัวจึงผ่าน (test `thai counts characters not bytes`)
+- **rune ไม่ใช่ไบต์ และไม่ใช่ "ตัวอักษรที่ตาเห็น":** `utf8.RuneCountInString` นับ rune (Unicode code point) `ก` x100 ผ่าน แต่ `กี่` (ก + สระ + วรรณยุกต์) นับเป็น 3 ชื่อที่ตาเห็น 34 ตัวจึงยาว 102 rune และถูกปฏิเสธ (test `thai marks count as runes`) จะนับตามตาเห็นต้องนับ grapheme cluster ซึ่งยังไม่ทำ
 - **map เป็น Set:** `knownGroups` เป็น `map[MuscleGroup]struct{}` ใช้ตรวจสมาชิกเท่านั้น
-- **ID ฝั่งเซิร์ฟเวอร์:** `newID` ใช้ `crypto/rand` 128 บิต ผู้เรียก `Add` เลือก ID เองไม่ได้
+- **ID ฝั่งเซิร์ฟเวอร์:** `newID` ใช้ `crypto/rand` 128 บิต ผู้เรียก `Add` เลือก ID เองไม่ได้ ตั้งแต่ Go 1.24 `rand.Read` ไม่คืน error (ถ้า OS ให้เลขสุ่มไม่ได้ โปรแกรมหยุดเอง) จึงไม่มี error return และ `Get` ตรวจรูปแบบ ID (`validID`) ก่อนถึง repository
 - **mutex:** `MemoryRepository` ถูกเรียกจากหลาย goroutine พร้อมกันเมื่อมี server จึงต้องล็อก (`RWMutex`: อ่านพร้อมกันได้)
-- **คืน slice ใหม่:** `ListByGroup` สร้าง slice ใหม่ผู้เรียกจึงแก้ข้อมูลที่เก็บไม่ได้
+- **คืน slice ใหม่:** `ListByGroup` สร้าง slice ใหม่ผู้เรียกจึงแก้รายการที่เก็บไม่ได้ ใช้ได้เพราะ `Exercise` ตอนนี้ไม่มีฟิลด์ slice/map/pointer ถ้าเพิ่ม (เช่น tags) การก๊อปแบบตื้นจะแชร์ข้อมูลเดิม ต้อง clone ฟิลด์นั้น
 - **กฎ "ห้าม nest":** ฟังก์ชันแยกเล็ก ๆ (`validateGroup`, `newID`, `assertField`) แทนการซ้อนเงื่อนไข
 
 ## 7. Table-driven test
@@ -172,7 +173,7 @@ func (s *Service) ListByGroup(g MuscleGroup) ([]Exercise, error) {
 1. interface ของ Go ต่างจาก C# อย่างไร
 2. ทำไมประกาศ `Repository` ในแพ็กเกจ `workout` ไม่ใช่แพ็กเกจของ `MemoryRepository`
 3. `%w` ต่างจาก `%v` อย่างไร และ `errors.Is` ต่างจาก `==` อย่างไร
-4. ทำไมนับชื่อด้วย `utf8.RuneCountInString`
+4. ทำไมนับชื่อด้วย `utf8.RuneCountInString` และมันนับ "ตัวอักษร" จริงหรือไม่
 5. ทำไม `MemoryRepository` ต้องมี mutex
 6. `ListByGroup` กับกลุ่ม `neck` ควรคืนอะไร ทำไม
 7. บรรทัด `var _ Repository = (*MemoryRepository)(nil)` ทำอะไร
@@ -183,8 +184,8 @@ func (s *Service) ListByGroup(g MuscleGroup) ([]Exercise, error) {
 1. ใน C# type ต้องประกาศ `: IRepo` ใน Go type ที่มี method ครบก็เป็นไปตาม interface โดยอัตโนมัติ (ตรวจตอน compile) จึงประกาศ interface ฝั่งผู้ใช้ได้
 2. `Service` เป็นผู้ต้องการ จึงกำหนดว่าต้องการเมธอดอะไร implementation ใหม่ (Postgres) ใช้ได้โดยไม่แก้ `workout` และ test สลับ repository ปลอมได้
 3. `%w` เก็บ error เดิมไว้ในห่อ `errors.Is` เดินผ่านห่อไปเทียบกับ sentinel ได้ ส่วน `%v` เหลือแต่ข้อความ; `==` เทียบ error ตัวนอกสุดเท่านั้น เจอเฉพาะเมื่อไม่ถูกห่อ
-4. ความยาวเป็นตัวอักษร ชื่อไทย 1 ตัวอักษรหลายไบต์ ถ้าใช้ `len` จะปฏิเสธชื่อที่ยังไม่ถึง 100 ตัวอักษร
-5. server เรียกจากหลาย goroutine พร้อมกัน map ใน Go ไม่ปลอดภัยกับการเขียนพร้อมกัน (เกิด data race/panic) `RWMutex` ให้อ่านพร้อมกันได้ แต่เขียนทีละคน
+4. นับเป็น rune ไม่ใช่ไบต์ ตัวอักษรไทยหนึ่งตัวใช้ 3 ไบต์ ถ้าใช้ `len` จะปฏิเสธชื่อที่ยังสั้นกว่าขีดจำกัด แต่ rune ก็ไม่เท่ากับตัวอักษรที่ตาเห็น: สระและวรรณยุกต์เป็น rune แยก (`กี่` = 3) จึงเป็นข้อจำกัดที่ยอมรับตอนนี้
+5. server เรียกจากหลาย goroutine พร้อมกัน map ใน Go ไม่ปลอดภัยเมื่อมีการเขียนพร้อมกับการอ่านหรือการเขียนอีกตัว runtime อาจหยุดโปรแกรมด้วย `fatal error: concurrent map writes` ซึ่ง `recover` จับไม่ได้ `RWMutex` ให้อ่านพร้อมกันได้ แต่เขียนทีละคน
 6. `*ValidationError` เพราะพิมพ์ผิดเป็นความผิดของผู้เรียก ลิสต์ว่างจะทำให้คิดว่ายังไม่มีท่าในกลุ่มนั้น
 7. ให้ compiler ตรวจว่า `*MemoryRepository` ครบเมธอดของ `Repository` ถ้าไม่ครบจะ compile ไม่ผ่านที่ไฟล์นี้ ไม่ใช่ไปพังที่ผู้ใช้
 8. ถ้าผู้เรียกเลือก ID เองจะเขียนทับรายการอื่นได้ (`Save` เป็น upsert) หรือเดา ID ได้ เซิร์ฟเวอร์ออก ID สุ่ม 128 บิตเอง

@@ -4,7 +4,9 @@ package workout
 
 import (
 	"errors"
+	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -21,7 +23,8 @@ const (
 	Core      MuscleGroup = "core"
 )
 
-// maxNameLength counts characters (runes), not bytes, so Thai names are not cut short.
+// maxNameLength counts runes (Unicode code points), not bytes. A Thai vowel or
+// tone mark is its own rune, so "กี่" counts as 3, not 1.
 const maxNameLength = 100
 
 // knownGroups is a Set-like map: it is only used for membership checks.
@@ -54,15 +57,32 @@ type Exercise struct {
 }
 
 // Validate checks the domain rules for an exercise.
-// It returns nil when the exercise is valid, otherwise a *ValidationError.
+// It trims the name before checking, so it gives the same answer with or
+// without Service.Add. It returns nil when the exercise is valid, otherwise a *ValidationError.
 func (e Exercise) Validate() error {
-	if strings.TrimSpace(e.Name) == "" {
-		return &ValidationError{Field: "name", Message: "must not be blank"}
-	}
-	if utf8.RuneCountInString(e.Name) > maxNameLength {
-		return &ValidationError{Field: "name", Message: "must be at most 100 characters"}
+	if err := validateName(strings.TrimSpace(e.Name)); err != nil {
+		return err
 	}
 	return validateGroup(e.Group)
+}
+
+// validateName checks an already trimmed name: not blank, valid UTF-8, at most
+// maxNameLength runes, no control characters (newline, NUL and similar).
+// It returns a *ValidationError for the first rule that fails, otherwise nil.
+func validateName(name string) error {
+	if name == "" {
+		return &ValidationError{Field: "name", Message: "must not be blank"}
+	}
+	if !utf8.ValidString(name) {
+		return &ValidationError{Field: "name", Message: "must be valid UTF-8"}
+	}
+	if utf8.RuneCountInString(name) > maxNameLength {
+		return &ValidationError{Field: "name", Message: fmt.Sprintf("must be at most %d runes", maxNameLength)}
+	}
+	if strings.ContainsFunc(name, unicode.IsControl) {
+		return &ValidationError{Field: "name", Message: "must not contain control characters"}
+	}
+	return nil
 }
 
 // validateGroup returns a *ValidationError when g is not a known muscle group, otherwise nil.

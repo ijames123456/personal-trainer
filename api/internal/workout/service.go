@@ -7,6 +7,12 @@ import (
 	"strings"
 )
 
+// idPrefix starts every exercise ID; idHexLength is the number of hex digits after it (128 bits).
+const (
+	idPrefix    = "e_"
+	idHexLength = 32
+)
+
 // Service holds the use cases and business rules. It depends on the
 // Repository interface only, never on a concrete store.
 type Service struct {
@@ -23,11 +29,7 @@ func NewService(repo Repository) *Service {
 // the ID itself, so a caller can never choose or overwrite an ID.
 // It returns the stored exercise, or a *ValidationError when a rule is broken.
 func (s *Service) Add(name string, group MuscleGroup) (Exercise, error) {
-	id, err := newID()
-	if err != nil {
-		return Exercise{}, fmt.Errorf("add exercise: %w", err)
-	}
-	e := Exercise{ID: id, Name: strings.TrimSpace(name), Group: group}
+	e := Exercise{ID: newID(), Name: strings.TrimSpace(name), Group: group}
 	if err := e.Validate(); err != nil {
 		return Exercise{}, err
 	}
@@ -38,7 +40,12 @@ func (s *Service) Add(name string, group MuscleGroup) (Exercise, error) {
 }
 
 // Get returns the exercise with the given id, or an error wrapping ErrNotFound.
+// A malformed id is a *ValidationError, so the repository never sees it and it
+// is never copied into an error message.
 func (s *Service) Get(id string) (Exercise, error) {
+	if !validID(id) {
+		return Exercise{}, &ValidationError{Field: "id", Message: "is not a valid exercise ID"}
+	}
 	return s.repo.Get(id)
 }
 
@@ -51,12 +58,23 @@ func (s *Service) ListByGroup(g MuscleGroup) ([]Exercise, error) {
 	return s.repo.ListByGroup(g)
 }
 
-// newID returns "e_" followed by 128 random bits in hex.
-// It returns an error only when the operating system cannot give random bytes.
-func newID() (string, error) {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", err
+// newID returns "e_" followed by 128 random bits in lower-case hex.
+// Since Go 1.24 crypto/rand.Read never returns an error: if the operating
+// system cannot give random bytes the program stops. go.mod requires 1.25, so
+// the error result is ignored on purpose.
+func newID() string {
+	var b [idHexLength / 2]byte
+	_, _ = rand.Read(b[:])
+	return idPrefix + hex.EncodeToString(b[:])
+}
+
+// validID reports whether id has the shape newID produces:
+// the prefix followed by exactly idHexLength lower-case hex digits.
+func validID(id string) bool {
+	rest, ok := strings.CutPrefix(id, idPrefix)
+	if !ok || len(rest) != idHexLength {
+		return false
 	}
-	return "e_" + hex.EncodeToString(b[:]), nil
+	_, err := hex.DecodeString(rest)
+	return err == nil && rest == strings.ToLower(rest)
 }
