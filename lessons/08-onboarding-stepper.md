@@ -17,7 +17,7 @@ last_verified: 2026-12-10
 | ส่วน | สถานะ |
 |---|---|
 | `web/`: lint, typecheck, build | ✅ |
-| `web/`: `npm test` 142 test ใน 17 ไฟล์ | ✅ |
+| `web/`: `npm test` 151 test ใน 18 ไฟล์ | ✅ |
 | mutation 6 จุด (ข้อ 6) ทำให้ test ล้ม แล้วคืนค่า | ✅ |
 | Edge headless + `npm run preview`: draft อยู่หลัง reload, ปิด server แล้วยังกรอกต่อและเห็น TDEE, Delete แล้ว store ว่าง | ✅ |
 | ดูภาพธีมสว่างและมืด กว้าง 390px | ✅ |
@@ -103,7 +103,11 @@ cleanup ยกเลิกได้แค่ timer ที่ยังไม่�
 
 เก็บแค่ข้อมูลที่กรอก ส่วน TDEE คำนวณด้วย `estimateEnergy` ตอน render เก็บข้อมูลน้อยลง และแก้สูตรแล้วมีผลกับ profile เก่าทันที profile ที่หลุดช่วง (อายุเกิน 100) จะขึ้น "Please update"
 
-### 4.6 ข้อมูลสุขภาพ
+### 4.6 สองภาษา
+
+ใช้ `web/src/i18n` ที่มีอยู่ ข้อความทุกคำอยู่ใน `messages.ts` state เก็บ **message key** (เช่น `{ key: "field.between", params: { min, max } }`) แล้วแปลตอน render กดสลับภาษากลางฟอร์ม ข้อความ error จึงเปลี่ยนตาม และค่าที่กรอกไม่หาย ป้ายของตัวเลือกใช้ template key เช่น `` t(`goal.${value}`) `` เพิ่มค่าใหม่แล้วลืมข้อความ typecheck จะไม่ผ่าน
+
+### 4.7 ข้อมูลสุขภาพ
 
 - ESLint `no-console` ทั้งแอป และห้าม `src/profile/` import `api/`
 - error ไม่มีค่าที่พิมพ์

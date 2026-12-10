@@ -86,7 +86,7 @@ Other layers are added with their lessons.
 - The draft is saved 400 ms after a change. "Delete my data" removes the draft and the profile, not the exercise lists.
 - `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint.
 - The estimate is computed when shown, never stored.
-- Metric units only; injuries are tags, no free text.
+- Metric units only; injuries are tags, no free text. The birth year is the Christian-era year in both languages.
 
 ## Languages
 - The UI is Thai or English (`web/src/i18n`). The API stays English: the UI translates the error `code` and `field`, never the server's `message`.

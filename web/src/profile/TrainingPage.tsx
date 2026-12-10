@@ -1,19 +1,7 @@
+import { useI18n } from "../i18n/context";
 import { CheckboxGroup, SelectField } from "./fields";
 import { EQUIPMENT, EXPERIENCES, SESSION_MINUTES, TRAINING_DAYS, isExperience } from "./types";
-import type { DraftValues, Equipment, Experience, TextChange } from "./types";
-
-const EXPERIENCE_LABELS: Readonly<Record<Experience, string>> = {
-  new: "New to training",
-  some: "Some experience",
-  experienced: "Experienced",
-};
-const EQUIPMENT_LABELS: Readonly<Record<Equipment, string>> = {
-  bodyweight: "Bodyweight only",
-  dumbbells: "Dumbbells",
-  barbell: "Barbell",
-  machines: "Machines",
-  bands: "Resistance bands",
-};
+import type { DraftValues, Equipment, TextChange } from "./types";
 
 interface Props {
   values: DraftValues;
@@ -27,11 +15,12 @@ interface Props {
  * @returns the fields.
  */
 export function TrainingPage({ values, onEdit, onToggle }: Readonly<Props>) {
+  const { t } = useI18n();
   return (
     <>
       <SelectField
         id="training-days"
-        label="Training days per week"
+        label={t("training.days")}
         options={TRAINING_DAYS.map((value) => ({ value, label: value }))}
         value={values.trainingDays}
         error={undefined}
@@ -41,7 +30,7 @@ export function TrainingPage({ values, onEdit, onToggle }: Readonly<Props>) {
       />
       <SelectField
         id="session-minutes"
-        label="Minutes per session"
+        label={t("training.minutes")}
         options={SESSION_MINUTES.map((value) => ({ value, label: value }))}
         value={values.sessionMinutes}
         error={undefined}
@@ -51,8 +40,8 @@ export function TrainingPage({ values, onEdit, onToggle }: Readonly<Props>) {
       />
       <SelectField
         id="experience"
-        label="Experience"
-        options={EXPERIENCES.map((value) => ({ value, label: EXPERIENCE_LABELS[value] }))}
+        label={t("training.experience")}
+        options={EXPERIENCES.map((value) => ({ value, label: t(`experience.${value}`) }))}
         value={values.experience}
         error={undefined}
         onChange={(value) => {
@@ -60,9 +49,9 @@ export function TrainingPage({ values, onEdit, onToggle }: Readonly<Props>) {
         }}
       />
       <CheckboxGroup
-        legend="Equipment"
+        legend={t("training.equipment")}
         options={EQUIPMENT}
-        labels={EQUIPMENT_LABELS}
+        labelOf={(value) => t(`equipment.${value}`)}
         selected={values.equipment}
         onToggle={onToggle}
       />

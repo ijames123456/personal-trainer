@@ -3,7 +3,7 @@
 import * as c from "../energy/constants";
 import { validateEnergyInput } from "../energy/estimate";
 import type { EnergyField, EnergyInput } from "../energy/types";
-import type { DraftValues, FieldErrors, SavedProfile, Step, TrainingPrefs } from "./types";
+import type { DraftValues, FieldErrors, FieldMessage, SavedProfile, Step, TrainingPrefs } from "./types";
 
 /** What a number field holds. */
 export type Parsed = { kind: "missing" } | { kind: "invalid" } | { kind: "ok"; value: number };
@@ -14,6 +14,7 @@ export type ProfileResult = { ok: true; profile: SavedProfile } | { ok: false; s
 // Number("") is 0 and Number("1e2") is 100, so the text is checked first.
 const DECIMAL = /^\d+(\.\d+)?$/;
 const YEAR = /^\d{4}$/;
+const REQUIRED: FieldMessage = { key: "field.required" };
 
 /**
  * @param text - what the user typed.
@@ -55,9 +56,9 @@ function numberOrNaN(parsed: Parsed): number {
  * @param range - the message for a number out of range.
  * @returns the message to show.
  */
-function messageFor(parsed: Parsed, range: string): string {
-  if (parsed.kind === "missing") return "is required";
-  return parsed.kind === "invalid" ? "must be a number" : range;
+function messageFor(parsed: Parsed, range: FieldMessage): FieldMessage {
+  if (parsed.kind === "missing") return REQUIRED;
+  return parsed.kind === "invalid" ? { key: "field.number" } : range;
 }
 
 /**
@@ -65,8 +66,8 @@ function messageFor(parsed: Parsed, range: string): string {
  * @param max - highest accepted value.
  * @returns the out-of-range message.
  */
-function between(min: number, max: number): string {
-  return `must be between ${String(min)} and ${String(max)}`;
+function between(min: number, max: number): FieldMessage {
+  return { key: "field.between", params: { min, max } };
 }
 
 /**
@@ -109,9 +110,9 @@ function bodyErrors(values: DraftValues, currentYear: number): FieldErrors {
     const range = between(currentYear - c.MAX_AGE_YEARS, currentYear - c.MIN_AGE_YEARS);
     errors.birthYear = messageFor(parseYear(values.birthYear), range);
   }
-  if (values.sex === "") errors.sex = "is required";
-  if (values.activity === "") errors.activity = "is required";
-  if (values.goal === "") errors.goal = "is required";
+  if (values.sex === "") errors.sex = REQUIRED;
+  if (values.activity === "") errors.activity = REQUIRED;
+  if (values.goal === "") errors.goal = REQUIRED;
   return errors;
 }
 

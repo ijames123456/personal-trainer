@@ -1,5 +1,6 @@
 // Everything in this folder handles health data: never log it, never send it.
 import type { ActivityLevel, EnergyInput, Goal, Sex } from "../energy/types";
+import type { MessageKey } from "../i18n/messages";
 
 /** Training experience. */
 export const EXPERIENCES = ["new", "some", "experienced"] as const;
@@ -70,8 +71,13 @@ export interface SavedProfile {
 export type TextField = Exclude<keyof DraftValues, "equipment" | "injuries">;
 /** A change to one or more of those fields. */
 export type TextChange = Partial<Pick<DraftValues, TextField>>;
+/** A message key and its values: translated when shown, so a language switch updates it. */
+export interface FieldMessage {
+  key: MessageKey;
+  params?: Readonly<Record<string, number>>;
+}
 /** One message per invalid field. */
-export type FieldErrors = Partial<Record<keyof DraftValues, string>>;
+export type FieldErrors = Partial<Record<keyof DraftValues, FieldMessage>>;
 
 const KNOWN_EXPERIENCES: ReadonlySet<string> = new Set<string>(EXPERIENCES);
 const KNOWN_EQUIPMENT: ReadonlySet<string> = new Set<string>(EQUIPMENT);

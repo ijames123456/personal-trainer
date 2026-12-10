@@ -1,23 +1,10 @@
 import { estimateEnergy } from "../energy/estimate";
-import type { EnergyEstimate, EnergyField, Range, WarningCode } from "../energy/types";
+import type { EnergyEstimate, Range } from "../energy/types";
+import { useI18n } from "../i18n/context";
+import type { MessageKey } from "../i18n/messages";
 import { card, errorText, heading, secondaryButton } from "../ui/classes";
 import { DeleteData } from "./DeleteData";
 import type { SavedProfile } from "./types";
-
-/** A Record, so a new warning code does not compile until it has wording. */
-const WARNING_TEXT: Readonly<Record<WarningCode, string>> = {
-  bmi_below_18_5: "Your BMI is below 18.5, so no calorie deficit is applied.",
-  floor_applied: "The target was raised to a safety floor.",
-  loss_rate_above_1pct_week: "This is faster than losing 1% of body weight a week.",
-  target_below_general_minimum: "The target is below the usual general minimum. Consider asking a professional.",
-  protein_based_on_total_weight: "Protein is based on total weight and may be higher than you need.",
-};
-const FIELD_TEXT: Readonly<Record<EnergyField, string>> = {
-  weight_kg: "weight",
-  height_cm: "height",
-  birth_year: "birth year",
-  body_fat_percent: "body fat",
-};
 
 /**
  * @param value - a whole number.
@@ -40,22 +27,23 @@ function rangeText({ low, point, high }: Range): string {
  * @returns the numbers and warnings.
  */
 function Estimate({ estimate }: Readonly<{ estimate: EnergyEstimate }>) {
+  const { t } = useI18n();
   return (
     <div>
       <dl className="flex flex-col gap-1">
-        <dt className="text-sm text-muted">TDEE (kcal per day)</dt>
+        <dt className="text-sm text-muted">{t("profile.tdee")}</dt>
         <dd>{rangeText(estimate.tdeeKcal)}</dd>
-        <dt className="text-sm text-muted">Calorie target (kcal per day)</dt>
+        <dt className="text-sm text-muted">{t("profile.target")}</dt>
         <dd>{rangeText(estimate.targetKcal)}</dd>
-        <dt className="text-sm text-muted">Protein (g per day)</dt>
+        <dt className="text-sm text-muted">{t("profile.protein")}</dt>
         <dd>{rangeText(estimate.proteinG)}</dd>
       </dl>
       {estimate.warnings.map((code) => (
         <p key={code} className="mt-2 text-sm">
-          {WARNING_TEXT[code]}
+          {t(`warning.${code}`)}
         </p>
       ))}
-      <p className="mt-2 text-sm text-muted">Estimates, not medical advice.</p>
+      <p className="mt-2 text-sm text-muted">{t("profile.estimate")}</p>
     </div>
   );
 }
@@ -63,7 +51,7 @@ function Estimate({ estimate }: Readonly<{ estimate: EnergyEstimate }>) {
 interface Props {
   profile: SavedProfile;
   currentYear: number;
-  note: string | undefined;
+  note: MessageKey | undefined;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -75,18 +63,19 @@ interface Props {
  * @returns the profile card.
  */
 export function ProfileSummary({ profile, currentYear, note, onEdit, onDelete }: Readonly<Props>) {
+  const { t } = useI18n();
   const result = estimateEnergy(profile.body, currentYear);
   return (
     <section className={`${card} flex flex-col gap-3`}>
-      <h2 className={heading}>Your profile</h2>
-      {note !== undefined && <output className={errorText}>{note}</output>}
+      <h2 className={heading}>{t("profile.heading")}</h2>
+      {note !== undefined && <output className={errorText}>{t(note)}</output>}
       {result.ok ? (
         <Estimate estimate={result.estimate} />
       ) : (
-        <p>Please update: {result.fields.map((field) => FIELD_TEXT[field]).join(", ")}.</p>
+        <p>{t("profile.update", { fields: result.fields.map((field) => t(`energy.${field}`)).join(", ") })}</p>
       )}
       <button type="button" className={secondaryButton} onClick={onEdit}>
-        Edit
+        {t("profile.edit")}
       </button>
       <DeleteData onDelete={onDelete} />
     </section>

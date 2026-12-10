@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "../i18n/context";
 import { dangerButton, secondaryButton } from "../ui/classes";
 
 /**
@@ -8,6 +9,7 @@ import { dangerButton, secondaryButton } from "../ui/classes";
  * @returns the button, or the two choices after the first tap.
  */
 export function DeleteData({ onDelete }: Readonly<{ onDelete: () => void }>) {
+  const { t } = useI18n();
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
@@ -18,17 +20,15 @@ export function DeleteData({ onDelete }: Readonly<{ onDelete: () => void }>) {
           setAsking(true);
         }}
       >
-        Delete my data
+        {t("delete.start")}
       </button>
     );
   }
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted">
-        Removes the profile and the draft from this browser only. Saved exercise lists stay.
-      </p>
+      <p className="text-sm text-muted">{t("delete.explain")}</p>
       <button type="button" className={dangerButton} onClick={onDelete}>
-        Delete profile and draft
+        {t("delete.confirm")}
       </button>
       <button
         type="button"
@@ -37,7 +37,7 @@ export function DeleteData({ onDelete }: Readonly<{ onDelete: () => void }>) {
           setAsking(false);
         }}
       >
-        Keep
+        {t("delete.keep")}
       </button>
     </div>
   );

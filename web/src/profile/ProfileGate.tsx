@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useI18n } from "../i18n/context";
+import type { MessageKey } from "../i18n/messages";
 import { card, errorText, primaryButton } from "../ui/classes";
 import { DeleteData } from "./DeleteData";
 import { OnboardingStepper } from "./OnboardingStepper";
@@ -7,17 +9,17 @@ import { ProfileSummary } from "./ProfileSummary";
 import { indexedDbProfileStore, type ProfileStore, type Stored } from "./store";
 import type { Draft, SavedProfile } from "./types";
 
-const CANNOT_READ = "This device cannot save; your data stays only until you close the page.";
-const CANNOT_SAVE = "Could not save on this device.";
-const CANNOT_DISCARD = "Could not discard the changes on this device.";
-const CANNOT_DELETE = "Could not delete the data on this device. Try again.";
+const CANNOT_READ: MessageKey = "profile.cannotRead";
+const CANNOT_SAVE: MessageKey = "profile.cannotSave";
+const CANNOT_DISCARD: MessageKey = "profile.cannotDiscard";
+const CANNOT_DELETE: MessageKey = "profile.cannotDelete";
 
 /** Which screen is shown. */
 type Mode =
   | { kind: "loading" }
-  | { kind: "onboarding"; draft: Draft | undefined; previous: SavedProfile | undefined; note?: string }
-  | { kind: "ready"; profile: SavedProfile; note?: string }
-  | { kind: "skipped"; draft: Draft | undefined; note?: string };
+  | { kind: "onboarding"; draft: Draft | undefined; previous: SavedProfile | undefined; note?: MessageKey }
+  | { kind: "ready"; profile: SavedProfile; note?: MessageKey }
+  | { kind: "skipped"; draft: Draft | undefined; note?: MessageKey };
 
 /** A screen the user can delete from. */
 type Shown = Exclude<Mode, { kind: "loading" }>;
@@ -45,6 +47,7 @@ interface Props {
  * @returns the stepper, or the profile card above the app.
  */
 export function ProfileGate(props: Readonly<Props>) {
+  const { t } = useI18n();
   const [store] = useState(() => props.store ?? indexedDbProfileStore(indexedDB));
   const [currentYear] = useState(() => props.currentYear ?? new Date().getFullYear());
   const [mode, setMode] = useState<Mode>({ kind: "loading" });
@@ -169,7 +172,7 @@ export function ProfileGate(props: Readonly<Props>) {
           <section className={card}>
             {mode.note !== undefined && (
               <div className="mb-2">
-                <output className={errorText}>{mode.note}</output>
+                <output className={errorText}>{t(mode.note)}</output>
               </div>
             )}
             <button
@@ -179,7 +182,7 @@ export function ProfileGate(props: Readonly<Props>) {
                 setMode({ kind: "onboarding", draft: mode.draft, previous: undefined });
               }}
             >
-              Set up your profile
+              {t("onboarding.setUp")}
             </button>
             {mode.draft !== undefined && (
               <div className="mt-3">

@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "../i18n/LanguageProvider";
+import { LanguageToggle } from "../i18n/LanguageToggle";
 import { ProfileGate } from "./ProfileGate";
 import { CURRENT_YEAR, PROFILE, fakeStore, filledValues } from "./testData";
 
@@ -112,7 +114,10 @@ describe("ProfileGate", () => {
 
     expect(await screen.findByText("Step 2 of 3")).toBeInTheDocument();
     expect(screen.getByLabelText("Minutes per session")).toHaveValue("45");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    // The focus effect can run just after the text appears.
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
   });
 
   it("starts with the summary when a profile is stored", async () => {
@@ -217,6 +222,27 @@ describe("ProfileGate", () => {
 
     expect(await screen.findByText(/Could not delete/)).toBeInTheDocument();
     expect(screen.getByText("Your profile")).toBeInTheDocument();
+  });
+
+  it("switches to Thai without losing what was typed", async () => {
+    const user = userEvent.setup();
+    render(
+      <LanguageProvider>
+        <LanguageToggle />
+        <ProfileGate store={fakeStore()} currentYear={CURRENT_YEAR}>
+          <p>the app</p>
+        </ProfileGate>
+      </LanguageProvider>,
+    );
+
+    await user.type(await screen.findByLabelText("Weight (kg)"), "7");
+    await press(user, "Next");
+    await press(user, "ไทย");
+
+    expect(screen.getByLabelText("น้ำหนัก (กก.)")).toHaveValue("7");
+    expect(screen.getByText("ต้องอยู่ระหว่าง 30 ถึง 300")).toBeInTheDocument();
+    expect(screen.getByText("ขั้นที่ 1 จาก 3")).toBeInTheDocument();
+    localStorage.clear();
   });
 
   it("asks for an update when the profile is out of range this year", async () => {

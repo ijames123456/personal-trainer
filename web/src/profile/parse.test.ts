@@ -56,18 +56,18 @@ describe("validatePage", () => {
   it("asks for every required field", () => {
     const errors = validatePage(1, emptyValues(), CURRENT_YEAR);
     expect(Object.keys(errors)).toEqual(["weightKg", "heightCm", "birthYear", "sex", "activity", "goal"]);
-    expect(new Set(Object.values(errors))).toEqual(new Set(["is required"]));
+    expect(new Set(Object.values(errors).map((error) => error.key))).toEqual(new Set(["field.required"]));
   });
 
   it("never puts the typed value in a message", () => {
     const values = { ...filledValues(), weightKg: "12345", heightCm: "tall", bodyFatPercent: "99" };
     const errors = { ...validatePage(1, values, CURRENT_YEAR), ...validatePage(3, values, CURRENT_YEAR) };
-    expect(Object.values(errors).join(" ")).not.toMatch(/12345|tall|99/);
+    expect(JSON.stringify(errors)).not.toMatch(/12345|tall|99/);
   });
 
   it("refuses a year that is not four digits", () => {
     const errors = validatePage(1, { ...filledValues(), birthYear: "1990.5" }, CURRENT_YEAR);
-    expect(errors).toEqual({ birthYear: "must be a number" });
+    expect(errors).toEqual({ birthYear: { key: "field.number" } });
   });
 
   it.each(vectors.validation)("agrees with Go: $name", ({ input, want_fields, current_year }) => {

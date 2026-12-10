@@ -35,7 +35,7 @@ describe("onboardingReducer", () => {
     const refused = onboardingReducer(empty, { type: "next" });
     const state = onboardingReducer(refused, { type: "edit", change: { weightKg: "70" } });
     expect(state.errors.weightKg).toBeUndefined();
-    expect(state.errors.heightCm).toBe("is required");
+    expect(state.errors.heightCm).toEqual({ key: "field.required" });
   });
 
   it("toggles equipment on and off", () => {

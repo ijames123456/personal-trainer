@@ -1,14 +1,7 @@
+import { useI18n } from "../i18n/context";
 import { CheckboxGroup, NumberField } from "./fields";
 import { INJURIES } from "./types";
 import type { DraftValues, FieldErrors, Injury, TextChange } from "./types";
-
-const INJURY_LABELS: Readonly<Record<Injury, string>> = {
-  knee: "Knee",
-  lower_back: "Lower back",
-  shoulder: "Shoulder",
-  wrist: "Wrist",
-  other: "Other",
-};
 
 interface Props {
   values: DraftValues;
@@ -23,11 +16,12 @@ interface Props {
  * @returns the fields.
  */
 export function ExtrasPage({ values, errors, onEdit, onToggle }: Readonly<Props>) {
+  const { t } = useI18n();
   return (
     <>
       <NumberField
         id="body-fat"
-        label="Measured body fat (%)"
+        label={t("extras.bodyFat")}
         inputMode="decimal"
         value={values.bodyFatPercent}
         error={errors.bodyFatPercent}
@@ -36,9 +30,9 @@ export function ExtrasPage({ values, errors, onEdit, onToggle }: Readonly<Props>
         }}
       />
       <CheckboxGroup
-        legend="Injuries to take care of"
+        legend={t("extras.injuries")}
         options={INJURIES}
-        labels={INJURY_LABELS}
+        labelOf={(value) => t(`injury.${value}`)}
         selected={values.injuries}
         onToggle={onToggle}
       />

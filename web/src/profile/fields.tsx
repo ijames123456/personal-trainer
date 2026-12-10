@@ -1,5 +1,7 @@
 // Form controls shared by the three pages. All are controlled and stateless.
+import { useI18n } from "../i18n/context";
 import { checkbox, checkboxRow, control, errorText, label as labelClass } from "../ui/classes";
+import type { FieldMessage } from "./types";
 
 /** One entry of a select. */
 export interface Option {
@@ -11,7 +13,7 @@ interface FieldProps {
   id: string;
   label: string;
   value: string;
-  error: string | undefined;
+  error: FieldMessage | undefined;
   onChange: (value: string) => void;
 }
 
@@ -28,10 +30,11 @@ function invalidAttributes({ id, error }: Readonly<Pick<FieldProps, "id" | "erro
  * @returns the error message, or nothing.
  */
 function FieldError({ id, error }: Readonly<Pick<FieldProps, "id" | "error">>) {
+  const { t } = useI18n();
   if (error === undefined) return null;
   return (
     <output id={`${id}-error`} className={errorText}>
-      {error}
+      {t(error.key, error.params)}
     </output>
   );
 }
@@ -70,6 +73,7 @@ export function NumberField(props: Readonly<FieldProps & { inputMode: "decimal" 
  * @returns the labelled select.
  */
 export function SelectField(props: Readonly<FieldProps & { options: readonly Option[] }>) {
+  const { t } = useI18n();
   return (
     <div>
       <label htmlFor={props.id} className={labelClass}>
@@ -85,7 +89,7 @@ export function SelectField(props: Readonly<FieldProps & { options: readonly Opt
         }}
         {...invalidAttributes(props)}
       >
-        <option value="">Choose…</option>
+        <option value="">{t("form.choose")}</option>
         {props.options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -100,7 +104,7 @@ export function SelectField(props: Readonly<FieldProps & { options: readonly Opt
 interface CheckboxGroupProps<T extends string> {
   legend: string;
   options: readonly T[];
-  labels: Readonly<Record<T, string>>;
+  labelOf: (value: T) => string;
   selected: readonly T[];
   onToggle: (value: T) => void;
 }
@@ -124,7 +128,7 @@ export function CheckboxGroup<T extends string>(props: Readonly<CheckboxGroupPro
               props.onToggle(option);
             }}
           />
-          {props.labels[option]}
+          {props.labelOf(option)}
         </label>
       ))}
     </fieldset>

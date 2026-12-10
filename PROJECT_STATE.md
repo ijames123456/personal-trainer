@@ -84,6 +84,7 @@
 - 2026-12-10: บทที่ 8 เขียนแล้ว (Exercise "Minutes per session" ทำโดย Claude ตามคำขอผู้เรียน); ใน `web/`: lint, typecheck, build ผ่าน, `npm test` 134 test ผ่าน; mutation 6 จุดทำให้ test ล้มจริง; Edge headless + preview: draft อยู่หลัง reload, ใช้ได้หลังปิด server, Delete แล้ว store ว่าง, ดูธีมสว่าง/มืด; ไม่ได้ทำ: iPhone จริง, คีย์บอร์ดล้วน, CI; ไม่ได้แก้ Go จึงไม่ได้รัน test ของ Go
 - 2026-12-10: PR #17 Opus review รอบ 1: 1 บั๊ก (ลบไม่สำเร็จจากหน้า onboarding แล้วค่าที่กรอกหาย) + เรื่องเล็ก 13 ข้อ แก้แล้ว; `npm test` 142 ผ่าน, lint, typecheck, build ผ่าน
 - 2026-12-10: PR #17 Opus review รอบ 2: ไม่พบบั๊ก, 3 nit (แก้ 2; อีกข้อยอมรับตามข้อจำกัด 400 ms); CI ผ่านครบที่ `63b4881`
+- 2026-12-10: PR #17 หลัง PR #18 เข้า master: แก้ conflict และแปล onboarding/profile เป็นไทย/อังกฤษ (ผู้เรียนเลือก); `npm test` 151 ผ่าน, lint, typecheck, build ผ่าน
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check

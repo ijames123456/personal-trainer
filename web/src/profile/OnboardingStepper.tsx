@@ -1,4 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type SubmitEvent } from "react";
+import { useI18n } from "../i18n/context";
+import type { MessageKey } from "../i18n/messages";
 import { card, errorText, primaryButton, secondaryButton } from "../ui/classes";
 import { BodyPage } from "./BodyPage";
 import { DeleteData } from "./DeleteData";
@@ -8,16 +10,20 @@ import { clearPage, initOnboarding, onboardingReducer, type OnboardingAction, ty
 import { TrainingPage } from "./TrainingPage";
 import type { Draft, DraftValues, SavedProfile, Step } from "./types";
 
+const TITLE_KEYS: Readonly<Record<Step, MessageKey>> = {
+  1: "onboarding.title1",
+  2: "onboarding.title2",
+  3: "onboarding.title3",
+};
+
 /** Wait this long after the last change before writing the draft. */
 const DRAFT_SAVE_DELAY_MS = 400;
-
-const TITLES: Readonly<Record<Step, string>> = { 1: "About you", 2: "Your training", 3: "Extras" };
 
 interface Props {
   initialDraft: Draft | undefined;
   currentYear: number;
   /** A problem to tell the user about, such as storage that cannot be read. */
-  note: string | undefined;
+  note: MessageKey | undefined;
   /** Must keep the same identity between renders: the autosave depends on it. */
   onSaveDraft: (draft: Draft) => Promise<void>;
   onFinish: (profile: SavedProfile) => void;
@@ -84,6 +90,7 @@ function currentPage(state: OnboardingState, dispatch: (action: OnboardingAction
 export function OnboardingStepper(props: Readonly<Props>) {
   const { initialDraft, currentYear, onSaveDraft, onFinish, onNotNow } = props;
   const [state, dispatch] = useReducer(onboardingReducer, { draft: initialDraft, currentYear }, initOnboarding);
+  const { t } = useI18n();
   const [saveFailed, setSaveFailed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { step, values, dirty } = state;
@@ -152,19 +159,19 @@ export function OnboardingStepper(props: Readonly<Props>) {
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-4">
-      <p className="text-sm text-muted">Step {step} of 3</p>
+      <p className="text-sm text-muted">{t("onboarding.step", { step })}</p>
       <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
-        {TITLES[step]}
+        {t(TITLE_KEYS[step])}
       </h1>
-      {props.note !== undefined && <output className={errorText}>{props.note}</output>}
+      {props.note !== undefined && <output className={errorText}>{t(props.note)}</output>}
       <form onSubmit={handleSubmit} noValidate className={`${card} flex flex-col gap-3`}>
         {currentPage(state, dispatch)}
         <button type="submit" className={primaryButton}>
-          {step === 3 ? "Finish" : "Next"}
+          {t(step === 3 ? "onboarding.finish" : "onboarding.next")}
         </button>
         {step > 1 && (
           <button type="button" className={secondaryButton} onClick={handleSkip}>
-            Skip
+            {t("onboarding.skip")}
           </button>
         )}
         {step > 1 && (
@@ -175,14 +182,14 @@ export function OnboardingStepper(props: Readonly<Props>) {
               dispatch({ type: "back" });
             }}
           >
-            Back
+            {t("onboarding.back")}
           </button>
         )}
       </form>
-      {saveFailed && <output className={errorText}>Could not save the draft on this device.</output>}
+      {saveFailed && <output className={errorText}>{t("onboarding.draftFailed")}</output>}
       {props.onCancel !== undefined && (
         <button type="button" className={secondaryButton} onClick={props.onCancel}>
-          Cancel
+          {t("onboarding.cancel")}
         </button>
       )}
       {onNotNow !== undefined && (
@@ -194,7 +201,7 @@ export function OnboardingStepper(props: Readonly<Props>) {
             onNotNow(current);
           }}
         >
-          Not now
+          {t("onboarding.notNow")}
         </button>
       )}
       {current !== undefined && (
