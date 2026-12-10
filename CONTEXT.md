@@ -83,7 +83,7 @@ Other layers are added with their lessons.
 
 ## Accounts and the stored profile (lesson 12a)
 - `POST /auth/signup` (201, only with `ALLOW_SIGNUP=1`), `POST /auth/login` (200), `POST /auth/logout` and `/auth/logout-all` (204), `GET /me`, `POST /me/delete` `{password}` (204), `GET /me/profile`, `PUT /me/profile` (200 with the winning copy).
-- More codes: `bad_credentials` and `unauthorized` (401), `forbidden` (cross-origin), `signup_closed` and `wrong_password` (403), `conflict` (409), `rate_limited` (429; 5 attempts a minute, in memory).
+- More codes: `bad_credentials` and `unauthorized` (401), `forbidden` (cross-origin), `signup_closed` and `wrong_password` (403), `conflict` (409), `rate_limited` (429; per minute, in memory: 5 per address and name and 20 per address for sign-in, 5 for sign-up and account deletion).
 - Username: 3-32 of `a-z 0-9 . _ -`, lower-cased. Password: 12-128 bytes, hashed with argon2id. No password reset and no e-mail.
 - Session: random token in an `HttpOnly`, `SameSite=Lax` cookie, 30 days, extended by use. CSRF: `http.CrossOriginProtection`. The web app and `/api` must share one origin.
 - The server holds only the six profile fields and `saved_at` (milliseconds). Body fat, injuries, training answers, InBody, workouts and programs stay on the device.

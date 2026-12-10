@@ -16,7 +16,7 @@ import { SignInForm } from "./SignInForm";
  */
 type State =
   | { kind: "loading" }
-  | { kind: "signedOut"; error?: ApiError | undefined }
+  | { kind: "signedOut"; error?: ApiError | undefined; message?: MessageKey }
   | { kind: "signedIn"; user: User; link: "ask" | "mine" | "other"; message?: MessageKey };
 
 type SignedIn = Extract<State, { kind: "signedIn" }>;
@@ -98,6 +98,11 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
    * @returns when the sync is done and shown.
    */
   async function sync(current: SignedIn) {
+    // "Delete my data" may have removed the agreement since this card was drawn.
+    if ((await services.owner.read()) !== current.user.id) {
+      setState({ kind: "signedIn", user: current.user, link: "ask" });
+      return;
+    }
     const outcome = await syncProfile(services);
     if (outcome.kind === "failed") {
       setState({ ...current, link: "mine", message: errorKey(outcome.error) });
@@ -141,12 +146,17 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
       setState({ ...current, message: errorKey(result.error) });
       return;
     }
-    // Data of another account is not this account's to delete.
-    if (current.link !== "other") {
-      await services.store.deleteAll();
-      onDeviceChanged();
-    }
+    // The account is gone now, whatever happens to the device.
     setState({ kind: "signedOut" });
+    // Another account's data stays. Data not linked to any account goes too.
+    if (current.link === "other") return;
+    try {
+      await services.store.deleteAll();
+    } catch {
+      setState({ kind: "signedOut", message: "account.cannotStore" });
+      return;
+    }
+    onDeviceChanged();
   }
 
   /**
@@ -219,6 +229,7 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
       {state.kind === "signedOut" ? (
         <>
           {state.error !== undefined && <output className={errorText}>{t(errorKey(state.error))}</output>}
+          {state.message !== undefined && <output className={errorText}>{t(state.message)}</output>}
           <SignInForm
             auth={services.auth}
             onSignedIn={(user) => {

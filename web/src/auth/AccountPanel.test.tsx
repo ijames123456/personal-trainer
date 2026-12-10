@@ -11,6 +11,21 @@ import type { AuthApi, User } from "./api";
 const ANN: User = { id: "u_ann", username: "ann" };
 
 /**
+ * @param initial - the account the device belongs to.
+ * @returns a fake that remembers what was written, as the real store does.
+ */
+function fakeOwner(initial: string | undefined) {
+  let owner = initial;
+  return {
+    read: vi.fn<OwnerStore["read"]>(() => Promise.resolve(owner)),
+    write: vi.fn<OwnerStore["write"]>((userId) => {
+      owner = userId;
+      return Promise.resolve();
+    }),
+  };
+}
+
+/**
  * @param me - what GET /me answers.
  * @param owner - the account the device belongs to.
  * @returns fake services; the account has no profile yet.
@@ -34,10 +49,7 @@ function fakeServices(me: ApiResult<User>, owner?: string) {
       put: vi.fn<ProfileApi["put"]>((data) => Promise.resolve({ ok: true, data })),
     },
     store: fakeStore({ profile: PROFILE }),
-    owner: {
-      read: vi.fn<OwnerStore["read"]>(() => Promise.resolve(owner)),
-      write: vi.fn<OwnerStore["write"]>(() => Promise.resolve()),
-    },
+    owner: fakeOwner(owner),
   };
 }
 
@@ -68,6 +80,19 @@ describe("AccountPanel", () => {
 
     expect(await screen.findByText(/belongs to another account/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /keep my profile|Sync/ })).not.toBeInTheDocument();
+  });
+
+  it("does not download after the device forgot the account", async () => {
+    const services = fakeServices(SIGNED_IN, "u_ann");
+    const user = userEvent.setup();
+    render(<AccountPanel services={services} onDeviceChanged={vi.fn()} />);
+    const sync = await screen.findByRole("button", { name: "Sync profile now" });
+
+    services.owner.read.mockResolvedValue(undefined);
+    await user.click(sync);
+
+    expect(await screen.findByRole("button", { name: /keep my profile/ })).toBeInTheDocument();
+    expect(services.api.get).not.toHaveBeenCalled();
   });
 
   it("asks for the password before it deletes the account and the device data", async () => {

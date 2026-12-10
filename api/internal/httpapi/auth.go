@@ -12,6 +12,9 @@ import (
 // sessionCookie is the name of the cookie that holds the session token.
 const sessionCookie = "pt_session"
 
+// loginsPerAddress caps sign-ins per minute from one address, over all names.
+const loginsPerAddress = 20
+
 // credentialsRequest is the JSON of sign-up and sign-in.
 type credentialsRequest struct {
 	Username string `json:"username"`
@@ -40,6 +43,10 @@ func (h *handlers) requireUser(next userHandler) http.HandlerFunc {
 		w.Header().Set("Cache-Control", "no-store")
 		token := sessionToken(r)
 		u, extended, err := h.Accounts.Authenticate(r.Context(), token)
+		if errors.Is(err, auth.ErrUnauthorized) && token != "" {
+			// A dead cookie would be sent with every request until it expired.
+			h.clearSession(w)
+		}
 		if err != nil {
 			respondError(w, r, h.log, err)
 			return
@@ -89,7 +96,17 @@ func (h *handlers) clearSession(w http.ResponseWriter) {
 // allow counts one attempt for key. When the limit is reached it answers 429
 // and returns false.
 func (h *handlers) allow(w http.ResponseWriter, key string) bool {
-	if h.Attempts.Allow(key) {
+	return h.answerLimit(w, h.Attempts.Allow(key))
+}
+
+// allowUpTo is allow with its own limit for this key.
+func (h *handlers) allowUpTo(w http.ResponseWriter, key string, limit int) bool {
+	return h.answerLimit(w, h.Attempts.AllowUpTo(key, limit))
+}
+
+// answerLimit returns allowed, and answers 429 when it is false.
+func (h *handlers) answerLimit(w http.ResponseWriter, allowed bool) bool {
+	if allowed {
 		return true
 	}
 	w.Header().Set("Retry-After", "60")
@@ -105,6 +122,13 @@ func clientIP(r *http.Request) string {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// allowLogin applies both limits of a sign-in. The address comes first, so one
+// client cannot try (and hash) an endless list of names; the second key slows
+// guessing the password of one name.
+func (h *handlers) allowLogin(w http.ResponseWriter, r *http.Request, username string) bool {
+	return h.allowUpTo(w, "login-ip|"+clientIP(r), loginsPerAddress) && h.allow(w, loginKey(r, username))
 }
 
 // loginKey is the rate-limit key of a sign-in: address and name, cut short so a
@@ -144,11 +168,16 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 		respondError(w, r, h.log, err)
 		return
 	}
-	if !h.allow(w, loginKey(r, req.Username)) {
+	if !h.allowLogin(w, r, req.Username) {
 		return
 	}
 	u, token, err := h.Accounts.Login(r.Context(), req.Username, req.Password)
 	if err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	// The new cookie replaces the old one, so end the session it pointed to.
+	if err := h.Accounts.Logout(r.Context(), sessionToken(r)); err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}
@@ -203,12 +232,14 @@ func (h *handlers) deleteAccount(w http.ResponseWriter, r *http.Request, u auth.
 		respondError(w, r, h.log, err)
 		return
 	}
-	// The data first: PostgreSQL would cascade, but the memory store cannot.
-	if err := h.Profiles.Delete(r.Context(), u.ID); err != nil {
+	// The account first: PostgreSQL removes the profile in the same statement
+	// (CASCADE), so a failure cannot leave an account that lost its data.
+	if err := h.Accounts.DeleteUser(r.Context(), u.ID); err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}
-	if err := h.Accounts.DeleteUser(r.Context(), u.ID); err != nil {
+	// For the memory store, which has no cascade.
+	if err := h.Profiles.Delete(r.Context(), u.ID); err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}

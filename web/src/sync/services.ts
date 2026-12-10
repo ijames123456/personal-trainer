@@ -30,12 +30,13 @@ export function accountServices(factory: IDBFactory): AccountServices {
  * Sends a just-saved profile, if the signed-in account is the one that agreed.
  * It stays quiet: offline or signed out, the next manual sync catches up.
  * @param services - the device and the server.
- * @returns when done.
+ * @returns true when the account's newer profile replaced the one on the device.
  */
-export async function syncAfterSave(services: AccountServices): Promise<void> {
+export async function syncAfterSave(services: AccountServices): Promise<boolean> {
   const owner = await services.owner.read();
-  if (owner === undefined) return;
+  if (owner === undefined) return false;
   const user = await services.auth.me();
-  if (!user.ok || user.data.id !== owner) return;
-  await syncProfile(services);
+  if (!user.ok || user.data.id !== owner) return false;
+  const outcome = await syncProfile(services);
+  return outcome.kind === "synced" && outcome.changedDevice;
 }

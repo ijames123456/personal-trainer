@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -192,6 +193,32 @@ func TestLoginIsRateLimited(t *testing.T) {
 	wantStatus(t, rec, http.StatusTooManyRequests)
 	if rec.Header().Get("Retry-After") == "" {
 		t.Fatal("missing Retry-After")
+	}
+}
+
+// TestLoginIsLimitedPerAddress checks that changing the name does not reset
+// the limit of an address.
+func TestLoginIsLimitedPerAddress(t *testing.T) {
+	h, _ := newTestHandler(t, nil)
+	for i := range loginsPerAddress {
+		body := `{"username":"name` + strconv.Itoa(i) + `","password":"` + testPassword + `"}`
+		wantStatus(t, sendAs(h, nil, "POST", "/auth/login", body), http.StatusUnauthorized)
+	}
+	rec := sendAs(h, nil, "POST", "/auth/login", `{"username":"another","password":"`+testPassword+`"}`)
+	wantStatus(t, rec, http.StatusTooManyRequests)
+}
+
+// TestLoginEndsThePreviousSession checks that a replaced cookie stops working,
+// and that the answer to it removes it.
+func TestLoginEndsThePreviousSession(t *testing.T) {
+	h, _ := newTestHandler(t, nil)
+	first := signUp(t, h, "ann")
+	body := `{"username":"ann","password":"` + testPassword + `"}`
+	wantStatus(t, sendAs(h, first, "POST", "/auth/login", body), http.StatusOK)
+	rec := sendAs(h, first, "GET", "/me", "")
+	wantStatus(t, rec, http.StatusUnauthorized)
+	if cookies := rec.Result().Cookies(); len(cookies) != 1 || cookies[0].MaxAge >= 0 {
+		t.Fatalf("the dead cookie stays: %v", cookies)
 	}
 }
 

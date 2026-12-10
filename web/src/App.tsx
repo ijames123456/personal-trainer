@@ -16,26 +16,39 @@ export function App() {
   // Changing the key makes ProfileGate mount again and read the device again.
   const [deviceVersion, setDeviceVersion] = useState(0);
 
-  /** Sends a just-saved profile; a failure waits for the next manual sync. */
+  // Changing this key makes the account card ask the server again.
+  const [accountVersion, setAccountVersion] = useState(0);
+
+  /** Reads the device again after something outside ProfileGate changed it. */
+  function reloadDevice() {
+    setDeviceVersion((version) => version + 1);
+  }
+
+  /**
+   * Sends a just-saved profile; a failure waits for the next manual sync.
+   * A newer profile from the account replaces the one on screen.
+   */
   function handleSaved() {
-    syncAfterSave(services).catch(() => undefined);
+    syncAfterSave(services).then(
+      (changed) => {
+        if (changed) reloadDevice();
+      },
+      () => undefined,
+    );
   }
 
   /** "Delete my data" also signs out; offline, the cookie stays until it expires. */
   function handleDeleted() {
-    void services.auth.signOut();
+    void services.auth.signOut().finally(() => {
+      setAccountVersion((version) => version + 1);
+    });
   }
 
   return (
     <>
       <PwaUpdate />
       <AppHeader>
-        <AccountPanel
-          services={services}
-          onDeviceChanged={() => {
-            setDeviceVersion((version) => version + 1);
-          }}
-        />
+        <AccountPanel key={accountVersion} services={services} onDeviceChanged={reloadDevice} />
       </AppHeader>
       <ProfileGate key={deviceVersion} onSaved={handleSaved} onDeleted={handleDeleted}>
         <Screens />

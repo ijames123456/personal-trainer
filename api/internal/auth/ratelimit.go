@@ -30,6 +30,11 @@ func NewLimiter(max int, window time.Duration, now func() time.Time) *Limiter {
 
 // Allow counts one attempt for key and reports whether it is within the limit.
 func (l *Limiter) Allow(key string) bool {
+	return l.AllowUpTo(key, l.max)
+}
+
+// AllowUpTo is Allow with a limit of its own for this key.
+func (l *Limiter) AllowUpTo(key string, limit int) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
@@ -41,5 +46,5 @@ func (l *Limiter) Allow(key string) bool {
 	}
 	a.n++
 	l.counts[key] = a
-	return a.n <= l.max
+	return a.n <= limit
 }
