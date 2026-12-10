@@ -1,7 +1,16 @@
 // The device copy of the draft and the profile. Health data: never log it.
 // IndexedDB is not encrypted by the app.
 import { isActivityLevel, isGoal, isSex, type EnergyInput } from "../energy/types";
-import { MEASUREMENTS_STORE, PROFILE_STORE, requestResult, transactionDone, withDb } from "../storage/db";
+import {
+  MEASUREMENTS_STORE,
+  PROFILE_STORE,
+  PROGRAMS_STORE,
+  requestResult,
+  transactionDone,
+  WORKOUTS_STORE,
+  withDb,
+} from "../storage/db";
+import { queueOf } from "../storage/queue";
 import { emptyValues } from "./parse";
 import {
   isEquipment,
@@ -35,7 +44,7 @@ export interface ProfileStore {
   saveProfile(profile: SavedProfile): Promise<void>;
   /** @returns when the draft is gone. */
   discardDraft(): Promise<void>;
-  /** @returns when the draft, the profile and the measurements are gone. */
+  /** @returns when the profile, draft, measurements, workouts and programs are gone. */
   deleteAll(): Promise<void>;
 }
 
@@ -209,15 +218,15 @@ function write(factory: IDBFactory, work: (store: IDBObjectStore) => void): Prom
 }
 
 /**
- * Clears every store with health data in one transaction, so "delete" can
- * never be half done. Exercise lists are not health data and stay.
+ * Clears every store with health or personal data in one transaction, so
+ * "delete" can never be half done. Exercise lists are neither and stay.
  * @param db - the open database.
  * @returns when the transaction is committed.
  */
 function clearHealthData(db: IDBDatabase): Promise<void> {
-  const tx = db.transaction([PROFILE_STORE, MEASUREMENTS_STORE], "readwrite");
-  tx.objectStore(PROFILE_STORE).clear();
-  tx.objectStore(MEASUREMENTS_STORE).clear();
+  const names = [PROFILE_STORE, MEASUREMENTS_STORE, WORKOUTS_STORE, PROGRAMS_STORE];
+  const tx = db.transaction(names, "readwrite");
+  for (const name of names) tx.objectStore(name).clear();
   return transactionDone(tx);
 }
 
@@ -241,6 +250,7 @@ export function indexedDbProfileStore(factory: IDBFactory): ProfileStore {
       write(factory, (store) => {
         store.delete(DRAFT_KEY);
       }),
-    deleteAll: () => withDb(factory, clearHealthData),
+    // Through the queue, so a waiting workout write cannot run after the clear.
+    deleteAll: () => queueOf(factory)(() => withDb(factory, clearHealthData)),
   };
 }

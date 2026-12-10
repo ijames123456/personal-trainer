@@ -30,7 +30,13 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Extra column** | A number column of the export without a name in the app, kept under its header text |
 | **Import error** | Why a file was refused: code, row, column; never the cell text |
 
-Workout, Set, Program and Coach are not in the code yet. Define them when work on them starts.
+| **Workout** | One training session on the device: start and finish time, optional source program, ordered entries (`web/src/workouts`) |
+| **Workout entry** | One exercise inside a workout: exercise ID, name snapshot, optional target, sets |
+| **Set** | One performed set: reps and weight in kg. The TypeScript type is `WorkSet`, because `Set` is a built-in |
+| **Target** | Planned sets and a rep range |
+| **Program** | A named template of planned exercises, each with a target. A weekly split is several programs |
+
+Coach is not in the code yet. Define it when work on it starts. `api/internal/workout` holds exercises only; logged workouts are web-only until lesson 12.
 
 ## Domain rules
 - Exercise name (pending approval): trimmed, not blank, valid UTF-8, no control characters, at most 100 runes (Unicode code points, not bytes). A Thai vowel or tone mark is its own rune, so "กี่" counts as 3.
@@ -80,13 +86,13 @@ Other layers are added with their lessons.
 
 ## Offline (lesson 7)
 - The service worker (`web/src/sw.ts`) caches build files only. It has no route for `/api`, so API answers never enter Cache Storage.
-- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `profile` store (draft and saved profile) and the `inbody_measurements` store (version 4, keyed by measuring time) hold health data; the other stores hold exercise names.
+- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `profile` store (draft and saved profile) and the `inbody_measurements` store (version 4, keyed by measuring time) hold health data; the `workouts` and `programs` stores (version 5) hold personal data; the other stores hold exercise names.
 - Network first: the device copy is used only for the `network` error. Any other error is shown.
 - A new version waits for the user to press Reload.
 
 ## Onboarding (lesson 8)
 - Page 1 is required, pages 2 and 3 can be skipped; "Not now" postpones the whole onboarding.
-- The draft is saved 400 ms after a change. "Delete my data" removes the draft, the profile and the measurements in one transaction, not the exercise lists.
+- The draft is saved 400 ms after a change. "Delete my data" removes the draft, the profile, the measurements, workouts and programs in one transaction, not the exercise lists.
 - `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint.
 - The estimate is computed when shown, never stored.
 - Metric units only; injuries are tags, no free text. The birth year is the Christian-era year in both languages.
@@ -101,6 +107,14 @@ Other layers are added with their lessons.
 - Times are `yyyyMMddHHmmss` in Bangkok (+07:00, assumed); accepted from 2000 to one day ahead of now.
 - One bad cell or row refuses the whole file; at most 20 errors are listed, with the total.
 - Disagreeing lean mass and a repeated time are warnings, not errors (a repeated time with different values still blocks the save).
+
+## Workout log and programs (lesson 11)
+- Bounds are inclusive: reps 1–100 (whole), weight 0–500 kg in steps of 0.25 (0 = bodyweight), target sets 1–10 with `repsMin <= repsMax`. At most 30 entries per workout, 20 sets per entry, 30 items per program.
+- A program name follows the Exercise name rules.
+- IDs are made on the device (`w_`, `p_`, `k_` + 32 hex digits), so lesson 12 must accept client IDs.
+- At most one workout is in progress, and it is the newest one. It is saved after every change. A workout without a set cannot be finished, only discarded; finishing drops entries without a set. Finished workouts are read-only.
+- The exercise name is copied into entries and program items. Only exercises already saved on the device can be picked.
+- Workouts and programs are personal data: never logged, cleared by "Delete my data" in the same transaction, and `web/src/workouts` must not import `web/src/api` (lint rule). Totals are computed when shown, never stored.
 
 ## Languages
 - The UI is Thai or English (`web/src/i18n`). The API stays English: the UI translates the error `code` and `field`, never the server's `message`.

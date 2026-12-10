@@ -106,5 +106,7 @@ Health numbers (later screens) are shown as ranges and as estimates, never as me
 
 ## Screens
 
-- No router: `Screens.tsx` switches the main and the import screen. A new screen has a Back button (`secondaryButton`) and focuses its heading.
+- No router: `Screens.tsx` switches the main screen and the others (workout, programs, import). A new screen has a Back button (`secondaryButton`) and focuses its heading; Back returns the focus to the button that opened it.
+- Number entry: `inputMode="numeric"` or `"decimal"` on a text input, fields side by side. After saving a set the focus returns to the reps field.
+- A form that repeats per row (one per exercise) builds its IDs with `useId`. Row buttons with the same short text get an `aria-label` that names the row.
 - Preview before saving: counts first, long lists inside `<details>`, then Save (`primaryButton`) and Cancel (`secondaryButton`).
