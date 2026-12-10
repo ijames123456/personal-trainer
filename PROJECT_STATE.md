@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 9
 
 ## Current
-- บทที่ 9: เขียนแล้วใน branch `worktree-lesson-09-inbody-csv` (เปิด PR แล้ว รอ Opus review)
+- บทที่ 9: เขียนแล้วใน branch `worktree-lesson-09-inbody-csv` (PR #19; Opus review รอบ 1 แก้แล้ว: บรรทัดว่างท้ายไฟล์, หัวซ้ำหลายครั้ง, ถ้อยคำ; `npm test` 183 ผ่าน)
 - บทที่ 8: เขียนแล้ว (PR #17; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - บทที่ 7: เขียนแล้ว (PR #16; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))

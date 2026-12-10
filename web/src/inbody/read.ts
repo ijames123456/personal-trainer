@@ -108,6 +108,17 @@ function findWarnings(measurements: readonly Measurement[]): ImportWarning[] {
 }
 
 /**
+ * Drops blank lines at the end, which editors and spreadsheets add. A blank line
+ * between rows stays, so it is reported and later row numbers do not shift.
+ * @param records - all records of the file.
+ * @returns the records without the trailing blank ones.
+ */
+function trimBlankEnd(records: readonly string[][]): string[][] {
+  const last = records.findLastIndex((record) => record.length > 1 || record[0] !== "");
+  return records.slice(0, last + 1);
+}
+
+/**
  * Reads the text of an InBody export. One bad row refuses the whole file: a
  * silently shorter history would look correct.
  * @param text - the file content.
@@ -117,7 +128,7 @@ function findWarnings(measurements: readonly Measurement[]): ImportWarning[] {
 export function readInBodyText(text: string, now: number): ImportResult {
   const csv = parseCsv(stripBom(text));
   if (!csv.ok) return refused([{ code: csv.code, row: csv.row }]);
-  const [header, ...records] = csv.records;
+  const [header, ...records] = trimBlankEnd(csv.records);
   if (!header || records.length === 0) return refused([{ code: "empty_file" }]);
   if (records.length > MAX_ROWS) return refused([{ code: "too_many_rows" }]);
   const headers = mapHeaders(header);

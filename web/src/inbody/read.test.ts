@@ -70,8 +70,8 @@ describe("headers", () => {
     expect(normalizeHeader(" น้ำ ")).toBe(normalizeHeader("น้ํา"));
   });
 
-  it("reports missing and duplicate columns", () => {
-    const result = mapHeaders([HEADERS[0] ?? "", HEADERS[0] ?? ""]);
+  it("reports missing columns and each duplicate once", () => {
+    const result = mapHeaders([HEADERS[0] ?? "", HEADERS[0] ?? "", HEADERS[0] ?? ""]);
     expect(result).toEqual({
       ok: false,
       errors: [
@@ -100,6 +100,12 @@ describe("readInBodyText", () => {
     expect(readInBodyText(HEADERS.join(","), NOW)).toMatchObject({ errors: [{ code: "empty_file" }] });
     const many = syntheticCsv(Array.from({ length: 2001 }, () => GOOD_ROW));
     expect(readInBodyText(many, NOW)).toMatchObject({ errors: [{ code: "too_many_rows" }] });
+  });
+
+  it("ignores blank lines at the end but not between rows", () => {
+    expect(readInBodyText(`${syntheticCsv([{}])}\r\n\r\n`, NOW)).toMatchObject({ ok: true });
+    const gap = syntheticCsv([{}, {}]).replace("\r\n2024", "\r\n\r\n2024");
+    expect(readInBodyText(gap, NOW)).toMatchObject({ errors: [{ code: "ragged_row", row: 2 }] });
   });
 
   it("refuses a ragged row", () => {

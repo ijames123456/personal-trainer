@@ -26,14 +26,16 @@ const KEY_BY_HEADER: ReadonlyMap<string, ColumnKey> = new Map(
  */
 export function mapHeaders(row: readonly string[]): HeaderResult {
   const positions = new Map<ColumnKey, number>();
-  const errors: ImportError[] = [];
+  // A set: a header that appears three times is still one error.
+  const duplicates = new Set<ColumnKey>();
   let skipped = 0;
   for (const [index, header] of row.entries()) {
     const key = KEY_BY_HEADER.get(normalizeHeader(header));
     if (key === undefined) skipped += 1;
-    else if (positions.has(key)) errors.push({ code: "duplicate_column", row: 1, column: key });
+    else if (positions.has(key)) duplicates.add(key);
     else positions.set(key, index);
   }
+  const errors: ImportError[] = [...duplicates].map((column) => ({ code: "duplicate_column", row: 1, column }));
   for (const column of COLUMNS) {
     if (column.required && !positions.has(column.key)) {
       errors.push({ code: "missing_column", row: 1, column: column.key });

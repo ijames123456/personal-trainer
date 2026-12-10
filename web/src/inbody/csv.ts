@@ -87,7 +87,9 @@ const STEPS: Readonly<Record<Mode, (state: State, ch: string) => void>> = {
 };
 
 /**
- * Splits comma separated text into records (RFC 4180 quoting).
+ * Splits comma separated text into records (RFC 4180 quoting). A stray quote
+ * inside a field is kept or dropped instead of refused: the cell and header
+ * checks that follow reject what it breaks.
  * @param text - the file content without a byte order mark.
  * @returns the records, or the 1-based record where a quote was never closed.
  */
