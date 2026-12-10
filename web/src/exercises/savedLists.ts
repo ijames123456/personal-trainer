@@ -79,3 +79,16 @@ export async function readList(factory: IDBFactory, group: MuscleGroup): Promise
 export async function readExercise(factory: IDBFactory, id: string): Promise<Exercise | undefined> {
   return parseExercise(await withDb(factory, (db) => readRecord(db, EXERCISES_STORE, id)));
 }
+
+/**
+ * Reads every exercise ever saved on this device, for the workout's picker.
+ * @param factory - the IndexedDB factory.
+ * @returns the readable exercises, by name.
+ */
+export async function readAllExercises(factory: IDBFactory): Promise<Exercise[]> {
+  const records = await withDb(factory, (db) =>
+    requestResult<unknown[]>(db.transaction(EXERCISES_STORE).objectStore(EXERCISES_STORE).getAll()),
+  );
+  const exercises = records.map(parseExercise).filter((exercise) => exercise !== undefined);
+  return exercises.sort((a, b) => a.name.localeCompare(b.name));
+}
