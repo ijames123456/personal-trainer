@@ -58,6 +58,7 @@ System font stack (Tailwind default), so Thai text uses the phone's own font wit
 | Primary button | `primaryButton`, full width, one per form |
 | Secondary button | `secondaryButton`: Back, Skip, Cancel, Edit, Not now |
 | Destructive button | `dangerButton`; deleting asks for a second tap in place, no `window.confirm` |
+| File picker | `<input type="file">` styled with `control`, `label` above; result in an `<output>` below |
 | Checkbox group | `fieldset` with a `legend`; each row is `checkboxRow` (44px) |
 | Stepper | "Step n of 3", a page heading that takes focus, one primary button per page |
 | Health data note | `muted` `text-sm`: where the data is kept and that it is not encrypted |
