@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -185,6 +186,15 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, userResponse{ID: u.ID, Username: u.Username})
 }
 
+// deleteData removes what userID stored. PostgreSQL has already done it by
+// CASCADE; this is for the memory store, which has none.
+func (h *handlers) deleteData(ctx context.Context, userID string) error {
+	if err := h.Profiles.Delete(ctx, userID); err != nil {
+		return err
+	}
+	return h.Training.DeleteAll(ctx, userID)
+}
+
 // logout handles POST /auth/logout: it ends this session and answers 204, also
 // when there was none.
 func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
@@ -232,14 +242,13 @@ func (h *handlers) deleteAccount(w http.ResponseWriter, r *http.Request, u auth.
 		respondError(w, r, h.log, err)
 		return
 	}
-	// The account first: PostgreSQL removes the profile in the same statement
+	// The account first: PostgreSQL removes the profile and training log in the same statement
 	// (CASCADE), so a failure cannot leave an account that lost its data.
 	if err := h.Accounts.DeleteUser(r.Context(), u.ID); err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}
-	// For the memory store, which has no cascade.
-	if err := h.Profiles.Delete(r.Context(), u.ID); err != nil {
+	if err := h.deleteData(r.Context(), u.ID); err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}

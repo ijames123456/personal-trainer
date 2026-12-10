@@ -19,18 +19,24 @@ var (
 	errUnsupportedMedia = errors.New("content type must be application/json")
 )
 
-// decodeJSON reads one JSON value from the request body into dst.
-// It limits the body size, refuses unknown fields and refuses data after the
+// decodeJSON is decodeJSONLimit with the normal body limit, maxBodyBytes.
+// w, r and dst are passed on; it returns the same errors.
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+	return decodeJSONLimit(w, r, dst, maxBodyBytes)
+}
+
+// decodeJSONLimit reads one JSON value from the request body into dst.
+// It limits the body to limit bytes, refuses unknown fields and refuses data after the
 // first value. It returns errUnsupportedMedia for a wrong Content-Type, the
 // *http.MaxBytesError for a body over the limit, and errInvalidJSON for
 // anything else. The decoder's own error text is dropped on purpose: it can
 // quote the client's input.
-func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) error {
+func decodeJSONLimit(w http.ResponseWriter, r *http.Request, dst any, limit int64) error {
 	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || mt != "application/json" {
 		return errUnsupportedMedia
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {

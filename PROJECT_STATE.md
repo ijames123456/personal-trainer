@@ -1,9 +1,10 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 12a
+> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 12b
 
 ## Current
-- บทที่ 12a: เขียนแล้วใน branch `worktree-lesson-12a-auth-profile`; PR #24; Opus review รอบ 1 พบบั๊ก 1 (การ์ดบัญชีค้างหลังลบข้อมูล) กับ risk/nit: แก้แล้ว ยกเว้นการ scan map ของตัวจำกัด และ draft ที่พิมพ์ไม่ถึง 400 ms ก่อน sync; ยังไม่ merge
+- บทที่ 12b: เขียนแล้วใน branch `worktree-lesson-12b-training-api`; ยังไม่ commit, ยังไม่มี PR, ยังไม่ review
+- บทที่ 12a: เขียนแล้วใน branch `worktree-lesson-12a-auth-profile`; PR #24; Opus review รอบ 1 พบบั๊ก 1 (การ์ดบัญชีค้างหลังลบข้อมูล) กับ risk/nit: แก้แล้ว ยกเว้นการ scan map ของตัวจำกัด และ draft ที่พิมพ์ไม่ถึง 400 ms ก่อน sync; merge แล้ว
 - Redesign ของ `web/`: font Anuphan + Kanit, 3 ธีมสี (ember/volt/electric) พร้อมหน้าตั้งค่า อยู่ใน branch `worktree-web-redesign-themes` (PR #23; Opus review 2 รอบ: แก้บั๊ก accessibility 1 ข้อและ nit แล้ว; merge ตามคำสั่งผู้เรียน; `npm test` 209 ผ่าน, contrast 40 คู่ผ่าน; ยังไม่ได้ลอง iPhone, จอนำเข้า, ความลื่นของการ fade)
 - บทที่ 11: PR #22 (branch `worktree-lesson-11-workout-log`); Opus review รอบ 1 พบบั๊ก 2 ข้อ (บันทึกโปรแกรมซ้ำ, ข้อความ busy ผิดจังหวะ), risk 3, nit 8: แก้แล้ว ยกเว้น nit เรื่อง focus หลังปิด editor (`npm test` 248 ผ่าน, lint, typecheck, build ผ่าน, mutation อีก 5 จุดถูกจับ); รอบ 2 (เฉพาะ diff ที่แก้): ไม่พบบั๊ก; แก้ risk เรื่อง focus บน Safari และตำแหน่งปุ่มยืนยัน, nit 1 ข้อ, แก้ข้อความในบท; merge แล้ว (`0371ca1`)
 - บทที่ 10: merge แล้ว (PR #20; Opus review รอบ 1 แก้แล้ว)
@@ -26,6 +27,7 @@
 | 2026-12-10 | บทที่ 11: เฉพาะ `web/` (type ฝั่ง Go ไปบท 12); program เป็นแม่แบบแบน; ลบพร้อม "ลบข้อมูลของฉัน"; น้ำหนัก 0–500 ทีละ 0.25; ครั้ง 1–100, 30 ท่า, 20 เซ็ต, เป้า 1–10 เซ็ต; แก้ผิดได้แค่ลบเซ็ตสุดท้าย; เลือกท่าที่อยู่ในเครื่องเท่านั้น; บทเดียว; รับ `,` | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติค่าแนะนำทั้ง 9 ข้อ) |
 | 2026-12-10 | หน้าตาใหม่: หัวแอปสีทึบ (ไม่มี gradient), font Anuphan + Kanit ผ่าน `@fontsource`, ธีมสี 3 แบบเลือกได้, สลับธีมแบบ fade | ผู้เรียนเลือก | อนุมัติ 2026-12-10 |
 | 2026-12-10 | บทที่ 12 แยกเป็น 12a (บัญชี + โปรไฟล์บน server) และ 12b (sync); username + password (argon2id, เพิ่ม `golang.org/x/crypto`); สมัครได้เมื่อ `ALLOW_SIGNUP=1`; session cookie 30 วัน; web กับ API origin เดียวกัน; ส่งเฉพาะโปรไฟล์ 6 ฟิลด์หลังยินยอม; ลบในเครื่องกับลบบัญชีแยกกัน; ห้ามอัปโหลดข้อมูลของบัญชีอื่น | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติค่าแนะนำข้อ 1–8) |
+| 2026-12-10 | บทที่ 12b แบ่งเป็น 12b (server) และ 12c (web): ความยินยอมแยกสำหรับการฝึก; โปรแกรมใหม่กว่าชนะ + tombstone; workout จบแล้วเท่านั้นและเขียนครั้งเดียว; ไม่ sync/ดาวน์โหลดระหว่างฝึก; `jsonb` หนึ่งแถวต่อรายการ; ท่าใช้ร่วมกัน, `POST /exercises` ต้อง login และเพิ่มอย่างเดียว; ฟอร์มสร้าง ID ครั้งเดียว; ปุ่ม Sync + sync เงียบหลังบันทึก | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติค่าแนะนำทั้ง 9 ข้อ) |
 
 แถวที่อนุมัติแล้วก่อนหน้านี้อยู่ใน [PROJECT_STATE_ARCHIVE.md](PROJECT_STATE_ARCHIVE.md)
 
@@ -52,6 +54,8 @@
 - 2026-12-10: บทที่ 11 เขียนแล้ว (Exercise "ครั้งก่อน" ทำโดย Claude ตามคำขอผู้เรียน); ใน `web/`: lint, typecheck, build ผ่าน, `npm test` 244 ผ่าน, mutation 9 จุดทำให้ test ล้มจริง; Edge headless + preview ด้วยข้อมูลสังเคราะห์: โปรแกรม, บันทึกเซ็ต, reload ตอน offline, จบ, ไทย, 360px, ลบข้อมูล; `npm audit --audit-level=high` พบแค่ระดับ moderate (ไม่ได้เพิ่ม dependency); ไม่ได้ทำ: iPhone, CI, Opus review; ไม่ได้แก้ Go จึงไม่ได้รัน test ของ Go
 - 2026-12-10: บทที่ 12a เขียนแล้ว (Exercise ออกจากระบบทุกเครื่อง ทำโดย Claude ตามคำขอผู้เรียน); Go: gofmt, vet, golangci-lint, govulncheck, test, integration (Postgres 17 container ชั่วคราว), `-race` (ข้าม integration) ผ่าน; web: lint, typecheck, build, `npm test` 265 ผ่าน; mutation 9 จุดถูกจับ; Edge headless + preview ผ่านด้วยข้อมูลสังเคราะห์; `npm audit` พบแค่ moderate; `go` ใน `go.mod` ขึ้นเป็น 1.26.0 (x/crypto ต้องการ); ไม่ได้ทำ: iPhone, Safari; หลังเปิด PR #24: Opus review 2 รอบ (รอบ 2 พบแค่ nit), CI และ CodeQL ผ่านครบที่ 9ceeddc
 
+- 2026-12-10: บทที่ 12b เขียนแล้ว (Exercise ห้าม key ซ้ำ ทำโดย Claude ตามคำขอผู้เรียน); `api/`: gofmt, vet, golangci-lint, govulncheck, `go mod tidy -diff`, test, integration (Postgres 17 container ชั่วคราว), `-race` (ข้าม integration) ผ่าน; mutation 12 จุดถูกจับ; ไม่ได้ทำ: curl กับ server จริง, CI, Opus review; ไม่ได้แก้ `web/`
+
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
 - บทที่ 4: PR #10 merge แล้ว; Opus review รอบ 1 พบ 13 ข้อ, รอบ 2 พบ 8 ข้อ (`%p`/`%w` ทะลุ `Format`, `Input` ซ้อนใน JSON log, ข้อความในบท; แก้แล้วเป็นการบันทึกข้อจำกัด + test), รอบ 3 ไม่พบบั๊ก มี nit 4 ข้อ (แก้แล้ว) merge โดยผู้เรียนสั่ง; ผล ณ commit สุดท้ายก่อน merge: `gofmt -l .` ว่าง, `go vet ./...` ผ่าน, golangci-lint v2.15.0 = 0 issues, `go test -count=1 ./...` ผ่าน (integration Postgres ถูก skip), ไม่ได้รัน `-race`
@@ -65,7 +69,7 @@
 - PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); merge แล้วเป็น `91ab754` (2026-12-10, ผู้เรียนสั่ง) ลบ worktree และ branch ทั้งในเครื่องกับ GitHub แล้ว
 - 2026-12-10: เพิ่ม `scripts/dev.sh` เปิด API + web พร้อมกันตามที่ผู้เรียนขอ (ทดสอบด้วย `ADDR=127.0.0.1:18080`: API ตอบ, proxy `/api` ผ่าน, ส่ง SIGTERM แล้วทั้งสองโปรเซสและโฟลเดอร์ชั่วคราวหายหมด; ยังไม่ได้ลอง Ctrl+C ในเทอร์มินัลจริง เพราะ job เบื้องหลังเพิกเฉย SIGINT) Opus review รอบ 1 แก้แล้ว: `ADDR` แบบ wildcard (`0.0.0.0:18081` ทดสอบ proxy ผ่าน), `ADDR` ไม่มี `:` ออก exit 2, `--strictPort` (พอร์ต 5173 ชน → ออก status 1 พร้อมข้อความและปิด API), trap ตั้งก่อน `mktemp`, เอกสารและสคริปต์ไม่อ้าง Ctrl+C แล้ว; `esbuild.exe` ไม่มีเลยตอนรัน (Vite 8 ไม่ใช้) รอบ 2 แก้แล้ว: handler INT/TERM ต้อง `exit` (เดิม cleanup แล้วสคริปต์รันต่อและพิมพ์ข้อความ "process exited" เท็จ) และตรวจพอร์ตเป็นตัวเลข 1–65535 (ทดสอบ `localhost:`, `x:0`, `x:70000`, `x:80a` → exit 2); ทดสอบ SIGTERM บนไฟล์ที่ push รอบนี้ทั้งตอนรันอยู่ (log ไม่มีข้อความเท็จ, `server.exe`/`node`/โฟลเดอร์ชั่วคราวหมด) และตอน `go build` ยังไม่เสร็จ (ใช้ `go` ปลอมที่หน่วง 4 วินาที: สคริปต์ออก ไม่เปิดเซิร์ฟเวอร์ ไม่มีของค้าง)
 - เสนอ (ยังไม่ตัดสิน): ให้ 5xx ที่ไม่มี envelope (API ล่มหลัง proxy) ใช้สำเนาในเครื่องด้วย
-- บทที่ 12b: sync Workout/Program, ข้อมูลชนกัน, รวมข้อมูลตอน login ครั้งแรก, `POST /exercises` ต้อง login (ต้องรับ ID ที่สร้างในเครื่อง; ข้อเสนอ: โปรแกรมใช้ last writer wins, workout เขียนครั้งเดียว ยังไม่อนุมัติ)
+- บทที่ 12c: sync ฝั่ง web (ความยินยอมแยกใน `sync_meta`, IndexedDB v7 `deleted_programs`, `toWire` ทีละฟิลด์, ข้ามการดาวน์โหลดระหว่างฝึก, ฟอร์มท่าส่ง `id`)
 - บทที่ 13: web กับ API ต้อง origin เดียวกัน; ตัดสินเรื่อง IP หลัง proxy สำหรับตัวจำกัดจำนวนครั้ง
 
 ## Open Questions
@@ -118,6 +122,7 @@
 | `lessons/10-inbody-store-import.md` | บทที่ 10 |
 | `lessons/11-workout-log-program.md` | บทที่ 11 |
 | `lessons/12a-auth-profile.md` | บทที่ 12a |
+| `lessons/12b-training-api.md` | บทที่ 12b |
 | `api/internal/auth/` | บัญชี รหัสผ่าน session |
 | `web/src/auth/`, `web/src/sync/` | หน้าบัญชี และ sync โปรไฟล์ |
 | `web/src/workouts/` | บันทึกการฝึกและโปรแกรม |

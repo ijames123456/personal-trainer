@@ -110,6 +110,8 @@ func respondError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err 
 		writeError(w, http.StatusNotFound, errorDetail{Code: "not_found", Message: "profile not found"})
 	case errors.Is(err, workout.ErrNotFound):
 		writeError(w, http.StatusNotFound, errorDetail{Code: "not_found", Message: "exercise not found"})
+	case errors.Is(err, workout.ErrConflict):
+		writeFieldError(w, http.StatusConflict, "conflict", "id", "ID is already used")
 	case errors.Is(err, errInvalidJSON):
 		writeError(w, http.StatusBadRequest, errorDetail{Code: "invalid_json", Message: "request body is not valid JSON for this endpoint"})
 	case errors.As(err, &tooBig):

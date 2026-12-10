@@ -78,6 +78,22 @@ func (r *ExerciseRepository) Save(ctx context.Context, e workout.Exercise) error
 	return nil
 }
 
+// Create inserts e unless the ID exists; see workout.Repository. DO NOTHING
+// makes "check and insert" one step, so two requests cannot both win.
+func (r *ExerciseRepository) Create(ctx context.Context, e workout.Exercise) (workout.Exercise, bool, error) {
+	const q = `INSERT INTO exercises (id, name, muscle_group) VALUES ($1, $2, $3)
+		ON CONFLICT (id) DO NOTHING`
+	tag, err := r.pool.Exec(ctx, q, e.ID, e.Name, string(e.Group))
+	if err != nil {
+		return workout.Exercise{}, false, dbError("create exercise", err)
+	}
+	if tag.RowsAffected() == 1 {
+		return e, true, nil
+	}
+	stored, err := r.Get(ctx, e.ID)
+	return stored, false, err
+}
+
 // Get returns the exercise with the given id.
 // When there is no row, the error wraps workout.ErrNotFound, so the HTTP layer
 // still answers 404 without knowing about SQL.

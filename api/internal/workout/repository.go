@@ -10,6 +10,10 @@ import "context"
 type Repository interface {
 	// Save stores the exercise, replacing one with the same ID (an upsert).
 	Save(ctx context.Context, e Exercise) error
+	// Create stores e unless its ID exists. It returns what is stored afterwards
+	// and whether this call stored it. It never overwrites: use it when the ID
+	// comes from a client.
+	Create(ctx context.Context, e Exercise) (Exercise, bool, error)
 	// Get returns the exercise with the given ID, or an error wrapping ErrNotFound.
 	Get(ctx context.Context, id string) (Exercise, error)
 	// ListByGroup returns every exercise of the group, ordered by ID.

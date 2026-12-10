@@ -18,6 +18,7 @@ func Run(t *testing.T, newRepo func(t *testing.T) workout.Repository) {
 	cases := map[string]func(t *testing.T, repo workout.Repository){
 		"save then get":              saveThenGet,
 		"save is an upsert":          saveIsUpsert,
+		"create never overwrites":    createKeepsFirst,
 		"get unknown is not found":   getUnknown,
 		"list filters and orders":    listFiltersAndOrders,
 		"empty list is not nil":      emptyListNotNil,
@@ -69,6 +70,20 @@ func saveIsUpsert(t *testing.T, repo workout.Repository) {
 	}
 }
 
+// createKeepsFirst checks Create inserts once and then returns the stored one.
+func createKeepsFirst(t *testing.T, repo workout.Repository) {
+	ctx := context.Background()
+	first := workout.Exercise{ID: id1, Name: "First", Group: workout.Legs}
+	got, created, err := repo.Create(ctx, first)
+	if err != nil || !created || got != first {
+		t.Fatalf("first: %+v %v %v", got, created, err)
+	}
+	got, created, err = repo.Create(ctx, workout.Exercise{ID: id1, Name: "Second", Group: workout.Back})
+	if err != nil || created || got != first {
+		t.Fatalf("second: %+v %v %v", got, created, err)
+	}
+}
+
 // getUnknown checks a missing ID gives an error that wraps ErrNotFound.
 func getUnknown(t *testing.T, repo workout.Repository) {
 	_, err := repo.Get(context.Background(), id1)
@@ -117,6 +132,9 @@ func cancelledContext(t *testing.T, repo workout.Repository) {
 	cancel()
 	if err := repo.Save(ctx, workout.Exercise{ID: id1, Name: "X", Group: workout.Core}); !errors.Is(err, context.Canceled) {
 		t.Errorf("Save: want context.Canceled, got %v", err)
+	}
+	if _, _, err := repo.Create(ctx, workout.Exercise{ID: id1, Name: "X", Group: workout.Core}); !errors.Is(err, context.Canceled) {
+		t.Errorf("Create: want context.Canceled, got %v", err)
 	}
 	if _, err := repo.Get(ctx, id1); !errors.Is(err, context.Canceled) {
 		t.Errorf("Get: want context.Canceled, got %v", err)
