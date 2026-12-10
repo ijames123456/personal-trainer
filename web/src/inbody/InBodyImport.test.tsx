@@ -60,6 +60,7 @@ describe("InBodyImport", () => {
     await pick(user, [{}, { weightKg: "71.0" }]);
     expect(await screen.findByText("Row 3: same time as row 2, different values")).toBeInTheDocument();
     expect(saveButton()).toBeDisabled();
+    expect(screen.queryByText("Row 3: same time as row 2")).not.toBeInTheDocument();
   });
 
   it("shows where the file is wrong, without the cell or a Save button", async () => {
@@ -78,6 +79,24 @@ describe("InBodyImport", () => {
     await pick(user, [{}]);
     await user.click(await screen.findByRole("button", { name: "Save" }));
     expect(await screen.findByText("Could not save. Nothing was changed.")).toBeInTheDocument();
+  });
+
+  it("lists the ten newest saved scans, newest first", async () => {
+    const store = memoryStore();
+    const day = Date.UTC(2024, 0, 1, 5);
+    await store.saveAll(
+      Array.from({ length: 11 }, (_, index) => ({
+        measuredAt: day + index * 86_400_000,
+        values: { weightKg: 60 + index },
+        extra: {},
+      })),
+    );
+    render(<InBodyImport store={store} onBack={vi.fn()} />);
+
+    const rows = await screen.findAllByRole("listitem");
+    expect(rows).toHaveLength(10);
+    expect(rows[0]).toHaveTextContent("weight 70 kg");
+    expect(rows[9]).toHaveTextContent("weight 61 kg");
   });
 
   it("cancels the preview and goes back", async () => {

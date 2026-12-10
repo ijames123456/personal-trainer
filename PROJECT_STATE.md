@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 10
 
 ## Current
-- บทที่ 10: เขียนแล้วใน branch `worktree-lesson-10-inbody-store` รอ PR และ Opus review
+- บทที่ 10: เขียนแล้วใน branch `worktree-lesson-10-inbody-store` PR #20; Opus review รอบ 1 ไม่พบบั๊กร้ายแรง แก้แล้ว (`npm test` 205 ผ่าน)
 - บทที่ 9: เขียนแล้วใน branch `worktree-lesson-09-inbody-csv` (PR #19; Opus review รอบ 1 แก้แล้ว: บรรทัดว่างท้ายไฟล์, หัวซ้ำหลายครั้ง, ถ้อยคำ; `npm test` 183 ผ่าน)
 - บทที่ 8: เขียนแล้ว (PR #17; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - บทที่ 7: เขียนแล้ว (PR #16; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)

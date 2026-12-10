@@ -109,13 +109,27 @@ function Conflicts({ plan }: Readonly<{ plan: ImportPlan }>) {
 }
 
 /**
+ * A contradicting row is already listed as a conflict, so its "same time"
+ * warning would say it twice.
+ * @param warnings - the warnings of the file.
+ * @param plan - holds the conflicts.
+ * @returns the warnings worth showing.
+ */
+function shownWarnings(warnings: readonly ImportWarning[], plan: ImportPlan): ImportWarning[] {
+  const conflicting = new Set(plan.conflicts.map((conflict) => conflict.row));
+  return warnings.filter((warning) => warning.code !== "duplicate_time" || !conflicting.has(warning.row));
+}
+
+/**
  * Shows what saving would do, without any measured value.
  * @param props - the file's result and the plan.
  * @returns the lines of the preview.
  */
 function Preview({ result, plan }: Readonly<{ result: Accepted; plan: ImportPlan }>) {
   const { t, language } = useI18n();
-  const hidden = result.warnings.length - MAX_LISTED;
+  const warnings = shownWarnings(result.warnings, plan);
+  const hidden = warnings.length - MAX_LISTED;
+  const hiddenChanged = plan.changed.length - MAX_LISTED;
   const format = scanDateFormat(language, true);
   return (
     <div className="mt-3 text-sm">
@@ -130,6 +144,7 @@ function Preview({ result, plan }: Readonly<{ result: Accepted; plan: ImportPlan
           {plan.changed.slice(0, MAX_LISTED).map((time) => (
             <li key={time}>{format.format(time)}</li>
           ))}
+          {hiddenChanged > 0 && <li>{t("inbody.more", { count: hiddenChanged })}</li>}
         </ul>
       )}
       <p className="text-muted">{t("inbody.skipped", { count: result.skippedColumns })}</p>
@@ -141,7 +156,7 @@ function Preview({ result, plan }: Readonly<{ result: Accepted; plan: ImportPlan
           ))}
         </ul>
       </details>
-      {result.warnings.slice(0, MAX_LISTED).map((warning) => (
+      {warnings.slice(0, MAX_LISTED).map((warning) => (
         <p key={`${String(warning.row)}-${warning.code}`}>{warningLine(warning, t)}</p>
       ))}
       {hidden > 0 && <p>{t("inbody.more", { count: hidden })}</p>}

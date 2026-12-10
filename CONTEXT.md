@@ -96,11 +96,11 @@ Other layers are added with their lessons.
 - Known columns are range-checked. Another column is kept only if every cell is a finite number, `-` or empty, and its header is not blank, repeated or over 100 characters; at most 100.
 - Same time as a stored scan: equal values are not written; different values replace the whole record. Same time twice in a file with different values blocks the save.
 - One import is one transaction. `web/src/inbody` must not import `web/src/api` (lint rule).
-- Columns are found by header name (NFKC, trimmed), never by position. Date and weight are required; unknown columns are skipped.
+- Columns are found by header name (NFKC, trimmed), never by position. Date and weight are required; unknown columns are kept only as extra columns (see below), otherwise skipped.
 - Limits: 1 MiB, 2,000 rows, UTF-8 only. `-` or an empty cell is `null`.
 - Times are `yyyyMMddHHmmss` in Bangkok (+07:00, assumed); accepted from 2000 to one day ahead of now.
 - One bad cell or row refuses the whole file; at most 20 errors are listed, with the total.
-- Disagreeing lean mass and a repeated time are warnings, not errors.
+- Disagreeing lean mass and a repeated time are warnings, not errors (a repeated time with different values still blocks the save).
 
 ## Languages
 - The UI is Thai or English (`web/src/i18n`). The API stays English: the UI translates the error `code` and `field`, never the server's `message`.

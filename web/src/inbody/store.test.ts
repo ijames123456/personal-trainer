@@ -65,7 +65,10 @@ describe("measurement store", () => {
     const factory = new IDBFactory();
     const store = indexedDbMeasurementStore(factory);
     await store.saveAll([scan(1)]);
-    await indexedDbProfileStore(factory).deleteAll();
+    const profiles = indexedDbProfileStore(factory);
+    await profiles.saveProfile(PROFILE);
+    await profiles.deleteAll();
     expect(await store.readAll()).toEqual([]);
+    expect((await profiles.read()).profile).toBeUndefined();
   });
 });
