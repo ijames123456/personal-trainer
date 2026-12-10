@@ -167,7 +167,11 @@ export function ProfileGate(props: Readonly<Props>) {
           />
         ) : (
           <section className={card}>
-            {mode.note !== undefined && <output className={errorText}>{mode.note}</output>}
+            {mode.note !== undefined && (
+              <div className="mb-2">
+                <output className={errorText}>{mode.note}</output>
+              </div>
+            )}
             <button
               type="button"
               className={primaryButton}

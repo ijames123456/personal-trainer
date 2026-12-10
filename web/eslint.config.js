@@ -34,7 +34,12 @@ export default tseslint.config(
     rules: {
       "no-restricted-imports": ["error", { patterns: ["**/api/*", "**/api"] }],
       "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "WebSocket", "EventSource"],
-      "no-restricted-properties": ["error", { object: "navigator", property: "sendBeacon" }],
+      "no-restricted-properties": [
+        "error",
+        { object: "navigator", property: "sendBeacon" },
+        { object: "window", property: "fetch" },
+        { object: "globalThis", property: "fetch" },
+      ],
     },
   },
   {
