@@ -13,7 +13,7 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # Why: typescript-eslint 8.75.0 supports TypeScript <6.1.0 only (CLAUDE.md),
+      # Why: typescript-eslint 8.75.0 supports TypeScript <6.1.0 only (web-checks skill),
       # so a minor bump (6.1) would break it too. Patch updates are fine.
       # Raise typescript and typescript-eslint together, by hand.
       - dependency-name: typescript
