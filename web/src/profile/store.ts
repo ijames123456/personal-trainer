@@ -1,7 +1,7 @@
 // The device copy of the draft and the profile. Health data: never log it.
 // IndexedDB is not encrypted by the app.
 import { isActivityLevel, isGoal, isSex, type EnergyInput } from "../energy/types";
-import { PROFILE_STORE, requestResult, transactionDone, withDb } from "../storage/db";
+import { MEASUREMENTS_STORE, PROFILE_STORE, requestResult, transactionDone, withDb } from "../storage/db";
 import { emptyValues } from "./parse";
 import {
   isEquipment,
@@ -35,7 +35,7 @@ export interface ProfileStore {
   saveProfile(profile: SavedProfile): Promise<void>;
   /** @returns when the draft is gone. */
   discardDraft(): Promise<void>;
-  /** @returns when the draft and the profile are gone. */
+  /** @returns when the draft, the profile and the measurements are gone. */
   deleteAll(): Promise<void>;
 }
 
@@ -209,6 +209,19 @@ function write(factory: IDBFactory, work: (store: IDBObjectStore) => void): Prom
 }
 
 /**
+ * Clears every store with health data in one transaction, so "delete" can
+ * never be half done. Exercise lists are not health data and stay.
+ * @param db - the open database.
+ * @returns when the transaction is committed.
+ */
+function clearHealthData(db: IDBDatabase): Promise<void> {
+  const tx = db.transaction([PROFILE_STORE, MEASUREMENTS_STORE], "readwrite");
+  tx.objectStore(PROFILE_STORE).clear();
+  tx.objectStore(MEASUREMENTS_STORE).clear();
+  return transactionDone(tx);
+}
+
+/**
  * @param factory - `indexedDB` in the browser; a fake one in tests.
  * @returns the store kept in IndexedDB.
  */
@@ -228,9 +241,6 @@ export function indexedDbProfileStore(factory: IDBFactory): ProfileStore {
       write(factory, (store) => {
         store.delete(DRAFT_KEY);
       }),
-    deleteAll: () =>
-      write(factory, (store) => {
-        store.clear();
-      }),
+    deleteAll: () => withDb(factory, clearHealthData),
   };
 }

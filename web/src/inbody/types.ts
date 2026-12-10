@@ -3,12 +3,16 @@ export type NumberKey = "weightKg" | "bmi" | "bodyFatPercent" | "fatMassKg" | "b
 
 export type ColumnKey = "measuredAt" | NumberKey;
 
+/** Number columns without a name in the app, keyed by their normalised header. */
+export type ExtraValues = Record<string, number | null>;
+
 /** One InBody scan. */
 export interface Measurement {
   /** Epoch milliseconds. */
   measuredAt: number;
   /** `null` is a `-` or empty cell; a missing key is a column the file does not have. */
   values: Partial<Record<NumberKey, number | null>>;
+  extra: ExtraValues;
 }
 
 export type DateErrorCode = "bad_date" | "buddhist_year" | "future_date";
@@ -44,6 +48,13 @@ export type ImportWarning =
   | { code: "duplicate_time"; row: number; firstRow: number };
 
 export type ImportResult =
-  | { ok: true; measurements: Measurement[]; skippedColumns: number; warnings: ImportWarning[] }
+  | {
+      ok: true;
+      measurements: Measurement[];
+      /** Headers of the extra columns that are kept, for the preview. */
+      keptColumns: string[];
+      skippedColumns: number;
+      warnings: ImportWarning[];
+    }
   /** `errors` is capped; `total` counts all of them. */
   | { ok: false; errors: ImportError[]; total: number };

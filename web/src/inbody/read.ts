@@ -2,9 +2,9 @@ import { leanMassMismatch } from "../energy/formulas";
 import { parseCell, parseMeasuredAt } from "./cells";
 import { COLUMNS, type ColumnSpec } from "./columns";
 import { parseCsv, stripBom } from "./csv";
-import { mapHeaders } from "./headers";
+import { mapHeaders, type ExtraColumn } from "./headers";
 import { MAX_LISTED, MAX_ROWS } from "./limits";
-import type { ColumnKey, ImportError, ImportResult, ImportWarning, Measurement } from "./types";
+import type { ColumnKey, ExtraValues, ImportError, ImportResult, ImportWarning, Measurement } from "./types";
 
 /** What one row needs to be read. */
 interface RowContext {
@@ -65,7 +65,7 @@ function readCell(
 function readRow(record: readonly string[], row: number, context: RowContext): RowResult {
   // A short or long row has shifted cells: reading it would put values in the wrong column.
   if (record.length !== context.width) return { ok: false, errors: [{ code: "ragged_row", row }] };
-  const measurement: Measurement = { measuredAt: 0, values: {} };
+  const measurement: Measurement = { measuredAt: 0, values: {}, extra: {} };
   const errors: ImportError[] = [];
   for (const column of COLUMNS) {
     const position = context.positions.get(column.key);
@@ -74,6 +74,37 @@ function readRow(record: readonly string[], row: number, context: RowContext): R
     if (code) errors.push({ code, row, column: column.key });
   }
   return errors.length > 0 ? { ok: false, errors } : { ok: true, measurement };
+}
+
+/**
+ * A column is kept only when the whole of it is numbers. Text is most likely an
+ * identity (a name or an ID), and a half-stored column would look complete.
+ * @param records - the data records.
+ * @param index - the column position.
+ * @returns true when every cell is empty, `-` or a finite number.
+ */
+function isNumberColumn(records: readonly string[][], index: number): boolean {
+  return records.every((record) => {
+    const cell = parseCell(record[index] ?? "");
+    // 400 digits pass the shape check and become Infinity.
+    return cell.kind === "null" || (cell.kind === "ok" && Number.isFinite(cell.value));
+  });
+}
+
+/**
+ * Reads the extra columns of one record.
+ * @param record - the cells.
+ * @param columns - the number columns to keep.
+ * @returns the values by header name.
+ */
+function readExtra(record: readonly string[], columns: readonly ExtraColumn[]): ExtraValues {
+  // fromEntries makes own properties, so a header such as "__proto__" is harmless.
+  return Object.fromEntries(
+    columns.map(({ name, index }) => {
+      const cell = parseCell(record[index] ?? "");
+      return [name, cell.kind === "ok" ? cell.value : null];
+    }),
+  );
 }
 
 /**
@@ -138,6 +169,16 @@ export function readInBodyText(text: string, now: number): ImportResult {
   const rows = records.map((record, index) => readRow(record, index + 2, context));
   const errors = rows.flatMap((result) => (result.ok ? [] : result.errors));
   if (errors.length > 0) return refused(errors);
-  const measurements = rows.flatMap((result) => (result.ok ? [result.measurement] : []));
-  return { ok: true, measurements, skippedColumns: headers.skipped, warnings: findWarnings(measurements) };
+  const kept = headers.extra.filter((column) => isNumberColumn(records, column.index));
+  // No row failed, so rows and records line up.
+  const measurements = rows.flatMap((result, index) =>
+    result.ok ? [{ ...result.measurement, extra: readExtra(records[index] ?? [], kept) }] : [],
+  );
+  return {
+    ok: true,
+    measurements,
+    keptColumns: kept.map((column) => column.name),
+    skippedColumns: headers.skipped + headers.extra.length - kept.length,
+    warnings: findWarnings(measurements),
+  };
 }
