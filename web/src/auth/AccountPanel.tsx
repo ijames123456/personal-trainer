@@ -99,8 +99,9 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
    */
   async function sync(current: SignedIn) {
     // "Delete my data" may have removed the agreement since this card was drawn.
-    if ((await services.owner.read()) !== current.user.id) {
-      setState({ kind: "signedIn", user: current.user, link: "ask" });
+    const owner = await services.owner.read();
+    if (owner !== current.user.id) {
+      setState({ kind: "signedIn", user: current.user, link: linkOf(owner, current.user) });
       return;
     }
     const outcome = await syncProfile(services);
