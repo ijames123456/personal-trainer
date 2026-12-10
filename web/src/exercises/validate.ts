@@ -58,7 +58,7 @@ export function goTrim(text: string): string {
  * @param rawName - the name as typed; it is trimmed here.
  * @returns the message key, or undefined when the name is valid.
  */
-function nameError(rawName: string): MessageKey | undefined {
+export function nameError(rawName: string): MessageKey | undefined {
   const name = goTrim(rawName);
   if (name === "") return "name.blank";
   if (countRunes(name) > MAX_NAME_LENGTH) return "name.tooLong";
