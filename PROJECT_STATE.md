@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 8
 
 ## Current
-- บทที่ 8: เขียนแล้ว เปิด PR จาก `worktree-lesson-08-onboarding` (รอ Opus review และ CI)
+- บทที่ 8: เขียนแล้ว (PR #17; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - บทที่ 7: เขียนแล้ว (PR #16; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
 - บทที่ 6: เขียนแล้ว (PR #13; ผ่าน Opus review 2 รอบ; merge ตามคำสั่งผู้เรียน)
