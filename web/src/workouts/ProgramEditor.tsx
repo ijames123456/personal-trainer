@@ -1,12 +1,13 @@
 import { useId, useState, type SubmitEvent } from "react";
-import type { Exercise } from "../exercises/types";
 import { MAX_NAME_LENGTH } from "../exercises/validate";
 import { useI18n } from "../i18n/context";
 import type { MessageKey } from "../i18n/messages";
 import { card, control, errorText, label, primaryButton, secondaryButton } from "../ui/classes";
 import { ExercisePicker } from "./ExercisePicker";
+import { newId } from "./ids";
 import { buildProgram, fromDraft, moveItem, newItem, toDraft, type ItemDraft } from "./program";
 import type { Program } from "./types";
+import type { Exercises } from "./useExercises";
 import { MAX_ITEMS, programNameError } from "./validate";
 
 const NUMBER_FIELDS = [
@@ -97,7 +98,7 @@ function ItemRow({ item, showError, onChange, onMove, onRemove }: Readonly<RowPr
 interface Props {
   /** undefined for a new program. */
   program: Program | undefined;
-  exercises: readonly Exercise[] | undefined;
+  exercises: Exercises;
   onSave: (program: Program) => void;
   onCancel: () => void;
 }
@@ -110,6 +111,8 @@ interface Props {
 export function ProgramEditor({ program, exercises, onSave, onCancel }: Readonly<Props>) {
   const { t } = useI18n();
   const id = useId();
+  // Made once per editor: a double tap on Save then writes one program twice.
+  const [programId] = useState(() => program?.id ?? newId("p"));
   const [name, setName] = useState(program?.name ?? "");
   const [items, setItems] = useState<readonly ItemDraft[]>(() => program?.items.map(toDraft) ?? []);
   const [tried, setTried] = useState(false);
@@ -121,7 +124,7 @@ export function ProgramEditor({ program, exercises, onSave, onCancel }: Readonly
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setTried(true);
-    const built = buildProgram(program?.id, name, items, Date.now());
+    const built = buildProgram(programId, name, items, Date.now());
     if (built !== undefined) onSave(built);
   }
 

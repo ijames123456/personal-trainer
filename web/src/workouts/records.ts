@@ -1,7 +1,7 @@
 // Checks stored records: an older or newer version of the app may have written
 // them, so they are as untrusted as a server answer.
 import type { ExerciseRef, PlannedExercise, Program, Target, Workout, WorkoutEntry, WorkSet } from "./types";
-import { isReps, isTarget, isWeight } from "./validate";
+import { isReps, isTarget, isWeight, MAX_ENTRIES, MAX_ITEMS, MAX_SETS, programNameError } from "./validate";
 
 /**
  * @param value - anything read from storage.
@@ -69,7 +69,9 @@ function parseEntry(value: unknown): WorkoutEntry | undefined {
   const record = asRecord(value);
   const ref = parseRef(record);
   const sets = parseAll(record["sets"], parseSet);
-  if (ref === undefined || sets === undefined) return undefined;
+  if (ref === undefined || sets === undefined || sets.length > MAX_SETS) return undefined;
+  // A target is only a hint, so a bad one is dropped. The sets are the data: a
+  // bad one refuses the workout, so a part of it is never saved back.
   const target = parseTarget(record["target"]);
   return { ...ref, sets, ...(target === undefined ? {} : { target }) };
 }
@@ -92,7 +94,8 @@ function parseItem(value: unknown): PlannedExercise | undefined {
 export function parseWorkoutRecord(value: unknown): Workout | undefined {
   const { id, startedAt, finishedAt, programId, programName, entries } = asRecord(value);
   const parsed = parseAll(entries, parseEntry);
-  if (typeof id !== "string" || !isTime(startedAt) || parsed === undefined) return undefined;
+  if (typeof id !== "string" || !isTime(startedAt)) return undefined;
+  if (parsed === undefined || parsed.length > MAX_ENTRIES) return undefined;
   if (finishedAt !== null && !isTime(finishedAt)) return undefined;
   const program = typeof programId === "string" && typeof programName === "string" ? { programId, programName } : {};
   return { id, startedAt, finishedAt, ...program, entries: parsed };
@@ -106,5 +109,7 @@ export function parseProgramRecord(value: unknown): Program | undefined {
   const { id, name, items, updatedAt } = asRecord(value);
   const parsed = parseAll(items, parseItem);
   if (typeof id !== "string" || typeof name !== "string" || !isTime(updatedAt)) return undefined;
-  return parsed === undefined ? undefined : { id, name, items: parsed, updatedAt };
+  if (programNameError(name) !== undefined) return undefined;
+  if (parsed === undefined || parsed.length === 0 || parsed.length > MAX_ITEMS) return undefined;
+  return { id, name, items: parsed, updatedAt };
 }

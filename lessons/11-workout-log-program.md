@@ -17,7 +17,7 @@ last_verified: 2026-12-10
 | ส่วน | สถานะ |
 |---|---|
 | `web/`: lint, typecheck, build | ✅ |
-| `web/`: `npm test` 244 ข้อ (ข้อมูลสังเคราะห์ทั้งหมด) | ✅ |
+| `web/`: `npm test` 248 ข้อ (ข้อมูลสังเคราะห์ทั้งหมด) | ✅ |
 | mutation 9 จุด (ข้อ 6) ทำให้ test ล้ม แล้วคืนค่า | ✅ |
 | Edge headless + `npm run preview`: สร้างโปรแกรม, เริ่มฝึก, บันทึกเซ็ต, ตัดเน็ตแล้ว reload, จบ, "ครั้งก่อน", ไทย, จอกว้าง 360px, ลบข้อมูล | ✅ |
 | iPhone จริง, คีย์บอร์ดตัวเลขของ iOS, CI | ⏭️ ยังไม่ได้ลอง |
@@ -47,12 +47,15 @@ last_verified: 2026-12-10
 | `types.ts`, `validate.ts` | ชนิดข้อมูลและขอบเขตค่า |
 | `workout.ts`, `program.ts` | การเปลี่ยนข้อมูลแบบ pure |
 | `records.ts` | ตรวจข้อมูลที่อ่านจากเครื่อง |
-| `store.ts`, `queue.ts` | IndexedDB และคิวการเขียน |
-| `useWorkout.ts` | state ของหน้าฝึก |
-| `WorkoutPage.tsx`, `CurrentWorkout.tsx`, `SetForm.tsx`, `StartWorkout.tsx` | หน้าฝึก |
+| `ids.ts` | สร้าง ID ในเครื่อง |
+| `store.ts` | IndexedDB |
+| `useWorkout.ts`, `useExercises.ts` | custom hook |
+| `WorkoutPage.tsx`, `CurrentWorkout.tsx`, `SetForm.tsx`, `StartWorkout.tsx`, `LastTime.tsx` | หน้าฝึก |
 | `ProgramPage.tsx`, `ProgramEditor.tsx` | หน้าโปรแกรม |
+| `ExercisePicker.tsx`, `ConfirmButton.tsx` | ใช้ร่วมกันสองหน้า |
+| `*.test.ts(x)` | test |
 
-นอกโฟลเดอร์: `storage/db.ts` (v5), `profile/store.ts` (การลบ), `exercises/savedLists.ts` (อ่านท่าทั้งหมด), `Screens.tsx`
+นอกโฟลเดอร์: `storage/queue.ts` (คิวการเขียน), `storage/db.ts` (v5), `profile/store.ts` (การลบ), `exercises/savedLists.ts` (อ่านท่าทั้งหมด), `Screens.tsx`
 
 ## 4. หัวใจของบท
 
@@ -62,7 +65,7 @@ React วาดใหม่เมื่อ reference เปลี่ยน ถ�
 
 ### 4.2 Custom hook
 
-`useWorkout(store)` คืนข้อมูลกับ action (`start`, `change`, `finish`, `discard`) หน้าจอแค่วาด ทุก action ทำสองอย่าง: `setData` ให้เห็นทันที แล้วเขียนลงเครื่อง ถ้าเขียนไม่สำเร็จจะแสดงข้อความ ข้อมูลบนจอยังอยู่
+`useWorkout(store, startWith?)` (ตัวที่สองคือโปรแกรมที่จะเริ่มทันที) คืนข้อมูลกับ action (`start`, `change`, `finish`, `discard`) หน้าจอแค่วาด ทุก action ทำสองอย่าง: `setData` ให้เห็นทันที แล้วเขียนลงเครื่อง ถ้าเขียนไม่สำเร็จจะแสดงข้อความ ข้อมูลบนจอยังอยู่
 
 ใน dev `StrictMode` รัน effect สองรอบ ตัวแปร `ignore` ทำให้มีรอบเดียวที่เริ่ม workout จากโปรแกรม ไม่เกิดสองรายการ
 
@@ -74,7 +77,7 @@ React จับคู่ state ภายใน component กับ `key` `SetFor
 
 ### 4.4 คิวการเขียน
 
-ทุกครั้งที่เขียน เราเปิด connection ใหม่ จึงไม่ควรพึ่งว่า `put` เก่าจะ commit ก่อน `put` ใหม่ `createQueue` ต่อ promise เป็นสาย งานถัดไปเริ่มเมื่องานก่อนจบ และงานที่ล้มไม่ทำให้สายขาด คิวผูกกับ database ไม่ใช่กับหน้าจอ ออกจากหน้าแล้วกลับมาจึงอ่านได้ของล่าสุด (ความเสี่ยงเรื่องลำดับในเบราว์เซอร์จริงยังไม่ได้พิสูจน์ว่าเกิด)
+ทุกครั้งที่เขียน เราเปิด connection ใหม่ จึงไม่ควรพึ่งว่า `put` เก่าจะ commit ก่อน `put` ใหม่ `createQueue` ต่อ promise เป็นสาย งานถัดไปเริ่มเมื่องานก่อนจบ และงานที่ล้มไม่ทำให้สายขาด คิวผูกกับ database ไม่ใช่กับหน้าจอ ออกจากหน้าแล้วกลับมาจึงอ่านได้ของล่าสุด และ "ลบข้อมูลของฉัน" เข้าคิวเดียวกัน การเขียนที่ค้างอยู่จึงไม่ทำให้ข้อมูลกลับมาหลังลบ (ความเสี่ยงเรื่องลำดับในเบราว์เซอร์จริงยังไม่ได้พิสูจน์ว่าเกิด)
 
 ### 4.5 เวอร์ชัน 5 และ index
 
@@ -85,6 +88,12 @@ workout ที่กำลังทำต้องใหม่สุด `startWo
 ### 4.6 ID และ snapshot
 
 เริ่มฝึกได้โดยไม่มีเน็ต ID จึงสร้างในเครื่อง ไม่ใช้ `crypto.randomUUID` เพราะมีเฉพาะ secure context ชื่อท่าถูกคัดลอกลง entry ประวัติจึงยังอ่านได้แม้รายการท่าเปลี่ยน
+
+### 4.7 สิ่งที่ review พบ
+
+- กด "บันทึกโปรแกรม" สองทีเคยได้สองรายการ เพราะสร้าง ID ใหม่ทุกครั้งที่ submit ตอนนี้สร้างครั้งเดียวต่อหน้าแก้ไข การเขียนซ้ำจึงทับรายการเดิม (idempotent เหมือนบทที่ 10)
+- ข้อความ "จบหรือทิ้งการฝึกก่อน" เคยคำนวณจาก state ปัจจุบันทุก render จึงขึ้นผิดจังหวะ ตอนนี้ตัดสินครั้งเดียวตอนโหลด
+- ปุ่มที่หายไปเองพา focus ไปด้วย จึงย้าย focus ไปที่หัวข้อท่า หรือปุ่ม "เก็บไว้"
 
 ## 5. ลองรัน
 

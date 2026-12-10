@@ -14,6 +14,7 @@ import {
   withDb,
   WORKOUTS_STORE,
 } from "../storage/db";
+import { queueOf } from "../storage/queue";
 import { indexedDbWorkoutStore } from "./store";
 import type { Program, Workout } from "./types";
 
@@ -117,6 +118,24 @@ describe("workout store", () => {
     expect((await store.programs()).map((program) => program.name)).toEqual(["0", "A"]);
     await store.deleteProgram("p_2");
     expect(await store.programs()).toEqual([PROGRAM]);
+  });
+
+  it("deletes after a write that was still waiting", async () => {
+    const factory = new IDBFactory();
+    const store = indexedDbWorkoutStore(factory);
+    let release = () => {};
+    const slow = queueOf(factory)(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const saved = store.saveWorkout(workoutAt(10));
+    const deleted = indexedDbProfileStore(factory).deleteAll();
+    await Promise.resolve();
+    release();
+    await Promise.all([slow, saved, deleted]);
+    expect(await store.recent(5)).toEqual([]);
   });
 
   it("is emptied by delete my data, which keeps the exercise lists", async () => {

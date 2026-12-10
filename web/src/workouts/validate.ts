@@ -1,5 +1,4 @@
-import { countRunes, goTrim, MAX_NAME_LENGTH } from "../exercises/validate";
-import type { MessageKey } from "../i18n/messages";
+import { nameError } from "../exercises/validate";
 import { parseDecimal } from "../profile/parse";
 import type { Target } from "./types";
 
@@ -15,7 +14,6 @@ export const MAX_SETS = 20;
 export const MAX_ITEMS = 30;
 
 const INTEGER = /^\d+$/;
-const CONTROL_CHARS = /\p{Cc}/u;
 
 /**
  * @param value - any number.
@@ -70,14 +68,5 @@ export function parseWeight(text: string): number {
   return parsed.kind === "ok" ? parsed.value : Number.NaN;
 }
 
-/**
- * Same rules as an exercise name.
- * @param raw - the name as typed.
- * @returns the message key, or undefined when the name is fine.
- */
-export function programNameError(raw: string): MessageKey | undefined {
-  const name = goTrim(raw);
-  if (name === "") return "name.blank";
-  if (countRunes(name) > MAX_NAME_LENGTH) return "name.tooLong";
-  return CONTROL_CHARS.test(name) ? "name.control" : undefined;
-}
+/** A program name follows the exercise name rules, so it is the same function. */
+export { nameError as programNameError };

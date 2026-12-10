@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n/context";
 import type { MessageKey } from "../i18n/messages";
 import { dangerButton, secondaryButton } from "../ui/classes";
@@ -17,9 +17,22 @@ interface Props {
 export function ConfirmButton({ start, confirm, onConfirm }: Readonly<Props>) {
   const { t } = useI18n();
   const [asking, setAsking] = useState(false);
+  const startButton = useRef<HTMLButtonElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
+  const wasAsking = useRef(false);
+
+  // Each tap removes the focused button. After the first one the focus goes to
+  // the safe choice, so pressing Enter twice cannot destroy anything.
+  useEffect(() => {
+    if (asking === wasAsking.current) return;
+    wasAsking.current = asking;
+    (asking ? keepButton : startButton).current?.focus();
+  }, [asking]);
+
   if (!asking) {
     return (
       <button
+        ref={startButton}
         type="button"
         className={dangerButton}
         onClick={() => {
@@ -36,6 +49,7 @@ export function ConfirmButton({ start, confirm, onConfirm }: Readonly<Props>) {
         {t(confirm)}
       </button>
       <button
+        ref={keepButton}
         type="button"
         className={secondaryButton}
         onClick={() => {

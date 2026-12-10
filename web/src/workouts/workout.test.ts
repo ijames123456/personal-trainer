@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { buildProgram, moveItem, newItem } from "./program";
-import { createQueue } from "./queue";
+import { createQueue } from "../storage/queue";
 import type { Program, Workout } from "./types";
 import { isReps, isTarget, isWeight, parseWeight, parseWhole, programNameError } from "./validate";
 import { addEntry, addSet, finishWorkout, removeLastSet, startFromProgram, startWorkout } from "./workout";

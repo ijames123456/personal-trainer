@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from "../exercises/types";
 import { useI18n } from "../i18n/context";
-import { control, label, secondaryButton } from "../ui/classes";
+import { control, errorText, label, secondaryButton } from "../ui/classes";
+import type { Exercises } from "./useExercises";
 
 interface Props {
-  exercises: readonly Exercise[] | undefined;
+  exercises: Exercises;
   onPick: (exercise: { exerciseId: string; exerciseName: string }) => void;
 }
 
@@ -37,11 +38,12 @@ export function ExercisePicker({ exercises, onPick }: Readonly<Props>) {
   const id = useId();
   const [chosen, setChosen] = useState("");
   if (exercises === undefined) return null;
+  if (exercises === "failed") return <output className={errorText}>{t("workout.exercisesFailed")}</output>;
   if (exercises.length === 0) return <p className="text-sm text-muted">{t("workout.noExercises")}</p>;
 
   /** Adds the chosen exercise and empties the select. */
   function handleAdd() {
-    const exercise = exercises?.find((item) => item.id === chosen);
+    const exercise = typeof exercises === "object" ? exercises.find((item) => item.id === chosen) : undefined;
     if (exercise === undefined) return;
     onPick({ exerciseId: exercise.id, exerciseName: exercise.name });
     setChosen("");

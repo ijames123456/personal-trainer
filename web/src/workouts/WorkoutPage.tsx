@@ -37,8 +37,6 @@ export function WorkoutPage(props: Readonly<Props>) {
     title.current?.focus();
   }, []);
 
-  const busy = props.startWith !== undefined && typeof data === "object" && data.current !== undefined;
-
   return (
     <div className="mx-auto flex max-w-md flex-col gap-3 p-4">
       <button type="button" className={secondaryButton} onClick={props.onBack}>
@@ -49,10 +47,7 @@ export function WorkoutPage(props: Readonly<Props>) {
       </h2>
       {data === "failed" && <output className={errorText}>{t("workout.cannotRead")}</output>}
       {state.saveFailed && <output className={errorText}>{t("workout.cannotSave")}</output>}
-      {/* The program asked for is the one running when its name matches. */}
-      {busy && data.current?.programId !== props.startWith.id && (
-        <output className={errorText}>{t("workout.busy")}</output>
-      )}
+      {state.refused && <output className={errorText}>{t("workout.busy")}</output>}
       {typeof data === "object" &&
         (data.current === undefined ? (
           <StartWorkout data={data} onStart={state.start} />

@@ -92,6 +92,51 @@ describe("WorkoutPage", () => {
     expect(await store.recent(5)).toEqual([]);
   });
 
+  it("keeps the focus when a control removes itself", async () => {
+    const user = userEvent.setup();
+    renderWorkout(indexedDbWorkoutStore(new IDBFactory()));
+    await press(user, "Start empty workout");
+    await pick(user, "e_1");
+    await user.type(screen.getByLabelText("Reps"), "8");
+    await user.type(screen.getByLabelText("Weight (kg)"), "20");
+    await press(user, "Add set");
+    await press(user, "Remove last set");
+    expect(screen.getByRole("heading", { name: "Squat" })).toHaveFocus();
+
+    await press(user, "Discard workout");
+    expect(screen.getByRole("button", { name: "Keep" })).toHaveFocus();
+    await press(user, "Keep");
+    expect(screen.getByRole("button", { name: "Discard workout" })).toHaveFocus();
+  });
+
+  it("says a program was refused only when it was", async () => {
+    const store = indexedDbWorkoutStore(new IDBFactory());
+    const user = userEvent.setup();
+    const target = { sets: 3, repsMin: 8, repsMax: 12 };
+    const items = [{ key: "k_1", exerciseId: "e_1", exerciseName: "Squat", target }];
+    const program = { id: "p_1", name: "A", updatedAt: 1, items };
+    const page = () => (
+      <WorkoutPage
+        onBack={noop}
+        startWith={program}
+        store={store}
+        loadExercises={() => Promise.resolve(EXERCISES)}
+      />
+    );
+    const started = render(page());
+    await press(user, "Discard workout");
+    await press(user, "Delete this workout");
+    await press(user, "Start empty workout");
+    expect(screen.queryByText(/before starting a program/)).not.toBeInTheDocument();
+    started.unmount();
+
+    render(page());
+    expect(await screen.findByText(/before starting a program/)).toBeInTheDocument();
+    await press(user, "Discard workout");
+    await press(user, "Delete this workout");
+    expect(screen.queryByText(/before starting a program/)).not.toBeInTheDocument();
+  });
+
   it("says why there is nothing to pick", async () => {
     const user = userEvent.setup();
     render(
@@ -125,6 +170,20 @@ describe("Screens navigation", () => {
 });
 
 describe("ProgramPage", () => {
+  it("stores one program for a double tap on Save", async () => {
+    const store = indexedDbWorkoutStore(new IDBFactory());
+    const user = userEvent.setup();
+    render(
+      <ProgramPage onBack={noop} onStart={noop} store={store} loadExercises={() => Promise.resolve(EXERCISES)} />,
+    );
+    await press(user, "New program");
+    await user.type(screen.getByLabelText("Program name"), "Day A");
+    await pick(user, "e_1");
+    await user.dblClick(screen.getByRole("button", { name: "Save program" }));
+    await screen.findByRole("button", { name: "New program" });
+    expect(await store.programs()).toHaveLength(1);
+  });
+
   it("creates a program and starts a workout from it", async () => {
     const store = indexedDbWorkoutStore(new IDBFactory());
     const user = userEvent.setup();

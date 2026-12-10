@@ -10,6 +10,7 @@ import {
   WORKOUTS_STORE,
   withDb,
 } from "../storage/db";
+import { queueOf } from "../storage/queue";
 import { emptyValues } from "./parse";
 import {
   isEquipment,
@@ -249,6 +250,7 @@ export function indexedDbProfileStore(factory: IDBFactory): ProfileStore {
       write(factory, (store) => {
         store.delete(DRAFT_KEY);
       }),
-    deleteAll: () => withDb(factory, clearHealthData),
+    // Through the queue, so a waiting workout write cannot run after the clear.
+    deleteAll: () => queueOf(factory)(() => withDb(factory, clearHealthData)),
   };
 }

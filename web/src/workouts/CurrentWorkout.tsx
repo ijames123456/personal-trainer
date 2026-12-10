@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useI18n } from "../i18n/context";
 import { dateLocale } from "../i18n/language";
 import { card, heading, primaryButton, secondaryButton } from "../ui/classes";
@@ -8,7 +9,7 @@ import { SetForm } from "./SetForm";
 import type { WorkoutStore } from "./store";
 import type { Workout, WorkoutEntry } from "./types";
 import type { WorkoutState } from "./useWorkout";
-import type { Exercise } from "../exercises/types";
+import type { Exercises } from "./useExercises";
 import { MAX_ENTRIES, MAX_SETS } from "./validate";
 import { addEntry, addSet, removeLastSet, summary } from "./workout";
 
@@ -26,9 +27,23 @@ interface EntryProps {
 function EntryCard({ entry, workout, store, onChange }: Readonly<EntryProps>) {
   const { t } = useI18n();
   const { target } = entry;
+  const title = useRef<HTMLHeadingElement>(null);
+  const count = entry.sets.length;
+  const previousCount = useRef(count);
+
+  // The last allowed set removes the form, and removing the only set removes
+  // its button. When that drops the focus, keep it on this exercise.
+  useEffect(() => {
+    if (previousCount.current === count) return;
+    previousCount.current = count;
+    if (document.activeElement === document.body) title.current?.focus();
+  }, [count]);
+
   return (
     <section className={card}>
-      <h3 className="font-semibold wrap-anywhere">{entry.exerciseName}</h3>
+      <h3 className="font-semibold wrap-anywhere" ref={title} tabIndex={-1}>
+        {entry.exerciseName}
+      </h3>
       {target !== undefined && (
         <p className="text-sm text-muted">
           {t("workout.target", { sets: target.sets, min: target.repsMin, max: target.repsMax })}
@@ -68,7 +83,7 @@ interface Props {
   workout: Workout;
   state: WorkoutState;
   store: WorkoutStore;
-  exercises: readonly Exercise[] | undefined;
+  exercises: Exercises;
 }
 
 /**

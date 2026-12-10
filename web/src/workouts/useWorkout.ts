@@ -18,6 +18,8 @@ export interface WorkoutState {
   /** undefined while loading, "failed" when the device cannot be read. */
   data: Loaded | "failed" | undefined;
   saveFailed: boolean;
+  /** The asked program was not started, because another workout is in progress. */
+  refused: boolean;
   start: (program?: Program) => void;
   change: (next: Workout) => void;
   finish: () => void;
@@ -58,6 +60,7 @@ function newWorkout(data: Loaded, program: Program | undefined): Workout {
 export function useWorkout(store: WorkoutStore, startWith?: Program): WorkoutState {
   const [data, setData] = useState<Loaded | "failed">();
   const [saveFailed, setSaveFailed] = useState(false);
+  const [refused, setRefused] = useState(false);
 
   /**
    * @param write - the storage work of one change.
@@ -80,6 +83,8 @@ export function useWorkout(store: WorkoutStore, startWith?: Program): WorkoutSta
         // StrictMode runs this twice; only the live run may start a workout.
         if (ignore) return;
         if (startWith === undefined || loaded.current !== undefined) {
+          // Decided once, at load: a later workout is not a refusal.
+          setRefused(startWith !== undefined && loaded.current?.programId !== startWith.id);
           setData(loaded);
           return;
         }
@@ -110,6 +115,7 @@ export function useWorkout(store: WorkoutStore, startWith?: Program): WorkoutSta
   return {
     data,
     saveFailed,
+    refused,
     change,
     start: (program) => {
       if (loaded !== undefined && loaded.current === undefined) change(newWorkout(loaded, program));
@@ -118,11 +124,13 @@ export function useWorkout(store: WorkoutStore, startWith?: Program): WorkoutSta
       if (loaded?.current === undefined) return;
       const done = finishWorkout(loaded.current, Date.now());
       if (done === undefined) return;
+      setRefused(false);
       setData({ ...loaded, current: undefined, history: [done, ...loaded.history].slice(0, SHOWN) });
       persist(store.saveWorkout(done));
     },
     discard: () => {
       if (loaded?.current === undefined) return;
+      setRefused(false);
       persist(store.deleteWorkout(loaded.current.id));
       setData({ ...loaded, current: undefined });
     },

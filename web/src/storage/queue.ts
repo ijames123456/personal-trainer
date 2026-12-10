@@ -14,3 +14,18 @@ export function createQueue(): Queue {
     return result;
   };
 }
+
+// One queue per database, shared by every store object: a screen that mounts
+// again must not read before the writes of the previous one are done, and
+// "delete my data" must not run before a write that is still waiting.
+const queues = new WeakMap<IDBFactory, Queue>();
+
+/**
+ * @param factory - the IndexedDB factory.
+ * @returns its queue.
+ */
+export function queueOf(factory: IDBFactory): Queue {
+  const queue = queues.get(factory) ?? createQueue();
+  queues.set(factory, queue);
+  return queue;
+}

@@ -1,7 +1,7 @@
 // The device copy of workouts and programs. Personal data: never log it.
 // IndexedDB is not encrypted by the app.
 import { PROGRAMS_STORE, requestResult, transactionDone, WORKOUTS_STORE, withDb } from "../storage/db";
-import { createQueue, type Queue } from "./queue";
+import { queueOf } from "../storage/queue";
 import { parseProgramRecord, parseWorkoutRecord } from "./records";
 import type { Program, Workout, WorkSet } from "./types";
 
@@ -21,20 +21,6 @@ export interface WorkoutStore {
   saveProgram(program: Program): Promise<void>;
   /** @param id - the program. @returns when it is gone. */
   deleteProgram(id: string): Promise<void>;
-}
-
-// One queue per database, shared by every store object: a screen that mounts
-// again must not read before the writes of the previous one are done.
-const queues = new WeakMap<IDBFactory, Queue>();
-
-/**
- * @param factory - the IndexedDB factory.
- * @returns its queue.
- */
-function queueOf(factory: IDBFactory): Queue {
-  const queue = queues.get(factory) ?? createQueue();
-  queues.set(factory, queue);
-  return queue;
 }
 
 /**
