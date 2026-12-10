@@ -4,7 +4,7 @@
 
 ## Current
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
-- บทที่ 6: เขียนแล้วใน branch `worktree-lesson-06-energy-formulas` (PR #13; Opus review รอบ 1 แก้แล้ว รอรอบถัดไป)
+- บทที่ 6: เขียนแล้วใน branch `worktree-lesson-06-energy-formulas` (PR #13; ผ่าน Opus review 2 รอบ รอ merge)
 - สถานะ: บทที่ 1–5 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); มี `web/` (หน้า Exercise), ยังไม่มี `api/internal/coach`; CI Go (PR #8) และ `web-ci.yml` (ยังไม่เคยรันบน GitHub) — บทที่ 5: PR #11 (branch `worktree-lesson-05-react-basics`) เปิดแล้ว ผ่าน Opus review รอบ 1 แก้แล้ว รอรอบถัดไป/merge
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #7 ลบแล้ว
 
