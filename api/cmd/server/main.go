@@ -59,6 +59,12 @@ func listenAndRun(log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
+	// Settings are read before the database, so a typing mistake fails at once.
+	proxies, err := parseProxies(os.Getenv("TRUSTED_PROXIES"))
+	if err != nil {
+		_ = ln.Close()
+		return err
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	repos, closeRepos, err := newRepositories(ctx, os.Getenv("DATABASE_URL"), log)
@@ -69,10 +75,7 @@ func listenAndRun(log *slog.Logger) error {
 	defer closeRepos()
 	log.Info("listening", "addr", ln.Addr().String())
 	deps := newDeps(repos, os.Getenv, log)
-	if deps.TrustedProxies, err = parseProxies(os.Getenv("TRUSTED_PROXIES")); err != nil {
-		_ = ln.Close()
-		return err
-	}
+	deps.TrustedProxies = proxies
 	handler := httpapi.NewHandler(deps, log)
 	return run(ctx, ln, handler)
 }
@@ -163,7 +166,7 @@ func newRepositories(ctx context.Context, dsn string, log *slog.Logger) (reposit
 func requireMigrated(ctx context.Context, pool *pgxpool.Pool) error {
 	pending, err := postgres.Pending(ctx, pool)
 	if err != nil {
-		return fmt.Errorf("check migrations: %w", err)
+		return err // Pending already says what failed
 	}
 	if pending > 0 {
 		return fmt.Errorf("database is not migrated (%d pending); run cmd/migrate", pending)

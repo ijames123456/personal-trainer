@@ -131,7 +131,8 @@ func (h *handlers) answerLimit(w http.ResponseWriter, allowed bool) bool {
 // client cannot try (and hash) an endless list of names; the second key slows
 // guessing the password of one name.
 func (h *handlers) allowLogin(w http.ResponseWriter, r *http.Request, username string) bool {
-	return h.allowUpTo(w, "login-ip|"+h.clientIP(r), loginsPerAddress) && h.allow(w, loginKey(h.clientIP(r), username))
+	address := h.clientIP(r)
+	return h.allowUpTo(w, "login-ip|"+address, loginsPerAddress) && h.allow(w, loginKey(address, username))
 }
 
 // loginKey is the rate-limit key of a sign-in: address and name, cut short so a

@@ -93,7 +93,9 @@ func readApplied(ctx context.Context, tx pgx.Tx) (map[string]string, error) {
 }
 
 // countPending returns how many of files are missing from applied (version ->
-// checksum), or an error when an applied one has changed.
+// checksum), or an error when an applied one has changed. An applied version
+// that is not in files is ignored on purpose: after a rollback to an older
+// build, that build must still start on the newer schema.
 func countPending(files []migration, applied map[string]string) (int, error) {
 	pending := 0
 	for _, m := range files {

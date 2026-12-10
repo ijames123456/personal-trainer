@@ -93,7 +93,7 @@ HSTS สั่งให้เบราว์เซอร์ใช้ HTTPS เ�
 ### 4.6 ความเป็นส่วนตัวบน server
 
 - server เก็บแค่โปรไฟล์ 6 ฟิลด์ ชื่อผู้ใช้ และ hash
-- ไม่มี access log และตัดข้อมูล request ออกจาก error log ของ Caddy จึงไม่มี IP กับ URL
+- ไม่มี access log และตัดข้อมูล request ออกจาก log ของ Caddy (ข้อความ error บางชนิด เช่น TLS handshake อาจยังมี IP ยังไม่ได้ตรวจ)
 - backup เข้ารหัสด้วย `age` กุญแจลับไม่อยู่บน server
 - ผู้ให้บริการ VPS ยังอ่าน disk ได้ ถ้าเปิดให้คนอื่นใช้ ให้ศึกษาหน้าที่ตาม PDPA ก่อน
 
@@ -121,13 +121,13 @@ docker compose -f deploy/compose.yaml down     # ใส่ -v เมื่อต
 1. สร้างเครื่อง Ubuntu (เลือกสิงคโปร์ถ้ามี) โดยใส่ SSH public key แล้วปิดการ login ด้วยรหัสผ่าน
 2. เปิด firewall: `ufw allow 22,80,443/tcp`, `ufw allow 443/udp`, `ufw enable` **พอร์ตที่ Docker publish จะข้าม ufw** จึงห้ามเพิ่ม `ports:` ให้ `db` หรือ `api`
 3. `apt install unattended-upgrades age` และติดตั้ง Docker ตามเอกสารทางการ
-4. ชี้ DNS A record ของ domain (หรือ DuckDNS) มาที่เครื่อง ถ้ามี AAAA record ต้องชี้ถูกด้วย
+4. ชี้ DNS A record ของ domain (หรือ DuckDNS) มาที่เครื่อง **อย่าเพิ่ม AAAA record** เพราะ network ใน compose มีแต่ IPv4 ผู้ใช้ IPv6 ทุกคนจะดูเหมือนมาจาก IP เดียว และใช้โควตา login ร่วมกัน
 5. `git clone` repo (repo ส่วนตัวใช้ deploy key แบบอ่านอย่างเดียว)
 6. สร้าง `deploy/.env`: `DOMAIN`, `POSTGRES_PASSWORD` จาก `openssl rand -hex 32`, `HSTS_MAX_AGE=86400` แล้ว `chmod 600 deploy/.env` ตั้งรหัสให้ถูกตั้งแต่ครั้งแรก เพราะ Postgres ใช้ค่านี้ตอนสร้าง volume เท่านั้น
 7. `docker compose -f deploy/compose.yaml up -d --build`
 8. ตั้ง `ALLOW_SIGNUP=1`, รัน `up -d`, สมัครบัญชีของตัวเอง, ตั้งกลับเป็น 0, รัน `up -d` อีกครั้ง
 9. ที่คอมพิวเตอร์ของคุณ `age-keygen -o pt-backup.key` เอา **public key** ใส่ `BACKUP_RECIPIENT` ส่วนไฟล์กุญแจเก็บในที่ปลอดภัย ห้ามนำขึ้น server
-10. `crontab -e`: `0 20 * * * bash /home/<user>/<repo>/deploy/backup.sh` แล้วคัดลอกไฟล์ออกมาด้วย `scp` สัปดาห์ละครั้ง
+10. `crontab -e`: `0 20 * * * bash /home/<user>/<repo>/deploy/backup.sh` แล้วคัดลอกไฟล์ออกมาด้วย `scp` สัปดาห์ละครั้ง (server เก็บแค่ 7 วัน ถ้าช้ากว่านั้นไฟล์ที่ยังไม่คัดลอกจะถูกลบ)
 11. ผ่านไปหนึ่งสัปดาห์โดยไม่มีปัญหา เปลี่ยน `HSTS_MAX_AGE` เป็น 31536000
 
 อัปเดตแอป: `git pull` แล้ว `docker compose -f deploy/compose.yaml up -d --build` ถ้าแก้ Caddyfile ให้ `restart caddy` ด้วย

@@ -6,7 +6,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # Only the recipient is read: sourcing .env would run whatever is in it.
-recipient="${BACKUP_RECIPIENT:-$(sed -n 's/^BACKUP_RECIPIENT=//p' .env)}"
+recipient="${BACKUP_RECIPIENT:-}"
+if [ -z "$recipient" ] && [ -f .env ]; then
+  # An editor may add quotes or a CR; neither is part of the key.
+  recipient="$(sed -n 's/^BACKUP_RECIPIENT=//p' .env | tr -d "\r\"'")"
+fi
 if [ -z "$recipient" ]; then
   echo "set BACKUP_RECIPIENT in deploy/.env" >&2
   exit 1

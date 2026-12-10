@@ -20,6 +20,8 @@ in_db() {
   docker compose exec -T db "$@"
 }
 
+# A run that was killed may have left the scratch database behind.
+in_db dropdb -U pt --if-exists "$scratch"
 in_db createdb -U pt "$scratch"
 trap 'in_db dropdb -U pt "$scratch"' EXIT
 age -d -i "$identity" "$backup" | in_db pg_restore -U pt -d "$scratch" --exit-on-error --no-owner
