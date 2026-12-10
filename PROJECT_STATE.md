@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 11
 
 ## Current
-- บทที่ 11: PR #22 (branch `worktree-lesson-11-workout-log`); Opus review รอบ 1 พบบั๊ก 2 ข้อ (บันทึกโปรแกรมซ้ำ, ข้อความ busy ผิดจังหวะ), risk 3, nit 8: แก้แล้ว ยกเว้น nit เรื่อง focus หลังปิด editor (`npm test` 248 ผ่าน, lint, typecheck, build ผ่าน, mutation อีก 5 จุดถูกจับ); รอบ 2 กำลังตรวจ diff ที่แก้
+- บทที่ 11: PR #22 (branch `worktree-lesson-11-workout-log`); Opus review รอบ 1 พบบั๊ก 2 ข้อ (บันทึกโปรแกรมซ้ำ, ข้อความ busy ผิดจังหวะ), risk 3, nit 8: แก้แล้ว ยกเว้น nit เรื่อง focus หลังปิด editor (`npm test` 248 ผ่าน, lint, typecheck, build ผ่าน, mutation อีก 5 จุดถูกจับ); รอบ 2 (เฉพาะ diff ที่แก้): ไม่พบบั๊ก; แก้ risk เรื่อง focus บน Safari และตำแหน่งปุ่มยืนยัน, nit 1 ข้อ, แก้ข้อความในบท; ยังไม่ merge
 - บทที่ 10: merge แล้ว (PR #20; Opus review รอบ 1 แก้แล้ว)
 - บทที่ 9: เขียนแล้วใน branch `worktree-lesson-09-inbody-csv` (PR #19; Opus review รอบ 1 แก้แล้ว: บรรทัดว่างท้ายไฟล์, หัวซ้ำหลายครั้ง, ถ้อยคำ; `npm test` 183 ผ่าน)
 - บทที่ 8: เขียนแล้ว (PR #17; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)

@@ -44,10 +44,9 @@ export function ConfirmButton({ start, confirm, onConfirm }: Readonly<Props>) {
     );
   }
   return (
+    // Keep comes first: it takes the place of the tapped button, so a double
+    // tap lands on the safe choice.
     <div className="flex flex-col gap-2">
-      <button type="button" className={dangerButton} onClick={onConfirm}>
-        {t(confirm)}
-      </button>
       <button
         ref={keepButton}
         type="button"
@@ -57,6 +56,9 @@ export function ConfirmButton({ start, confirm, onConfirm }: Readonly<Props>) {
         }}
       >
         {t("delete.keep")}
+      </button>
+      <button type="button" className={dangerButton} onClick={onConfirm}>
+        {t(confirm)}
       </button>
     </div>
   );

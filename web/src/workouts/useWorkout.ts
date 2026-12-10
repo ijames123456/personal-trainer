@@ -88,6 +88,7 @@ export function useWorkout(store: WorkoutStore, startWith?: Program): WorkoutSta
           setData(loaded);
           return;
         }
+        setRefused(false);
         const current = newWorkout(loaded, startWith);
         setData({ ...loaded, current });
         persist(store.saveWorkout(current));

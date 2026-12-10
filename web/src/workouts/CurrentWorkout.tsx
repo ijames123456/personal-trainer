@@ -32,11 +32,13 @@ function EntryCard({ entry, workout, store, onChange }: Readonly<EntryProps>) {
   const previousCount = useRef(count);
 
   // The last allowed set removes the form, and removing the only set removes
-  // its button. When that drops the focus, keep it on this exercise.
+  // its button. When that drops the focus, keep it on this exercise. Only then:
+  // Safari does not focus a tapped button, so `body` alone proves nothing.
   useEffect(() => {
     if (previousCount.current === count) return;
     previousCount.current = count;
-    if (document.activeElement === document.body) title.current?.focus();
+    const removed = count === 0 || count === MAX_SETS;
+    if (removed && document.activeElement === document.body) title.current?.focus();
   }, [count]);
 
   return (
