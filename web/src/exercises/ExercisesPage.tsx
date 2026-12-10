@@ -89,7 +89,7 @@ export function ExercisesPage() {
         {current?.error !== undefined && <output className={errorText}>{current.error}</output>}
         {current?.savedAt !== undefined && (
           <output className="mt-3 block text-sm text-muted">
-            Offline. Saved list from {new Date(current.savedAt).toLocaleString()}.
+            Server not reachable. Saved list from {new Date(current.savedAt).toLocaleString()}.
           </output>
         )}
         {current?.items !== undefined && <ExerciseList items={current.items} />}

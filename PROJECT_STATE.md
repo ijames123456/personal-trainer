@@ -74,6 +74,7 @@
 - 2026-12-10: Opus review PR #13 รอบ 1: ไม่พบบั๊กในตัวเลข; แก้ข้ออ้างผิดในบท (ช่วง TDEE, เหตุผลกฎ 1%), ตาราง CONTEXT, ปีเกิดทศนิยมใน TS, เพิ่ม vector 2 กรณี (พื้นสูงกว่า TDEE, unspecified ลด); ไม่แก้: path ของ vector ใน TS ยังอิง `process.cwd()` (ต้องรันจาก `web/` ตาม CLAUDE.md)
 - 2026-12-10: บทที่ 7 เขียนแล้ว (Exercise: DB v2 + Find by ID ออฟไลน์ ทำโดย Claude ตามคำขอผู้เรียน); ใน `web/`: lint, typecheck, build ผ่าน, `npm test` 77 test ผ่าน; mutation 2 จุดทำให้ test ล้มจริง; Edge headless + preview: ปิด server แล้วยังเปิดได้, banner อัปเดตทำงาน; ไม่ได้ทำ: iPhone จริง, ดูปุ่มติดตั้งด้วยตา, CI; `npm audit` moderate 4 (ใน `workbox-build`)
 - 2026-12-10: Opus review PR #16 รอบ 1: 1 บั๊ก (ข้อความในบทเรื่อง proxy ล่ม) + 4 ความเสี่ยง + 7 nit; แก้แล้ว: timeout 8 วินาทีของการอ่าน, `blocked`/`versionchange` ของ IndexedDB, test หน้าจอของข้อความออฟไลน์, precache ไม่ซ้ำ, nit; ไม่แก้: เช็คเวอร์ชันตอนกลับเข้าแอป (นอกขอบเขตแผน, บันทึกในบท), JSDoc ของ arrow ใน object (โค้ดเดิมก็ไม่ใส่); หลังแก้ `npm test` 82 ผ่าน
+- 2026-12-10: Opus review PR #16 รอบ 2: ไม่พบบั๊ก, 1 ความเสี่ยง + 3 nit แก้แล้ว (ปิด connection ที่เปิดสำเร็จหลังถูกบล็อก, test ข้อความออฟไลน์, fake timers, ถ้อยคำ "Server not reachable")
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check

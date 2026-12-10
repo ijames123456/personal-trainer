@@ -80,7 +80,7 @@ export function ExerciseLookup() {
           {found.name} ({found.group})
         </p>
       )}
-      {saved && <output className="block text-sm text-muted">Offline. This is the saved copy.</output>}
+      {saved && <output className="block text-sm text-muted">Server not reachable. This is the saved copy.</output>}
     </form>
   );
 }

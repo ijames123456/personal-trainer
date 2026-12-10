@@ -43,6 +43,8 @@ describe("offline notes", () => {
     await user.selectOptions(screen.getByLabelText("Show group"), "chest");
     await user.click(screen.getByRole("button", { name: "Load exercise" }));
     expect(await screen.findByText("Squat (chest)")).toBeInTheDocument();
+    // Wait for the list too: while it loads, its note is hidden anyway.
+    expect(await screen.findByRole("listitem")).toHaveTextContent("Squat");
     expect(screen.queryByText(/Saved list from/)).not.toBeInTheDocument();
     expect(screen.queryByText(/This is the saved copy/)).not.toBeInTheDocument();
   });

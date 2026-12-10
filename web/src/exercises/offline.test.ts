@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadExercise, loadList, READ_TIMEOUT_MS, type Deps } from "./offline";
 import type { Exercise } from "./types";
 
@@ -48,6 +48,11 @@ function hang(signal: AbortSignal | undefined): Promise<never> {
   });
 }
 
+// Also after a failed test, so fake timers never leak into the next one.
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("loadList", () => {
   it("saves what the API answered", async () => {
     const deps = fakeDeps({ fetchList: () => Promise.resolve({ ok: true, data: [SQUAT] }) });
@@ -66,7 +71,6 @@ describe("loadList", () => {
     const loading = loadList("legs", undefined, fakeDeps({ fetchList: (_group, signal) => hang(signal) }));
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
     expect(await loading).toEqual({ ok: true, data: [SQUAT], savedAt: 1000 });
-    vi.useRealTimers();
   });
 
   it("lets the caller's abort through instead of using the copy", async () => {

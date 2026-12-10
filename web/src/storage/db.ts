@@ -67,6 +67,11 @@ export function openDb(factory: IDBFactory): Promise<IDBDatabase> {
   };
   const blocked = new Promise<never>((_resolve, reject) => {
     request.onblocked = () => {
+      // The open still succeeds once the other tab closes. Nobody will use
+      // that connection, so close it then.
+      request.onsuccess = () => {
+        request.result.close();
+      };
       reject(new Error("IndexedDB upgrade blocked by another tab"));
     };
   });
