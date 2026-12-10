@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 7
 
 ## Current
-- บทที่ 7: เขียนแล้วใน branch `worktree-lesson-07-pwa` (เปิด PR แล้ว; รอ Opus review และ merge)
+- บทที่ 7: เขียนแล้ว (PR #16; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
 - บทที่ 6: เขียนแล้ว (PR #13; ผ่าน Opus review 2 รอบ; merge ตามคำสั่งผู้เรียน)
 - สถานะ: บทที่ 1–5 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); มี `web/` (หน้า Exercise), ยังไม่มี `api/internal/coach`; CI Go (PR #8) และ `web-ci.yml` (ยังไม่เคยรันบน GitHub) — บทที่ 5: PR #11 (branch `worktree-lesson-05-react-basics`) เปิดแล้ว ผ่าน Opus review รอบ 1 แก้แล้ว รอรอบถัดไป/merge
@@ -90,7 +90,7 @@
 - 2026-12-10: CI ของ `web/` เพิ่มตามที่ผู้เรียนสั่ง ("ทั้งหมด" ของ 4 ข้อที่เสนอ): แยก `web-ci.yml` เป็น job `web lint`/`web typecheck`/`web test`/`web build` + `web audit` (ไม่ required) และ job `web` ที่รวมผลสี่ตัวแรก (ยังเป็น required check ตัวเดียว จึงไม่ต้องแก้ branch protection; ชื่อ job เลี่ยง `lint`/`test` ที่ชนกับ Go); CodeQL เพิ่ม `javascript-typescript`; Dependabot เพิ่ม `npm` สำหรับ `/web` (ข้าม TypeScript major/minor เพราะ typescript-eslint); ยังไม่เคยรันบน GitHub ณ ตอนเขียนบรรทัดนี้
 - PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); merge แล้วเป็น `91ab754` (2026-12-10, ผู้เรียนสั่ง) ลบ worktree และ branch ทั้งในเครื่องกับ GitHub แล้ว
 - 2026-12-10: เพิ่ม `scripts/dev.sh` เปิด API + web พร้อมกันตามที่ผู้เรียนขอ (ทดสอบด้วย `ADDR=127.0.0.1:18080`: API ตอบ, proxy `/api` ผ่าน, ส่ง SIGTERM แล้วทั้งสองโปรเซสและโฟลเดอร์ชั่วคราวหายหมด; ยังไม่ได้ลอง Ctrl+C ในเทอร์มินัลจริง เพราะ job เบื้องหลังเพิกเฉย SIGINT) Opus review รอบ 1 แก้แล้ว: `ADDR` แบบ wildcard (`0.0.0.0:18081` ทดสอบ proxy ผ่าน), `ADDR` ไม่มี `:` ออก exit 2, `--strictPort` (พอร์ต 5173 ชน → ออก status 1 พร้อมข้อความและปิด API), trap ตั้งก่อน `mktemp`, เอกสารและสคริปต์ไม่อ้าง Ctrl+C แล้ว; `esbuild.exe` ไม่มีเลยตอนรัน (Vite 8 ไม่ใช้) รอบ 2 แก้แล้ว: handler INT/TERM ต้อง `exit` (เดิม cleanup แล้วสคริปต์รันต่อและพิมพ์ข้อความ "process exited" เท็จ) และตรวจพอร์ตเป็นตัวเลข 1–65535 (ทดสอบ `localhost:`, `x:0`, `x:70000`, `x:80a` → exit 2); ทดสอบ SIGTERM บนไฟล์ที่ push รอบนี้ทั้งตอนรันอยู่ (log ไม่มีข้อความเท็จ, `server.exe`/`node`/โฟลเดอร์ชั่วคราวหมด) และตอน `go build` ยังไม่เสร็จ (ใช้ `go` ปลอมที่หน่วง 4 วินาที: สคริปต์ออก ไม่เปิดเซิร์ฟเวอร์ ไม่มีของค้าง)
-- บทที่ 7: Opus review PR แล้ว merge เมื่อผู้เรียนสั่ง
+- เสนอ (ยังไม่ตัดสิน): ให้ 5xx ที่ไม่มี envelope (API ล่มหลัง proxy) ใช้สำเนาในเครื่องด้วย
 - บทที่ 8: Onboarding stepper
 
 ## Open Questions
