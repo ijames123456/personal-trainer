@@ -1,8 +1,9 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 6
+> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 7
 
 ## Current
+- บทที่ 7: เขียนแล้ว (PR #16; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
 - บทที่ 6: เขียนแล้ว (PR #13; ผ่าน Opus review 2 รอบ; merge ตามคำสั่งผู้เรียน)
 - สถานะ: บทที่ 1–5 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); มี `web/` (หน้า Exercise), ยังไม่มี `api/internal/coach`; CI Go (PR #8) และ `web-ci.yml` (ยังไม่เคยรันบน GitHub) — บทที่ 5: PR #11 (branch `worktree-lesson-05-react-basics`) เปิดแล้ว ผ่าน Opus review รอบ 1 แก้แล้ว รอรอบถัดไป/merge
@@ -31,6 +32,7 @@
 | 2026-12-10 | บทที่ 5: `web/` = Vite + React + TS strict; dev proxy `/api` → Go (ไม่เพิ่ม CORS ใน Go จนบท 12–13); type เขียนมือ ไม่ codegen; ผลลัพธ์ API เป็น discriminated union; `useState`/`useEffect` ล้วน; `typescript` ปัก 6.0.3 (typescript-eslint 8.75.0 รองรับ `<6.1.0`); เพิ่ม `web-ci.yml` แต่ยังไม่เป็น required check จนกว่าจะผ่านเขียวครั้งแรก; ขอบเขต = list + create, ค้นด้วย ID เป็น Exercise | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติตามค่าแนะนำทั้ง 4 ข้อ) |
 | 2026-12-10 | UI ของ `web/` ใช้ Tailwind CSS v4 (`@tailwindcss/vite`, ปัก 4.3.5, token ใน `@theme`), มือถือก่อน, ธีมสว่าง/มืดตามระบบ; กติกาอยู่ใน `DESIGN.md` | ผู้เรียนสั่ง | อนุมัติ 2026-12-10 |
 | 2026-12-10 | บทที่ 6: `web/src/energy` + package จริง `api/internal/energy`; vector ร่วมที่ `testdata/energy/`; เพิ่มน้ำหนัก +200/+275/+350; ช่วง TDEE = BMR ±10% × ตัวคูณ ±0.0875; พื้นใช้เฉพาะเป้าลด + คำเตือน 2 ตัว; vector validation เฉพาะตัวเลข + % ไขมัน | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือกค่าแนะนำทั้ง 5 ข้อ) |
+| 2026-12-10 | บทที่ 7: `vite-plugin-pwa` แบบ `injectManifest` + `sw.ts` เขียนเอง; IndexedDB ใช้ API ดิบ; เก็บเฉพาะ list ของ Exercise; อัปเดตแบบถามก่อน; ไม่ cache `/api`; icon สร้างด้วย script ในเครื่อง ไม่ใช้ assets-generator | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "อนุมัติ" ตามค่าแนะนำ; เรื่อง icon Claude เปลี่ยนเองตอนทำ) |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
@@ -43,6 +45,7 @@
 | npm | 12.2.3 | 2026-12-10 | `npm -v` |
 | React / Vite / TypeScript / Vitest / ESLint / typescript-eslint | 19.3.1 / 8.4.2 / 6.0.3 (npm latest = 7.0.2 แต่ typescript-eslint 8.75.0 รองรับ `<6.1.0`) / 5.1.2 / 10.16.0 / 8.75.0 | 2026-12-10 | `npm view`, `npm install` ผ่านและ `package-lock.json` |
 | Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`) | 4.3.5 | 2026-12-10 | `npm view` + `package-lock.json` |
+| `vite-plugin-pwa` / `workbox-*` / `fake-indexeddb` | 2.0.0 / 7.4.1 / 6.2.9 | 2026-12-10 | `npm install` + `package-lock.json` |
 | SDK ของ LLM (Go) | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
 
 ## Done
@@ -69,6 +72,9 @@
 - 2026-12-10: บทที่ 6 เขียนแล้ว (Exercise `leanMassMismatch` ทำโดย Claude ตามคำขอผู้เรียน); `web/`: lint, typecheck, build ผ่าน, `npm test` 58 test ผ่าน; `api/`: gofmt, vet, golangci-lint v2.15.0, test, `mod tidy -diff` ผ่าน (integration ถูก skip); mutation 3 จุดทำให้ test ล้มจริง; ไม่ได้ทำตอนนั้น: `-race`, CI (ผ่านทีหลังบน PR #13); ยังไม่ได้ตรวจสูตรกับแหล่งอ้างอิง
 - 2026-12-10: PR #13 CI ผ่านครบ (lint, test พร้อม `-race`, vulncheck, integration, web, CodeQL) ผู้เรียนสั่ง merge และลบ worktree/branch
 - 2026-12-10: Opus review PR #13 รอบ 1: ไม่พบบั๊กในตัวเลข; แก้ข้ออ้างผิดในบท (ช่วง TDEE, เหตุผลกฎ 1%), ตาราง CONTEXT, ปีเกิดทศนิยมใน TS, เพิ่ม vector 2 กรณี (พื้นสูงกว่า TDEE, unspecified ลด); ไม่แก้: path ของ vector ใน TS ยังอิง `process.cwd()` (ต้องรันจาก `web/` ตาม CLAUDE.md)
+- 2026-12-10: บทที่ 7 เขียนแล้ว (Exercise: DB v2 + Find by ID ออฟไลน์ ทำโดย Claude ตามคำขอผู้เรียน); ใน `web/`: lint, typecheck, build ผ่าน, `npm test` 77 test ผ่าน; mutation 2 จุดทำให้ test ล้มจริง; Edge headless + preview: ปิด server แล้วยังเปิดได้, banner อัปเดตทำงาน; ไม่ได้ทำ: iPhone จริง, ดูปุ่มติดตั้งด้วยตา, CI; `npm audit` moderate 4 (ใน `workbox-build`)
+- 2026-12-10: Opus review PR #16 รอบ 1: 1 บั๊ก (ข้อความในบทเรื่อง proxy ล่ม) + 4 ความเสี่ยง + 7 nit; แก้แล้ว: timeout 8 วินาทีของการอ่าน, `blocked`/`versionchange` ของ IndexedDB, test หน้าจอของข้อความออฟไลน์, precache ไม่ซ้ำ, nit; ไม่แก้: เช็คเวอร์ชันตอนกลับเข้าแอป (นอกขอบเขตแผน, บันทึกในบท), JSDoc ของ arrow ใน object (โค้ดเดิมก็ไม่ใส่); หลังแก้ `npm test` 82 ผ่าน
+- 2026-12-10: Opus review PR #16 รอบ 2: ไม่พบบั๊ก, 1 ความเสี่ยง + 3 nit แก้แล้ว (ปิด connection ที่เปิดสำเร็จหลังถูกบล็อก, test ข้อความออฟไลน์, fake timers, ถ้อยคำ "Server not reachable")
 - 2026-12-10: ข้อความ error ตอน API ล่ม (status 5xx ไม่มี envelope) อ่านเข้าใจขึ้นใน `web/src/api/client.ts` (branch `worktree-api-down-message`); รันแล้ว: lint, typecheck, test 63 ผ่าน, build
 - 2026-12-10: PR #15 (ข้อความตอน API ล่ม) ผ่าน Opus review 3 รอบ (ไม่พบบั๊ก แก้เฉพาะ test) ผู้เรียนสั่ง merge และลบ worktree/branch
 
@@ -84,7 +90,8 @@
 - 2026-12-10: CI ของ `web/` เพิ่มตามที่ผู้เรียนสั่ง ("ทั้งหมด" ของ 4 ข้อที่เสนอ): แยก `web-ci.yml` เป็น job `web lint`/`web typecheck`/`web test`/`web build` + `web audit` (ไม่ required) และ job `web` ที่รวมผลสี่ตัวแรก (ยังเป็น required check ตัวเดียว จึงไม่ต้องแก้ branch protection; ชื่อ job เลี่ยง `lint`/`test` ที่ชนกับ Go); CodeQL เพิ่ม `javascript-typescript`; Dependabot เพิ่ม `npm` สำหรับ `/web` (ข้าม TypeScript major/minor เพราะ typescript-eslint); ยังไม่เคยรันบน GitHub ณ ตอนเขียนบรรทัดนี้
 - PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); merge แล้วเป็น `91ab754` (2026-12-10, ผู้เรียนสั่ง) ลบ worktree และ branch ทั้งในเครื่องกับ GitHub แล้ว
 - 2026-12-10: เพิ่ม `scripts/dev.sh` เปิด API + web พร้อมกันตามที่ผู้เรียนขอ (ทดสอบด้วย `ADDR=127.0.0.1:18080`: API ตอบ, proxy `/api` ผ่าน, ส่ง SIGTERM แล้วทั้งสองโปรเซสและโฟลเดอร์ชั่วคราวหายหมด; ยังไม่ได้ลอง Ctrl+C ในเทอร์มินัลจริง เพราะ job เบื้องหลังเพิกเฉย SIGINT) Opus review รอบ 1 แก้แล้ว: `ADDR` แบบ wildcard (`0.0.0.0:18081` ทดสอบ proxy ผ่าน), `ADDR` ไม่มี `:` ออก exit 2, `--strictPort` (พอร์ต 5173 ชน → ออก status 1 พร้อมข้อความและปิด API), trap ตั้งก่อน `mktemp`, เอกสารและสคริปต์ไม่อ้าง Ctrl+C แล้ว; `esbuild.exe` ไม่มีเลยตอนรัน (Vite 8 ไม่ใช้) รอบ 2 แก้แล้ว: handler INT/TERM ต้อง `exit` (เดิม cleanup แล้วสคริปต์รันต่อและพิมพ์ข้อความ "process exited" เท็จ) และตรวจพอร์ตเป็นตัวเลข 1–65535 (ทดสอบ `localhost:`, `x:0`, `x:70000`, `x:80a` → exit 2); ทดสอบ SIGTERM บนไฟล์ที่ push รอบนี้ทั้งตอนรันอยู่ (log ไม่มีข้อความเท็จ, `server.exe`/`node`/โฟลเดอร์ชั่วคราวหมด) และตอน `go build` ยังไม่เสร็จ (ใช้ `go` ปลอมที่หน่วง 4 วินาที: สคริปต์ออก ไม่เปิดเซิร์ฟเวอร์ ไม่มีของค้าง)
-- บทที่ 7: PWA
+- เสนอ (ยังไม่ตัดสิน): ให้ 5xx ที่ไม่มี envelope (API ล่มหลัง proxy) ใช้สำเนาในเครื่องด้วย
+- บทที่ 8: Onboarding stepper
 
 ## Open Questions
 - server ควรล้มทันทีถ้า DB ยังไม่ได้ migrate หรือไม่ (ตอนนี้เริ่มได้ แล้วทุก request ได้ 500) ผู้เรียนยังไม่ตัดสิน
@@ -124,6 +131,8 @@
 | `api/internal/profile/` | โดเมน Profile (`profile.go`, `enums.go`, `errors.go`, `redact.go`, test, fuzz) |
 | `lessons/05-typescript-react-basics.md` | บทที่ 5 |
 | `lessons/06-energy-formulas.md` | บทที่ 6 |
+| `lessons/07-pwa-offline.md` | บทที่ 7 |
+| `web/src/sw.ts`, `web/src/pwa/`, `web/src/storage/`, `web/public/` | service worker, manifest, IndexedDB, icon |
 | `web/src/energy/`, `api/internal/energy/` | สูตร energy (TS / Go) |
 | `testdata/energy/vectors.json` | test vector ร่วม |
 | `web/` | React + TS (`src/exercises/`, `src/api/client.ts`, `vite.config.ts` มี proxy) |

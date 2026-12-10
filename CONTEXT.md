@@ -72,6 +72,12 @@ Other layers are added with their lessons.
 - The table keeps the domain rules as `CHECK`s too; the column is `muscle_group` (`group` is reserved in SQL). `id` is `COLLATE "C"` so the order matches Go.
 - Integration tests run only with `TEST_DATABASE_URL`, and fail if the database name does not end in `_test`.
 
+## Offline (lesson 7)
+- The service worker (`web/src/sw.ts`) caches build files only. It has no route for `/api`, so API answers never enter Cache Storage.
+- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. So far it holds exercise names only, no health data.
+- Network first: the device copy is used only for the `network` error. Any other error is shown.
+- A new version waits for the user to press Reload.
+
 ## Planned direction (not built, pending approval in PROJECT_STATE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
 - Onboarding collects weight, height, birth year, sex for the formula, activity level and goal. It calculates with `web/src/energy` (lesson 6).

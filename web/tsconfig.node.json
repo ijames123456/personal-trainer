@@ -7,10 +7,12 @@
     "moduleResolution": "bundler",
     "types": ["node"],
     "noEmit": true,
+    // vite.config.ts imports "manifest.ts" with its extension, as Node would need.
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "strict": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "src/pwa/manifest.ts"]
 }

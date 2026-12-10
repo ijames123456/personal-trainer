@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- A dumbbell on the "accent" colour of DESIGN.md. The PNG icons use the same rectangles. -->
+  <rect width="512" height="512" fill="#047857"/>
+  <g fill="#ffffff">
+    <rect x="156" y="232" width="200" height="48"/>
+    <rect x="116" y="164" width="56" height="184"/>
+    <rect x="340" y="164" width="56" height="184"/>
+    <rect x="68" y="204" width="40" height="104"/>
+    <rect x="404" y="204" width="40" height="104"/>
+  </g>
+</svg>

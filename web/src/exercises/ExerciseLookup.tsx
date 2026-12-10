@@ -1,13 +1,13 @@
 import { useState, type SubmitEvent } from "react";
 import { control, errorText, label, primaryButton } from "../ui/classes";
-import { getExercise } from "./api";
+import { loadExercise } from "./offline";
 import type { ApiError, Exercise } from "./types";
 import { isExerciseId } from "./validate";
 
 /**
  * Turns an API error into text for this box. `not_found` and `validation`
  * are different situations for the user, so each has its own wording.
- * @param error - the error from getExercise.
+ * @param error - the error from loadExercise.
  * @returns a short message.
  */
 function lookupMessage(error: ApiError): string {
@@ -27,6 +27,7 @@ export function ExerciseLookup() {
   const [found, setFound] = useState<Exercise | undefined>(undefined);
   const [message, setMessage] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   /**
    * Checks the ID shape, then asks the server.
@@ -37,16 +38,21 @@ export function ExerciseLookup() {
     if (busy) return;
     setFound(undefined);
     setMessage(undefined);
+    setSaved(false);
     const wanted = id.trim();
     if (!isExerciseId(wanted)) {
       setMessage("That ID is not valid.");
       return;
     }
     setBusy(true);
-    const result = await getExercise(wanted);
+    const result = await loadExercise(wanted);
     setBusy(false);
-    if (result.ok) setFound(result.data);
-    else setMessage(lookupMessage(result.error));
+    if (!result.ok) {
+      setMessage(lookupMessage(result.error));
+      return;
+    }
+    setFound(result.data);
+    setSaved(result.saved === true);
   }
 
   return (
@@ -74,6 +80,7 @@ export function ExerciseLookup() {
           {found.name} ({found.group})
         </p>
       )}
+      {saved && <output className="block text-sm text-muted">Server not reachable. This is the saved copy.</output>}
     </form>
   );
 }
