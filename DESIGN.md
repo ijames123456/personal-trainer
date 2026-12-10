@@ -86,5 +86,6 @@ The UI is Thai or English. The first visit follows the phone's language; the `เน
 - Keep message keys or error codes in state, not translated text, so switching language updates what is on screen.
 - Exercise names are user data and are not translated. The installed app's name and manifest stay English.
 - Dates use `th-TH` (Buddhist year) or `en-GB`.
+- The birth-year field is a Christian-era year in both languages; the label says so in Thai, and a Buddhist year gets its own message.
 
 Health numbers (later screens) are shown as ranges and as estimates, never as medical advice (see [CONTEXT.md](CONTEXT.md)).

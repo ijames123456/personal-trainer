@@ -15,6 +15,8 @@ export type ProfileResult = { ok: true; profile: SavedProfile } | { ok: false; s
 const DECIMAL = /^\d+(\.\d+)?$/;
 const YEAR = /^\d{4}$/;
 const REQUIRED: FieldMessage = { key: "field.required" };
+// Thai users often type the Buddhist year; no accepted CE year is this large.
+const BUDDHIST_YEARS = { min: 2400, max: 2700 };
 
 /**
  * @param text - what the user typed.
@@ -93,6 +95,19 @@ function invalidNumbers(values: DraftValues, currentYear: number): ReadonlySet<E
 }
 
 /**
+ * @param text - the birth year as typed.
+ * @param currentYear - the year used to work out the age.
+ * @returns the message for a refused year.
+ */
+function birthYearMessage(text: string, currentYear: number): FieldMessage {
+  const parsed = parseYear(text);
+  if (parsed.kind === "ok" && parsed.value >= BUDDHIST_YEARS.min && parsed.value <= BUDDHIST_YEARS.max) {
+    return { key: "field.buddhistYear" };
+  }
+  return messageFor(parsed, between(currentYear - c.MAX_AGE_YEARS, currentYear - c.MIN_AGE_YEARS));
+}
+
+/**
  * @param values - the form text.
  * @param currentYear - the year used to work out the age.
  * @returns the errors of page 1.
@@ -107,8 +122,7 @@ function bodyErrors(values: DraftValues, currentYear: number): FieldErrors {
     errors.heightCm = messageFor(parseDecimal(values.heightCm), between(c.MIN_HEIGHT_CM, c.MAX_HEIGHT_CM));
   }
   if (invalid.has("birth_year")) {
-    const range = between(currentYear - c.MAX_AGE_YEARS, currentYear - c.MIN_AGE_YEARS);
-    errors.birthYear = messageFor(parseYear(values.birthYear), range);
+    errors.birthYear = birthYearMessage(values.birthYear, currentYear);
   }
   if (values.sex === "") errors.sex = REQUIRED;
   if (values.activity === "") errors.activity = REQUIRED;

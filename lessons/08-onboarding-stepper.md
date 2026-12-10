@@ -17,7 +17,7 @@ last_verified: 2026-12-10
 | ส่วน | สถานะ |
 |---|---|
 | `web/`: lint, typecheck, build | ✅ |
-| `web/`: `npm test` 151 test ใน 18 ไฟล์ | ✅ |
+| `web/`: `npm test` 152 test ใน 18 ไฟล์ | ✅ |
 | mutation 6 จุด (ข้อ 6) ทำให้ test ล้ม แล้วคืนค่า | ✅ |
 | Edge headless + `npm run preview`: draft อยู่หลัง reload, ปิด server แล้วยังกรอกต่อและเห็น TDEE, Delete แล้ว store ว่าง | ✅ |
 | ดูภาพธีมสว่างและมืด กว้าง 390px | ✅ |
@@ -109,7 +109,7 @@ cleanup ยกเลิกได้แค่ timer ที่ยังไม่�
 
 ### 4.7 ข้อมูลสุขภาพ
 
-- ESLint `no-console` ทั้งแอป และห้าม `src/profile/` import `api/`
+- ESLint `no-console` ทั้งแอป; ใน `src/profile/` ห้าม import `api/` และห้ามใช้ `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `navigator.sendBeacon`
 - error ไม่มีค่าที่พิมพ์
 - `autoComplete="off"` ไม่ให้ browser จำประวัติฟอร์ม
 - IndexedDB **ไม่เข้ารหัส** หน้าจอบอกผู้ใช้ตรง ๆ

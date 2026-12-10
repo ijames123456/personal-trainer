@@ -70,6 +70,11 @@ describe("validatePage", () => {
     expect(errors).toEqual({ birthYear: { key: "field.number" } });
   });
 
+  it("explains a Buddhist-era year", () => {
+    const errors = validatePage(1, { ...filledValues(), birthYear: "2539" }, CURRENT_YEAR);
+    expect(errors).toEqual({ birthYear: { key: "field.buddhistYear" } });
+  });
+
   it.each(vectors.validation)("agrees with Go: $name", ({ input, want_fields, current_year }) => {
     const values: DraftValues = {
       ...filledValues(),

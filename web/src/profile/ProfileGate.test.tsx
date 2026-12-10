@@ -43,6 +43,9 @@ async function press(user: UserEvent, name: string) {
 
 afterEach(() => {
   vi.useRealTimers();
+  // Also after a failed test: a saved language must not leak into the next one.
+  localStorage.clear();
+  document.documentElement.lang = "";
 });
 
 describe("ProfileGate", () => {
@@ -242,7 +245,6 @@ describe("ProfileGate", () => {
     expect(screen.getByLabelText("น้ำหนัก (กก.)")).toHaveValue("7");
     expect(screen.getByText("ต้องอยู่ระหว่าง 30 ถึง 300")).toBeInTheDocument();
     expect(screen.getByText("ขั้นที่ 1 จาก 3")).toBeInTheDocument();
-    localStorage.clear();
   });
 
   it("asks for an update when the profile is out of range this year", async () => {
