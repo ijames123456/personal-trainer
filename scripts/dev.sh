@@ -6,11 +6,14 @@
 # Env: ADDR (API listen address as host:port, default 127.0.0.1:8080),
 # API_TARGET (where Vite proxies /api; defaults to ADDR, with an empty or
 # wildcard host replaced by 127.0.0.1), DATABASE_URL (empty = memory store).
+# ALLOW_SIGNUP (default 1 here, 0 in the server itself).
 # Does not start Docker and does not run migrations.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export ADDR="${ADDR:-127.0.0.1:8080}"
+# Development only: the server keeps sign-up closed unless told otherwise.
+export ALLOW_SIGNUP="${ALLOW_SIGNUP:-1}"
 
 case "$ADDR" in
   *:*) ;;

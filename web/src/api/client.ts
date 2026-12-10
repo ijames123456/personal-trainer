@@ -1,4 +1,4 @@
-import type { ApiError, ApiResult } from "../exercises/types";
+import type { ApiError, ApiResult, FieldError } from "../exercises/types";
 
 /** Base URL of the API. In dev, `/api` is proxied by Vite to the Go server. */
 // import.meta.env values are typed `any` by Vite, so read it as unknown and check.
@@ -15,15 +15,29 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Reads the server error envelope `{"error":{"code","field"?,"message"}}`.
+ * @param value - one item of `fields`.
+ * @returns true for an object with a text field and message.
+ */
+function isFieldError(value: unknown): value is FieldError {
+  return isRecord(value) && typeof value["field"] === "string" && typeof value["message"] === "string";
+}
+
+/**
+ * Reads the server error envelope `{"error":{"code","field"?,"message","fields"?}}`.
  * @param body - parsed JSON of an error response.
  * @returns the ApiError, or undefined when the body does not have that shape.
  */
 function readEnvelope(body: unknown): ApiError | undefined {
   if (!isRecord(body) || !isRecord(body["error"])) return undefined;
-  const { code, field, message } = body["error"];
+  const { code, field, message, fields } = body["error"];
   if (typeof code !== "string" || typeof message !== "string") return undefined;
-  return typeof field === "string" ? { code, field, message } : { code, message };
+  const list = Array.isArray(fields) ? fields.filter(isFieldError) : [];
+  return {
+    code,
+    message,
+    ...(typeof field === "string" ? { field } : {}),
+    ...(list.length > 0 ? { fields: list } : {}),
+  };
 }
 
 /**

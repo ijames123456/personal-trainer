@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"personaltrainer/api/internal/auth"
+	"personaltrainer/api/internal/profile"
 	"personaltrainer/api/internal/workout"
 )
 
@@ -18,10 +20,19 @@ type errorBody struct {
 	Error errorDetail `json:"error"`
 }
 
-// errorDetail is the inside of the envelope. Field is set for validation errors only.
+// errorDetail is the inside of the envelope. Field and Fields are set for
+// errors about a field only. Field and Message repeat the first entry of
+// Fields, so a client that knows one field keeps working.
 type errorDetail struct {
-	Code    string `json:"code"`
-	Field   string `json:"field,omitempty"`
+	Code    string       `json:"code"`
+	Field   string       `json:"field,omitempty"`
+	Message string       `json:"message"`
+	Fields  []fieldError `json:"fields,omitempty"`
+}
+
+// fieldError is one broken field.
+type fieldError struct {
+	Field   string `json:"field"`
 	Message string `json:"message"`
 }
 
@@ -31,6 +42,43 @@ func writeError(w http.ResponseWriter, status int, d errorDetail) {
 	writeJSON(w, status, errorBody{Error: d})
 }
 
+// fieldErrors lists every validation error inside err, in order. The domains
+// have their own types, and errors.As would give only the first one of an
+// errors.Join, so this walks the tree itself. err may be nil.
+func fieldErrors(err error) []fieldError {
+	switch e := err.(type) {
+	case *workout.ValidationError:
+		return []fieldError{{Field: e.Field, Message: e.Message}}
+	case *auth.ValidationError:
+		return []fieldError{{Field: e.Field, Message: e.Message}}
+	case *profile.ValidationError:
+		return []fieldError{{Field: e.Field, Message: e.Message}}
+	case interface{ Unwrap() error }:
+		return fieldErrors(e.Unwrap())
+	case interface{ Unwrap() []error }:
+		return joinedFieldErrors(e.Unwrap())
+	default:
+		return nil
+	}
+}
+
+// joinedFieldErrors returns the field errors of every error in errs.
+func joinedFieldErrors(errs []error) []fieldError {
+	var all []fieldError
+	for _, err := range errs {
+		all = append(all, fieldErrors(err)...)
+	}
+	return all
+}
+
+// writeFieldError sends an error about one field.
+func writeFieldError(w http.ResponseWriter, status int, code, field, message string) {
+	writeError(w, status, errorDetail{
+		Code: code, Field: field, Message: message,
+		Fields: []fieldError{{Field: field, Message: message}},
+	})
+}
+
 // respondError is the one place that turns an error into an HTTP answer.
 // Known errors get their own status and a fixed message. Anything else is a 500
 // with a generic message; the real error goes to the log with the request ID and
@@ -38,7 +86,7 @@ func writeError(w http.ResponseWriter, status int, d errorDetail) {
 // The log gets err verbatim, so a repository must never put a DSN, a query or
 // health data into an error it returns (CLAUDE.md: never log them).
 func respondError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
-	var ve *workout.ValidationError
+	fields := fieldErrors(err)
 	var tooBig *http.MaxBytesError
 	switch {
 	case errors.Is(err, context.Canceled) && r.Context().Err() != nil:
@@ -48,8 +96,18 @@ func respondError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err 
 		// de-facto "client closed request" code; nobody is left to read it.
 		log.Debug("request canceled by client", "request_id", requestIDFrom(r.Context()))
 		writeError(w, statusClientClosed, errorDetail{Code: "canceled", Message: "request canceled"})
-	case errors.As(err, &ve):
-		writeError(w, http.StatusBadRequest, errorDetail{Code: "validation", Field: ve.Field, Message: ve.Message})
+	case len(fields) > 0:
+		writeError(w, http.StatusBadRequest, errorDetail{
+			Code: "validation", Field: fields[0].Field, Message: fields[0].Message, Fields: fields,
+		})
+	case errors.Is(err, auth.ErrUsernameTaken):
+		writeFieldError(w, http.StatusConflict, "conflict", "username", "username is already taken")
+	case errors.Is(err, auth.ErrBadCredentials):
+		writeError(w, http.StatusUnauthorized, errorDetail{Code: "bad_credentials", Message: "wrong username or password"})
+	case errors.Is(err, auth.ErrUnauthorized):
+		writeError(w, http.StatusUnauthorized, errorDetail{Code: "unauthorized", Message: "sign in first"})
+	case errors.Is(err, profile.ErrNotFound):
+		writeError(w, http.StatusNotFound, errorDetail{Code: "not_found", Message: "profile not found"})
 	case errors.Is(err, workout.ErrNotFound):
 		writeError(w, http.StatusNotFound, errorDetail{Code: "not_found", Message: "exercise not found"})
 	case errors.Is(err, errInvalidJSON):

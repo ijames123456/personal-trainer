@@ -84,6 +84,30 @@ func New(in Input, now time.Time) (Profile, error) {
 	}, nil
 }
 
+// Restore rebuilds a Profile that storage kept. It applies every rule of New
+// except the birth-year range: that range moves with the calendar, and a
+// profile that was valid when it was saved must stay readable.
+func Restore(in Input) (Profile, error) {
+	err := errors.Join(
+		checkWeight(in.WeightKg),
+		checkHeight(in.HeightCm),
+		checkSex(in.Sex),
+		checkActivity(in.Activity),
+		checkGoal(in.Goal),
+	)
+	if err != nil {
+		return Profile{}, err
+	}
+	return Profile{
+		weightKg:  in.WeightKg,
+		heightCm:  in.HeightCm,
+		birthYear: in.BirthYear,
+		sex:       in.Sex,
+		activity:  in.Activity,
+		goal:      in.Goal,
+	}, nil
+}
+
 // checkRange returns a *ValidationError for field unless v is finite and lies
 // in [lo, hi]. The explicit NaN check matters: every comparison with NaN is
 // false, so "v < lo || v > hi" alone would let NaN through.

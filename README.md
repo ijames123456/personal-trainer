@@ -2,7 +2,7 @@
 
 A personal-trainer app for the phone: workout log, training programs, calorie targets from body data, and later an AI coach. It is a learning project; the plan is in [ROADMAP.md](ROADMAP.md) (in Thai).
 
-**Status:** early. The Go API has two domain packages (`api/internal/workout`, `api/internal/profile`), the energy formulas (`api/internal/energy`, mirrored in `web/src/energy`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) and two repositories: in-memory, and PostgreSQL (`api/internal/postgres`, selected by `DATABASE_URL`). The web app (`web/`) has only an Exercise page so far (list by group, create, find by ID). There is no AI coach yet.
+**Status:** early. The Go API has two domain packages (`api/internal/workout`, `api/internal/profile`), the energy formulas (`api/internal/energy`, mirrored in `web/src/energy`) and accounts and sessions (`api/internal/auth`), an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) and two repositories: in-memory, and PostgreSQL (`api/internal/postgres`, selected by `DATABASE_URL`). The web app (`web/`) has exercises, onboarding, InBody import, a workout log, programs, and an account that keeps a copy of the profile on the server. There is no AI coach yet.
 
 ## Layout
 
@@ -11,11 +11,11 @@ A personal-trainer app for the phone: workout log, training programs, calorie ta
 | `api/` | Go API, later with the AI coach (`internal/coach`) | domain + HTTP, in-memory or PostgreSQL data |
 | `web/` | React PWA, offline-first | Vite + React + TypeScript PWA: onboarding, Exercise page (opens offline) |
 | `testdata/` | Test vectors shared by Go and TypeScript | energy formulas |
-| `lessons/` | The lessons in order (in Thai) | lessons 1-8 |
+| `lessons/` | The lessons in order (in Thai) | lessons 1-12a |
 
 ## Run the tests
 
-Requires Go 1.25 or later to build and test. The pinned lint and `govulncheck` commands need Go 1.26+: `api/go.mod` has a `toolchain go1.26.12` line, and Go downloads it for you when `GOTOOLCHAIN=auto`.
+Requires Go 1.26 or later to build and test. The pinned lint and `govulncheck` commands need Go 1.26+: `api/go.mod` has a `toolchain go1.26.12` line, and Go downloads it for you when `GOTOOLCHAIN=auto`.
 
 ```bash
 cd api
@@ -24,7 +24,7 @@ go test -count=1 ./...
 
 ## Run the server
 
-Data is kept in memory and lost on exit. The server listens on `127.0.0.1:8080`; set `ADDR` to change it.
+Data is kept in memory and lost on exit. The server listens on `127.0.0.1:8080`; set `ADDR` to change it. Sign-up is closed unless `ALLOW_SIGNUP=1` (`scripts/dev.sh` sets it). The session cookie is `Secure`; `COOKIE_SECURE=0` turns that off for development only.
 
 ```bash
 cd api

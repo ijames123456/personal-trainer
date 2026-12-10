@@ -14,6 +14,17 @@ import (
 	"personaltrainer/api/internal/workout"
 )
 
+// testDeps returns the dependencies the server builds without a database and
+// without settings. t is the test handle; log receives the start-up lines.
+func testDeps(t *testing.T, log *slog.Logger) httpapi.Deps {
+	t.Helper()
+	repos, _, err := newRepositories(context.Background(), "", log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newDeps(repos, func(string) string { return "" }, log)
+}
+
 // startServer runs the server on a random local port and returns its base URL,
 // the function that stops it (what Ctrl+C does) and the channel run reports on.
 // handler serves the requests; t is the test handle.
@@ -48,7 +59,7 @@ func waitDone(t *testing.T, done <-chan error) {
 // stops the server and checks that run returns nil.
 func TestRunServesAndShutsDownCleanly(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	url, stop, done := startServer(t, httpapi.NewHandler(workout.NewService(workout.NewMemoryRepository()), log))
+	url, stop, done := startServer(t, httpapi.NewHandler(testDeps(t, log), log))
 
 	resp, err := http.Get(url + "/exercises?group=legs") //nolint:noctx // short test call
 	if err != nil {
@@ -92,17 +103,17 @@ func TestShutdownDrainsInFlightRequest(t *testing.T) {
 	}
 }
 
-// TestNewRepositoryWithoutDSNUsesMemory checks an empty DATABASE_URL selects
+// TestNewRepositoriesWithoutDSNUsesMemory checks an empty DATABASE_URL selects
 // the in-memory repository and needs no database.
-func TestNewRepositoryWithoutDSNUsesMemory(t *testing.T) {
+func TestNewRepositoriesWithoutDSNUsesMemory(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	repo, closeRepo, err := newRepository(context.Background(), "", log)
+	repos, closeRepos, err := newRepositories(context.Background(), "", log)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer closeRepo()
-	if _, ok := repo.(*workout.MemoryRepository); !ok {
-		t.Fatalf("want *workout.MemoryRepository, got %T", repo)
+	defer closeRepos()
+	if _, ok := repos.exercises.(*workout.MemoryRepository); !ok {
+		t.Fatalf("want *workout.MemoryRepository, got %T", repos.exercises)
 	}
 }
 
@@ -110,7 +121,7 @@ func TestNewRepositoryWithoutDSNUsesMemory(t *testing.T) {
 func TestNewRepositoryBadDSNDoesNotEchoIt(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	const dsn = "postgres://someuser:secretpw@[::1/somedb"
-	_, _, err := newRepository(context.Background(), dsn, log)
+	_, _, err := newRepositories(context.Background(), dsn, log)
 	if err == nil {
 		t.Fatal("want an error for an unparsable URL")
 	}

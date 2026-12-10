@@ -2,7 +2,7 @@
 // call returns a request that fires events, so we wrap it once here.
 
 export const DB_NAME = "personal-trainer";
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 export const LISTS_STORE = "exercise_lists";
 export const EXERCISES_STORE = "exercises";
 /** Health data: the onboarding draft and the saved profile. */
@@ -13,6 +13,8 @@ export const MEASUREMENTS_STORE = "inbody_measurements";
 export const WORKOUTS_STORE = "workouts";
 /** Personal data: training programs. */
 export const PROGRAMS_STORE = "programs";
+/** Which account the data of this device belongs to. */
+export const SYNC_STORE = "sync_meta";
 
 /**
  * Turns an IndexedDB request into a promise.
@@ -66,6 +68,8 @@ function upgrade(db: IDBDatabase, oldVersion: number) {
     db.createObjectStore(WORKOUTS_STORE, { keyPath: "id" }).createIndex("startedAt", "startedAt");
     db.createObjectStore(PROGRAMS_STORE, { keyPath: "id" });
   }
+  // No keyPath: there is one record, under a fixed key.
+  if (oldVersion < 6) db.createObjectStore(SYNC_STORE);
 }
 
 /**

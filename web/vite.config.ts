@@ -5,8 +5,8 @@ import { defineConfig } from "vitest/config";
 import { manifest } from "./src/pwa/manifest.ts";
 
 // The browser calls /api/..., and the dev server forwards it to the Go API.
-// Same origin means no CORS preflight, so the Go server needs no change yet
-// (CORS is decided together with auth and deploy in lessons 12-13).
+// Same origin means no CORS, and the session cookie is sent without extra
+// settings; lesson 13 must keep one origin when it deploys.
 // API_TARGET lets you point at another port when 8080 is busy.
 const apiTarget = process.env["API_TARGET"] ?? "http://127.0.0.1:8080";
 
@@ -15,7 +15,9 @@ const apiTarget = process.env["API_TARGET"] ?? "http://127.0.0.1:8080";
 const proxy = {
   "/api": {
     target: apiTarget,
-    changeOrigin: true,
+    // Keep the Host header: the API compares it with Origin (CSRF check) when a
+    // browser does not send Sec-Fetch-Site, as on plain http over the network.
+    changeOrigin: false,
     rewrite: (path: string) => path.replace(/^\/api/, ""),
   },
 };

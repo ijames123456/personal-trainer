@@ -30,8 +30,9 @@ type listResponse struct {
 
 // handlers holds what the HTTP handlers need: the use cases and a logger.
 // Handlers are methods on it, which is how Go passes dependencies (no DI container).
+// Deps is embedded, so h.Exercises is short for h.Deps.Exercises.
 type handlers struct {
-	svc *workout.Service
+	Deps
 	log *slog.Logger
 }
 
@@ -48,7 +49,7 @@ func (h *handlers) createExercise(w http.ResponseWriter, r *http.Request) {
 		respondError(w, r, h.log, err)
 		return
 	}
-	e, err := h.svc.Add(r.Context(), req.Name, workout.MuscleGroup(req.Group))
+	e, err := h.Exercises.Add(r.Context(), req.Name, workout.MuscleGroup(req.Group))
 	if err != nil {
 		respondError(w, r, h.log, err)
 		return
@@ -59,7 +60,7 @@ func (h *handlers) createExercise(w http.ResponseWriter, r *http.Request) {
 
 // getExercise handles GET /exercises/{id}. w is the response; r is the request.
 func (h *handlers) getExercise(w http.ResponseWriter, r *http.Request) {
-	e, err := h.svc.Get(r.Context(), r.PathValue("id"))
+	e, err := h.Exercises.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
 		respondError(w, r, h.log, err)
 		return
@@ -71,7 +72,7 @@ func (h *handlers) getExercise(w http.ResponseWriter, r *http.Request) {
 // A missing or unknown group is a validation error from the service (400).
 // An empty result is "items":[] and never null. w is the response; r is the request.
 func (h *handlers) listExercises(w http.ResponseWriter, r *http.Request) {
-	list, err := h.svc.ListByGroup(r.Context(), workout.MuscleGroup(r.URL.Query().Get("group")))
+	list, err := h.Exercises.ListByGroup(r.Context(), workout.MuscleGroup(r.URL.Query().Get("group")))
 	if err != nil {
 		respondError(w, r, h.log, err)
 		return

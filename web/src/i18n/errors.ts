@@ -14,6 +14,13 @@ const ERROR_KEYS: ReadonlyMap<string, MessageKey> = new Map<string, MessageKey>(
   ["not_found", "error.notFound"],
   ["too_large", "error.tooLarge"],
   ["internal", "error.internal"],
+  ["bad_credentials", "error.badCredentials"],
+  ["wrong_password", "error.wrongPassword"],
+  ["unauthorized", "error.unauthorized"],
+  ["conflict", "error.usernameTaken"],
+  ["rate_limited", "error.rateLimited"],
+  ["signup_closed", "error.signupClosed"],
+  ["forbidden", "error.unknown"],
 ]);
 
 /**

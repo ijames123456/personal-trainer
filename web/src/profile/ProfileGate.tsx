@@ -38,6 +38,10 @@ interface Props {
   /** Replaced in tests. */
   store?: ProfileStore;
   currentYear?: number;
+  /** Called after a profile was stored, so the account can take a copy. */
+  onSaved?: () => void;
+  /** Called after all data was deleted, so the account can sign out. */
+  onDeleted?: () => void;
 }
 
 /**
@@ -93,7 +97,11 @@ export function ProfileGate(props: Readonly<Props>) {
    */
   function handleFinish(profile: SavedProfile) {
     const ready: Mode = { kind: "ready", profile };
-    run(() => store.saveProfile(profile), ready, { ...ready, note: CANNOT_SAVE });
+    const save = async () => {
+      await store.saveProfile(profile);
+      props.onSaved?.();
+    };
+    run(save, ready, { ...ready, note: CANNOT_SAVE });
   }
 
   /**
@@ -122,7 +130,11 @@ export function ProfileGate(props: Readonly<Props>) {
    */
   function handleDelete(before: Shown) {
     const fresh: Mode = { kind: "onboarding", draft: undefined, previous: undefined };
-    run(() => store.deleteAll(), fresh, { ...before, note: CANNOT_DELETE });
+    const remove = async () => {
+      await store.deleteAll();
+      props.onDeleted?.();
+    };
+    run(remove, fresh, { ...before, note: CANNOT_DELETE });
   }
 
   if (mode.kind === "loading") return null;
