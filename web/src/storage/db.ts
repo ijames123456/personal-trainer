@@ -2,11 +2,13 @@
 // call returns a request that fires events, so we wrap it once here.
 
 export const DB_NAME = "personal-trainer";
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 export const LISTS_STORE = "exercise_lists";
 export const EXERCISES_STORE = "exercises";
 /** Health data: the onboarding draft and the saved profile. */
 export const PROFILE_STORE = "profile";
+/** Health data: imported InBody scans, one per measuring time. */
+export const MEASUREMENTS_STORE = "inbody_measurements";
 
 /**
  * Turns an IndexedDB request into a promise.
@@ -54,6 +56,7 @@ function upgrade(db: IDBDatabase, oldVersion: number) {
   if (oldVersion < 2) db.createObjectStore(EXERCISES_STORE, { keyPath: "id" });
   // No keyPath: there are only two records, written under fixed keys.
   if (oldVersion < 3) db.createObjectStore(PROFILE_STORE);
+  if (oldVersion < 4) db.createObjectStore(MEASUREMENTS_STORE, { keyPath: "measuredAt" });
 }
 
 /**

@@ -1,7 +1,6 @@
-import { ExercisesPage } from "./exercises/ExercisesPage";
-import { InBodyCheck } from "./inbody/InBodyCheck";
 import { LanguageToggle } from "./i18n/LanguageToggle";
 import { ProfileGate } from "./profile/ProfileGate";
+import { Screens } from "./Screens";
 import { PwaUpdate } from "./pwa/PwaUpdate";
 
 /**
@@ -14,8 +13,7 @@ export function App() {
       <PwaUpdate />
       <LanguageToggle />
       <ProfileGate>
-        <InBodyCheck />
-        <ExercisesPage />
+        <Screens />
       </ProfileGate>
     </>
   );

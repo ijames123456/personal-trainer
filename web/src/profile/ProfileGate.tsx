@@ -184,15 +184,14 @@ export function ProfileGate(props: Readonly<Props>) {
             >
               {t("onboarding.setUp")}
             </button>
-            {mode.draft !== undefined && (
-              <div className="mt-3">
-                <DeleteData
-                  onDelete={() => {
-                    handleDelete(mode);
-                  }}
-                />
-              </div>
-            )}
+            {/* Always shown: imported scans can exist without a draft or a profile. */}
+            <div className="mt-3">
+              <DeleteData
+                onDelete={() => {
+                  handleDelete(mode);
+                }}
+              />
+            </div>
           </section>
         )}
       </div>

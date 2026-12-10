@@ -20,10 +20,16 @@ export const GOOD_ROW: SyntheticRow = {
  * Builds an export-like CSV from the column table, so the Thai headers are
  * written only there.
  * @param rows - one object per scan; GOOD_ROW fills what is not given.
+ * @param extra - invented extra columns: header to one cell per row.
  * @returns the CSV text with CRLF line ends.
  */
-export function syntheticCsv(rows: readonly SyntheticRow[]): string {
-  const header = COLUMNS.map((column) => column.header).join(",");
-  const lines = rows.map((row) => COLUMNS.map((column) => ({ ...GOOD_ROW, ...row })[column.key]).join(","));
+export function syntheticCsv(rows: readonly SyntheticRow[], extra: Record<string, string[]> = {}): string {
+  const header = [...COLUMNS.map((column) => column.header), ...Object.keys(extra)].join(",");
+  const lines = rows.map((row, index) =>
+    [
+      ...COLUMNS.map((column) => ({ ...GOOD_ROW, ...row })[column.key]),
+      ...Object.values(extra).map((cells) => cells[index] ?? ""),
+    ].join(","),
+  );
   return [header, ...lines, ""].join("\r\n");
 }

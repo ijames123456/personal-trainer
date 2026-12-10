@@ -26,7 +26,8 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Draft** | An unfinished onboarding: the page and the raw form text (`web/src/profile`) |
 | **Training preferences** | Optional answers: days per week, minutes, experience, equipment, injury tags |
 | **Saved profile** | The finished onboarding on the device: body data and training preferences, never the estimate |
-| **Measurement** | One InBody scan read from a CSV: time and numbers (`web/src/inbody`); not stored yet |
+| **Measurement** | One InBody scan read from a CSV: time and numbers (`web/src/inbody`); stored on the device |
+| **Extra column** | A number column of the export without a name in the app, kept under its header text |
 | **Import error** | Why a file was refused: code, row, column; never the cell text |
 
 Workout, Set, Program and Coach are not in the code yet. Define them when work on them starts.
@@ -79,24 +80,27 @@ Other layers are added with their lessons.
 
 ## Offline (lesson 7)
 - The service worker (`web/src/sw.ts`) caches build files only. It has no route for `/api`, so API answers never enter Cache Storage.
-- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `profile` store holds health data (draft and saved profile); the other stores hold exercise names.
+- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `profile` store (draft and saved profile) and the `inbody_measurements` store (version 4, keyed by measuring time) hold health data; the other stores hold exercise names.
 - Network first: the device copy is used only for the `network` error. Any other error is shown.
 - A new version waits for the user to press Reload.
 
 ## Onboarding (lesson 8)
 - Page 1 is required, pages 2 and 3 can be skipped; "Not now" postpones the whole onboarding.
-- The draft is saved 400 ms after a change. "Delete my data" removes the draft and the profile, not the exercise lists.
+- The draft is saved 400 ms after a change. "Delete my data" removes the draft, the profile and the measurements in one transaction, not the exercise lists.
 - `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint.
 - The estimate is computed when shown, never stored.
 - Metric units only; injuries are tags, no free text. The birth year is the Christian-era year in both languages.
 
-## InBody import (lesson 9)
-- Read in the browser only; nothing is sent or stored. `web/src/inbody` must not import `web/src/api` (lint rule).
-- Columns are found by header name (NFKC, trimmed), never by position. Date and weight are required; unknown columns are skipped.
+## InBody import (lessons 9–10)
+- Read in the browser only; nothing is sent. Saving happens only after the preview.
+- Known columns are range-checked. Another column is kept only if every cell is a finite number, `-` or empty, and its header is not blank, repeated or over 100 characters; at most 100.
+- Same time as a stored scan: equal values are not written; different values replace the whole record. Same time twice in a file with different values blocks the save.
+- One import is one transaction. `web/src/inbody` must not import `web/src/api` (lint rule).
+- Columns are found by header name (NFKC, trimmed), never by position. Date and weight are required; unknown columns are kept only as extra columns (see below), otherwise skipped.
 - Limits: 1 MiB, 2,000 rows, UTF-8 only. `-` or an empty cell is `null`.
 - Times are `yyyyMMddHHmmss` in Bangkok (+07:00, assumed); accepted from 2000 to one day ahead of now.
 - One bad cell or row refuses the whole file; at most 20 errors are listed, with the total.
-- Disagreeing lean mass and a repeated time are warnings, not errors.
+- Disagreeing lean mass and a repeated time are warnings, not errors (a repeated time with different values still blocks the save).
 
 ## Languages
 - The UI is Thai or English (`web/src/i18n`). The API stays English: the UI translates the error `code` and `field`, never the server's `message`.
@@ -105,7 +109,7 @@ Other layers are added with their lessons.
 
 ## Planned direction (not built, pending approval in PROJECT_STATE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
-- The InBody CSV export is read in the browser, never uploaded. All columns are kept.
+- The InBody CSV export is read in the browser, never uploaded. Number columns are kept; text columns are dropped (they may identify a person).
 - Calorie and protein numbers are estimates and are shown as ranges. The app gives no medical advice.
 - The AI coach is written in Go as `api/internal/coach`, added after the Go and React lessons. There is no separate `agent/` service.
 

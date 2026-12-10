@@ -71,10 +71,19 @@ describe("ProfileGate", () => {
     await press(user, "Cancel");
     expect(store.discardDraft).toHaveBeenCalled();
     await press(user, "Delete my data");
-    await press(user, "Delete profile and draft");
+    await press(user, "Delete my health data");
     expect(await screen.findByLabelText("Weight (kg)")).toHaveValue("");
     expect(store.deleteAll).toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("offers deletion after Not now even without a draft, since scans may exist", async () => {
+    const user = userEvent.setup();
+    renderGate(fakeStore());
+
+    await press(user, "Not now");
+
+    expect(await screen.findByRole("button", { name: "Delete my data" })).toBeInTheDocument();
   });
 
   it("stays on page 1 and saves nothing when a field is wrong", async () => {
@@ -157,7 +166,7 @@ describe("ProfileGate", () => {
 
     await user.type(await screen.findByLabelText("Weight (kg)"), "70");
     await press(user, "Delete my data");
-    await press(user, "Delete profile and draft");
+    await press(user, "Delete my health data");
 
     expect(await screen.findByText(/Could not delete/)).toBeInTheDocument();
     expect(screen.getByLabelText("Weight (kg)")).toHaveValue("70");
@@ -186,7 +195,7 @@ describe("ProfileGate", () => {
     expect(await screen.findByText("Could not save on this device.")).toBeInTheDocument();
 
     await press(user, "Delete my data");
-    await press(user, "Delete profile and draft");
+    await press(user, "Delete my health data");
     expect(await screen.findByLabelText("Weight (kg)")).toHaveValue("");
   });
 
@@ -221,7 +230,7 @@ describe("ProfileGate", () => {
     renderGate(store);
 
     await press(user, "Delete my data");
-    await press(user, "Delete profile and draft");
+    await press(user, "Delete my health data");
 
     expect(await screen.findByText(/Could not delete/)).toBeInTheDocument();
     expect(screen.getByText("Your profile")).toBeInTheDocument();
