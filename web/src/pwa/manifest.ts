@@ -12,9 +12,9 @@ export const manifest: Partial<ManifestOptions> = {
   start_url: "/",
   scope: "/",
   display: "standalone",
-  // The light "canvas" token of DESIGN.md.
-  background_color: "#f8fafc",
-  theme_color: "#f8fafc",
+  // The light "canvas" and ember "bar" tokens of DESIGN.md.
+  background_color: "#fafaf9",
+  theme_color: "#c2410c",
   icons: [
     { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
     { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },

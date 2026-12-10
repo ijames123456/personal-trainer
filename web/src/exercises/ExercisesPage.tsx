@@ -71,7 +71,7 @@ export function ExercisesPage() {
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-4">
-      <h1 className="text-2xl font-bold">{t("page.title")}</h1>
+      <h1 className="text-3xl font-bold">{t("page.title")}</h1>
       <section className={card}>
         <label htmlFor="list-group" className={label}>
           {t("list.group")}

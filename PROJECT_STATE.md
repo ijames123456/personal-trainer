@@ -3,6 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 10
 
 ## Current
+- Redesign ของ `web/`: font Anuphan + Kanit, 3 ธีมสี (ember/volt/electric) พร้อมหน้าตั้งค่า อยู่ใน branch `worktree-web-redesign-themes` (เปิด PR แล้ว รอ review; `npm test` 209 ผ่าน, contrast 40 คู่ผ่าน; ยังไม่ได้ลอง iPhone, จอนำเข้า, ความลื่นของการ fade)
 - บทที่ 10: เขียนแล้วใน branch `worktree-lesson-10-inbody-store` PR #20; Opus review รอบ 1 ไม่พบบั๊กร้ายแรง แก้แล้ว (`npm test` 205 ผ่าน)
 - บทที่ 9: เขียนแล้วใน branch `worktree-lesson-09-inbody-csv` (PR #19; Opus review รอบ 1 แก้แล้ว: บรรทัดว่างท้ายไฟล์, หัวซ้ำหลายครั้ง, ถ้อยคำ; `npm test` 183 ผ่าน)
 - บทที่ 8: เขียนแล้ว (PR #17; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
@@ -20,6 +21,7 @@
 | 2026-12-10 | บทที่ 9: อ่านและตรวจ CSV เท่านั้น (การ์ดตรวจไฟล์ ไม่บันทึก); `web/src/inbody`; 6 คอลัมน์; แถวผิดปฏิเสธทั้งไฟล์; เวลาไทยคงที่ +07:00; ไม่เพิ่ม dependency; หัวคอลัมน์จากบรรทัดแรกที่ผู้เรียนส่งให้ | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "ทำต่อเลย" ตามค่าแนะนำ) |
 | 2026-12-10 | บทที่ 10: เก็บเฉพาะคอลัมน์ตัวเลข (ทิ้งข้อความ แทนที่ "เก็บทุกคอลัมน์"); เวลาตรงแต่ค่าต่าง = ไฟล์ใหม่แทนทั้งแถว; เวลาซ้ำค่าต่างในไฟล์เดียว = ห้ามบันทึก; สลับจอด้วย state ไม่มี router; IndexedDB v4 | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "อนุมัติให้ทำตามแผนนี้") |
 | 2026-12-10 | ลดบริบทที่โหลด: คำสั่งย้ายไป `.claude/skills/` (`go-checks`, `web-checks`, `run-dev`), กฎ UI/Sonar ย้ายไป `web/CLAUDE.md`, เลิก `@CONTEXT.md`, ประวัติย้ายไป `PROJECT_STATE_ARCHIVE.md` | ประหยัดโควตา | อนุมัติ 2026-12-10 |
+| 2026-12-10 | หน้าตาใหม่: หัวแอปสีทึบ (ไม่มี gradient), font Anuphan + Kanit ผ่าน `@fontsource`, ธีมสี 3 แบบเลือกได้, สลับธีมแบบ fade | ผู้เรียนเลือก | อนุมัติ 2026-12-10 |
 
 แถวที่อนุมัติแล้วก่อนหน้านี้อยู่ใน [PROJECT_STATE_ARCHIVE.md](PROJECT_STATE_ARCHIVE.md)
 
@@ -100,6 +102,7 @@
 | `lessons/06-energy-formulas.md` | บทที่ 6 |
 | `lessons/07-pwa-offline.md` | บทที่ 7 |
 | `web/src/sw.ts`, `web/src/pwa/`, `web/src/storage/`, `web/public/` | service worker, manifest, IndexedDB, icon |
+| `web/src/theme/`, `web/src/AppHeader.tsx` | ธีมสีและแถบหัวแอป |
 | `web/src/i18n/` | ข้อความ UI ไทย/อังกฤษ, `LanguageProvider`, ปุ่มสลับภาษา |
 | `web/src/energy/`, `api/internal/energy/` | สูตร energy (TS / Go) |
 | `lessons/08-onboarding-stepper.md` | บทที่ 8 |

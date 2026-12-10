@@ -19,6 +19,9 @@ const TITLE_KEYS: Readonly<Record<Step, MessageKey>> = {
 /** Wait this long after the last change before writing the draft. */
 const DRAFT_SAVE_DELAY_MS = 400;
 
+const FILLED_BAR = "h-1.5 flex-1 rounded-full bg-accent";
+const EMPTY_BAR = "h-1.5 flex-1 rounded-full bg-line";
+
 interface Props {
   initialDraft: Draft | undefined;
   currentYear: number;
@@ -79,6 +82,22 @@ function currentPage(state: OnboardingState, dispatch: (action: OnboardingAction
         />
       );
   }
+}
+
+/**
+ * Progress bar of the three pages. Hidden from screen readers: the "Step n of 3"
+ * text below it says the same.
+ * @param props - step is the current page.
+ * @returns the three segments.
+ */
+function StepBars({ step }: Readonly<{ step: Step }>) {
+  return (
+    <div aria-hidden="true" className="flex gap-2">
+      {([1, 2, 3] as const).map((part) => (
+        <span key={part} className={part <= step ? FILLED_BAR : EMPTY_BAR} />
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -159,8 +178,9 @@ export function OnboardingStepper(props: Readonly<Props>) {
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-4">
+      <StepBars step={step} />
       <p className="text-sm text-muted">{t("onboarding.step", { step })}</p>
-      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
+      <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold">
         {t(TITLE_KEYS[step])}
       </h1>
       {props.note !== undefined && <output className={errorText}>{t(props.note)}</output>}
