@@ -90,3 +90,8 @@ The UI is Thai or English. The first visit follows the phone's language; the `เน
 - The birth-year field is a Christian-era year in both languages; the label says so in Thai, and a Buddhist year gets its own message.
 
 Health numbers (later screens) are shown as ranges and as estimates, never as medical advice (see [CONTEXT.md](CONTEXT.md)).
+
+## Screens
+
+- No router: `Screens.tsx` switches the main and the import screen. A new screen has a Back button (`secondaryButton`) and focuses its heading.
+- Preview before saving: counts first, long lists inside `<details>`, then Save (`primaryButton`) and Cancel (`secondaryButton`).

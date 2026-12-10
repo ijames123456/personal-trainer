@@ -60,9 +60,9 @@ describe("cells", () => {
 });
 
 describe("headers", () => {
-  it("finds columns in any order and counts the others", () => {
+  it("finds columns in any order and lists the others", () => {
     const result = mapHeaders(["other", ...[...HEADERS].reverse()]);
-    expect(result.ok && result.skipped).toBe(1);
+    expect(result.ok && result.extra).toEqual([{ name: "other", index: 0 }]);
     expect(result.ok && result.positions.get("measuredAt")).toBe(HEADERS.length);
   });
 
@@ -142,6 +142,47 @@ describe("readInBodyText", () => {
       { code: "lean_mass_mismatch", row: 3 },
       { code: "duplicate_time", row: 3, firstRow: 2 },
     ]);
+  });
+});
+
+describe("extra columns", () => {
+  /**
+   * @param extra - invented columns.
+   * @returns the accepted result for one row.
+   */
+  function readWith(extra: Record<string, string[]>) {
+    const result = readInBodyText(syntheticCsv([{}], extra), NOW);
+    if (!result.ok) throw new Error("expected an accepted file");
+    return result;
+  }
+
+  it("keeps number columns under the normalised header", () => {
+    const result = readWith({ "  Synthetic   A ": ["1.5"], "Synthetic B": ["-"] });
+    expect(result.measurements[0]?.extra).toEqual({ "Synthetic A": 1.5, "Synthetic B": null });
+    expect(result.keptColumns).toEqual(["Synthetic A", "Synthetic B"]);
+  });
+
+  it("drops a whole column when one cell is not a finite number", () => {
+    const rows = [{}, { measuredAt: "20240301083000" }];
+    const result = readInBodyText(syntheticCsv(rows, { Text: ["1", "x"], Huge: ["9".repeat(400), "1"] }), NOW);
+    expect(result.ok && [result.keptColumns, result.skippedColumns]).toEqual([[], 2]);
+    expect(result.ok && result.measurements[0]?.extra).toEqual({});
+  });
+
+  it("skips blank, long and over-cap headers", () => {
+    const many = Object.fromEntries(Array.from({ length: 101 }, (_, index) => [`C${String(index)}`, ["1"]]));
+    const result = readWith({ " ": ["1"], ["L".repeat(101)]: ["1"], ...many });
+    expect([result.keptColumns.length, result.skippedColumns]).toEqual([100, 3]);
+  });
+
+  it("skips every copy of a repeated header", () => {
+    const result = readWith({ Same: ["1"], "Same ": ["2"] });
+    expect([result.keptColumns, result.skippedColumns]).toEqual([[], 2]);
+  });
+
+  it("keeps a header named __proto__ as a plain property", () => {
+    const result = readWith(Object.fromEntries([["__proto__", ["1"]]]));
+    expect(Object.entries(result.measurements[0]?.extra ?? {})).toEqual([["__proto__", 1]]);
   });
 });
 
