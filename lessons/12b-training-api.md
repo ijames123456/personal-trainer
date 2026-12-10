@@ -22,7 +22,8 @@ last_verified: 2026-12-10
 | integration test บน Postgres 17 (container ชั่วคราว) | ✅ |
 | `go test -race` ใน Docker `golang:1.27` (ข้าม integration) | ✅ |
 | mutation 12 จุด (ข้อ 6) ทำให้ test ล้ม แล้วคืนค่า | ✅ |
-| `curl` กับ server ที่รันจริง, เบราว์เซอร์, CI, Opus review | ⏭️ ยังไม่ได้ทำ |
+| Opus review รอบ 1 (PR #27): ไม่พบบั๊ก, แก้ risk และ nit แล้ว | ✅ |
+| `curl` กับ server ที่รันจริง, เบราว์เซอร์ | ⏭️ ยังไม่ได้ทำ |
 
 ## 1. Learning Objectives
 
@@ -87,7 +88,7 @@ ON CONFLICT (id) DO NOTHING
 | `conflict` | ID นี้มีเนื้อหาอื่น server ไม่เปลี่ยน |
 | `invalid` | ผิดกติกา บอกฟิลด์ ไม่บอกค่า |
 
-ผลเป็นรายตัว แถวเสียหนึ่งแถวจึงไม่กันแถวอื่น
+ผลเป็นรายตัว แถวที่ผิดกติกาหนึ่งแถวจึงไม่กันแถวอื่น (ถ้า JSON ผิดชนิดหรือมีฟิลด์ไม่รู้จัก ทั้ง batch ได้ `invalid_json`)
 
 การเทียบ "เนื้อหาเดียวกัน" ต้องให้ server เก็บตามที่ส่งมาทุกตัวอักษร `checkName` จึง**ปฏิเสธ**ชื่อที่มีช่องว่างหัวท้าย แทนการ trim ให้
 
@@ -115,10 +116,8 @@ entries และ sets ถูกอ่านและเขียนพร้อ
 cd api
 go test -count=1 ./...
 # ต้องมี Postgres และ database ที่ชื่อลงท้าย _test
-TEST_DATABASE_URL="postgres://…/personal_trainer_test" go test -p 1 -count=1 ./...
+TEST_DATABASE_URL="postgres://…/personal_trainer_test" go test -count=1 ./internal/postgres/...
 ```
-
-`-p 1` เพราะ test หลาย package ที่ใช้ database เดียวกันจะลบข้อมูลของกันและกัน
 
 ## 6. Mutation ที่ลอง
 
@@ -138,6 +137,7 @@ TEST_DATABASE_URL="postgres://…/personal_trainer_test" go test -p 1 -count=1 .
 - `web/` ยังไม่ sync (บท 12c) การสร้างท่าตอนยังไม่ login จะเห็น "กรุณาเข้าสู่ระบบอีกครั้ง"
 - ไม่มีโควตาพื้นที่ต่อผู้ใช้ และบัญชีใดก็เพิ่มท่าในตารางร่วมได้ (การสมัครปิดเป็นค่าเริ่มต้น)
 - เครื่องที่นาฬิกาเร็ว (ไม่เกิน 24 ชั่วโมง) ชนะการชนของโปรแกรม
+- ถ้านาฬิกาเครื่องเคยเร็วเกิน 24 ชั่วโมง workout ถัดมาจะได้เวลาต่อจากอันนั้น (`startWorkout` ใน `web/`) และถูกตอบ `invalid` จนกว่าเวลาจริงจะตามทัน บท 12c ต้องจัดการ
 - โปรแกรมที่ลบแล้วถูกแก้ทีหลังในอีกเครื่องจะกลับมา
 - กติกา validation อยู่สองที่ (`log.go` และ `web/src/workouts/validate.ts`) ต้องแก้คู่กัน
 - ข้อมูลใน server ไม่ได้เข้ารหัสโดยแอป

@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 12b
 
 ## Current
-- บทที่ 12b: เขียนแล้วใน branch `worktree-lesson-12b-training-api`; ยังไม่ commit, ยังไม่มี PR, ยังไม่ review
+- บทที่ 12b: เขียนแล้วใน branch `worktree-lesson-12b-training-api`; PR #27; Opus review รอบ 1: ไม่พบบั๊ก, risk 3 และ nit 7 แก้แล้ว; ยังไม่ merge
 - บทที่ 12a: เขียนแล้วใน branch `worktree-lesson-12a-auth-profile`; PR #24; Opus review รอบ 1 พบบั๊ก 1 (การ์ดบัญชีค้างหลังลบข้อมูล) กับ risk/nit: แก้แล้ว ยกเว้นการ scan map ของตัวจำกัด และ draft ที่พิมพ์ไม่ถึง 400 ms ก่อน sync; merge แล้ว
 - Redesign ของ `web/`: font Anuphan + Kanit, 3 ธีมสี (ember/volt/electric) พร้อมหน้าตั้งค่า อยู่ใน branch `worktree-web-redesign-themes` (PR #23; Opus review 2 รอบ: แก้บั๊ก accessibility 1 ข้อและ nit แล้ว; merge ตามคำสั่งผู้เรียน; `npm test` 209 ผ่าน, contrast 40 คู่ผ่าน; ยังไม่ได้ลอง iPhone, จอนำเข้า, ความลื่นของการ fade)
 - บทที่ 11: PR #22 (branch `worktree-lesson-11-workout-log`); Opus review รอบ 1 พบบั๊ก 2 ข้อ (บันทึกโปรแกรมซ้ำ, ข้อความ busy ผิดจังหวะ), risk 3, nit 8: แก้แล้ว ยกเว้น nit เรื่อง focus หลังปิด editor (`npm test` 248 ผ่าน, lint, typecheck, build ผ่าน, mutation อีก 5 จุดถูกจับ); รอบ 2 (เฉพาะ diff ที่แก้): ไม่พบบั๊ก; แก้ risk เรื่อง focus บน Safari และตำแหน่งปุ่มยืนยัน, nit 1 ข้อ, แก้ข้อความในบท; merge แล้ว (`0371ca1`)
@@ -69,7 +69,7 @@
 - PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); merge แล้วเป็น `91ab754` (2026-12-10, ผู้เรียนสั่ง) ลบ worktree และ branch ทั้งในเครื่องกับ GitHub แล้ว
 - 2026-12-10: เพิ่ม `scripts/dev.sh` เปิด API + web พร้อมกันตามที่ผู้เรียนขอ (ทดสอบด้วย `ADDR=127.0.0.1:18080`: API ตอบ, proxy `/api` ผ่าน, ส่ง SIGTERM แล้วทั้งสองโปรเซสและโฟลเดอร์ชั่วคราวหายหมด; ยังไม่ได้ลอง Ctrl+C ในเทอร์มินัลจริง เพราะ job เบื้องหลังเพิกเฉย SIGINT) Opus review รอบ 1 แก้แล้ว: `ADDR` แบบ wildcard (`0.0.0.0:18081` ทดสอบ proxy ผ่าน), `ADDR` ไม่มี `:` ออก exit 2, `--strictPort` (พอร์ต 5173 ชน → ออก status 1 พร้อมข้อความและปิด API), trap ตั้งก่อน `mktemp`, เอกสารและสคริปต์ไม่อ้าง Ctrl+C แล้ว; `esbuild.exe` ไม่มีเลยตอนรัน (Vite 8 ไม่ใช้) รอบ 2 แก้แล้ว: handler INT/TERM ต้อง `exit` (เดิม cleanup แล้วสคริปต์รันต่อและพิมพ์ข้อความ "process exited" เท็จ) และตรวจพอร์ตเป็นตัวเลข 1–65535 (ทดสอบ `localhost:`, `x:0`, `x:70000`, `x:80a` → exit 2); ทดสอบ SIGTERM บนไฟล์ที่ push รอบนี้ทั้งตอนรันอยู่ (log ไม่มีข้อความเท็จ, `server.exe`/`node`/โฟลเดอร์ชั่วคราวหมด) และตอน `go build` ยังไม่เสร็จ (ใช้ `go` ปลอมที่หน่วง 4 วินาที: สคริปต์ออก ไม่เปิดเซิร์ฟเวอร์ ไม่มีของค้าง)
 - เสนอ (ยังไม่ตัดสิน): ให้ 5xx ที่ไม่มี envelope (API ล่มหลัง proxy) ใช้สำเนาในเครื่องด้วย
-- บทที่ 12c: sync ฝั่ง web (ความยินยอมแยกใน `sync_meta`, IndexedDB v7 `deleted_programs`, `toWire` ทีละฟิลด์, ข้ามการดาวน์โหลดระหว่างฝึก, ฟอร์มท่าส่ง `id`)
+- บทที่ 12c: sync ฝั่ง web (ความยินยอมแยกใน `sync_meta`, IndexedDB v7 `deleted_programs`, `toWire` ทีละฟิลด์, ข้ามการดาวน์โหลดระหว่างฝึก, ฟอร์มท่าส่ง `id`, จัดการ workout ที่เวลาล้ำหน้าเกิน 24 ชม. ซึ่ง server ตอบ `invalid`, body ของ `PUT` โปรแกรมไม่มี `id`)
 - บทที่ 13: web กับ API ต้อง origin เดียวกัน; ตัดสินเรื่อง IP หลัง proxy สำหรับตัวจำกัดจำนวนครั้ง
 
 ## Open Questions

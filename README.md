@@ -29,7 +29,9 @@ Data is kept in memory and lost on exit. The server listens on `127.0.0.1:8080`;
 ```bash
 cd api
 go run ./cmd/server
-curl -X POST localhost:8080/exercises -H "Content-Type: application/json" -d '{"name":"Squat","group":"legs"}'
+# Creating needs a session: start the server with ALLOW_SIGNUP=1 and COOKIE_SECURE=0, then sign up once.
+curl -c cookies.txt -X POST localhost:8080/auth/signup -H "Content-Type: application/json" -d '{"username":"demo","password":"a-long-demo-password"}'
+curl -b cookies.txt -X POST localhost:8080/exercises -H "Content-Type: application/json" -d '{"name":"Squat","group":"legs"}'
 curl "localhost:8080/exercises?group=legs"
 ```
 

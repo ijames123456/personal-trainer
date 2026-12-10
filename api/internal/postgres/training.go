@@ -12,7 +12,7 @@ import (
 
 // errRowGone means a row vanished between two statements: only an account
 // deletion at that moment can cause it.
-var errRowGone = errors.New("create workout: row disappeared")
+var errRowGone = errors.New("training row disappeared")
 
 // TrainingRepository stores workouts and programs, one jsonb document each.
 // They are personal data: errors name the operation only (privateError).
@@ -97,7 +97,11 @@ func (r *TrainingRepository) PutProgramIfNewer(ctx context.Context, userID strin
 	}
 	const read = "SELECT body FROM programs WHERE user_id = $1 AND id = $2"
 	var stored workout.Program
-	if err := r.pool.QueryRow(ctx, read, userID, p.ID).Scan(&stored); err != nil {
+	err := r.pool.QueryRow(ctx, read, userID, p.ID).Scan(&stored)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return workout.Program{}, errRowGone
+	}
+	if err != nil {
 		return workout.Program{}, privateError("save program", err)
 	}
 	return stored, nil

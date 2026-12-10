@@ -91,7 +91,7 @@ Other layers are added with their lessons.
 - The device uploads only after the user agrees, and only to the account recorded in `sync_meta`. "Delete my data" clears that record and signs out; "Delete account" also removes the server data.
 
 ## Training log on the server (lesson 12b)
-- `GET /me/workouts/ids`, `GET /me/workouts?id=` (at most 20), `POST /me/workouts` `{items}` (at most 20, 1 MiB; one result each: `created`, `exists`, `conflict`, `invalid`), `GET /me/programs`, `PUT /me/programs/{id}` (64 KiB; 200 with the winning copy).
+- `GET /me/workouts/ids`, `GET /me/workouts?id=` (at most 20), `POST /me/workouts` `{items}` (at most 20, 2 MiB; one result each: `created`, `exists`, `conflict`, `invalid`), `GET /me/programs`, `PUT /me/programs/{id}` (body `{name, items, updated_at, deleted}`, no `id`; 64 KiB; 200 with the winning copy).
 - Only finished workouts, written once. The same ID with other content keeps the stored copy.
 - Programs: the newer `updated_at` wins, a tie keeps the server copy; deletion is a tombstone `{id, updated_at, deleted: true}`.
 - Every row is keyed by `(user_id, id)`; the owner comes from the session only. Times are at most one day ahead.

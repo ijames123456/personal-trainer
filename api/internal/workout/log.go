@@ -151,6 +151,15 @@ func checkTarget(field string, t Target) error {
 	return nil
 }
 
+// checkOptionalTarget is checkTarget for an entry's target, which may be nil.
+// It returns nil or a *ValidationError under field.
+func checkOptionalTarget(field string, t *Target) error {
+	if t == nil {
+		return nil
+	}
+	return checkTarget(field, *t)
+}
+
 // checkRef checks the key and exercise shared by entries and program items.
 // seen collects the keys, so a repeated one is refused (a key is a React key on
 // the device). It returns nil or a *ValidationError under field.
@@ -184,10 +193,8 @@ func checkEntry(field string, e Entry, seen map[string]bool, now time.Time) erro
 	if err := checkRef(field, e.Key, e.ExerciseID, e.ExerciseName, seen); err != nil {
 		return err
 	}
-	if e.Target != nil {
-		if err := checkTarget(field+".target", *e.Target); err != nil {
-			return err
-		}
+	if err := checkOptionalTarget(field+".target", e.Target); err != nil {
+		return err
 	}
 	if len(e.Sets) == 0 || len(e.Sets) > maxSets {
 		return invalid(field+".sets", "has a wrong number of sets")

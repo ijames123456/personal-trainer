@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,6 +91,24 @@ func TestDeleteUserCascadesToTraining(t *testing.T) {
 	const q = "SELECT (SELECT count(*) FROM workouts) + (SELECT count(*) FROM programs)"
 	if err := pool.QueryRow(ctx, q).Scan(&rows); err != nil || rows != 0 {
 		t.Fatalf("training rows outlived the account: %d %v", rows, err)
+	}
+}
+
+// TestUnreadableRowDoesNotQuoteValue stores a body the current type cannot read
+// and checks that the error, which reaches the log, does not quote it.
+func TestUnreadableRowDoesNotQuoteValue(t *testing.T) {
+	pool := newTestPool(t)
+	emptyAccounts(t, pool)
+	ctx := context.Background()
+	addUser(t, NewAuthRepository(pool), repotest.UserA, "user-a")
+	const q = `INSERT INTO programs (user_id, id, body, updated_at_ms)
+		VALUES ($1, 'p_00000000000000000000000000000001', '{"updated_at": 8.5}', 1)`
+	if _, err := pool.Exec(ctx, q, repotest.UserA); err != nil {
+		t.Fatal(err)
+	}
+	_, err := NewTrainingRepository(pool).Programs(ctx, repotest.UserA)
+	if err == nil || strings.Contains(err.Error(), "8.5") {
+		t.Fatalf("want an error without the value, got %v", err)
 	}
 }
 

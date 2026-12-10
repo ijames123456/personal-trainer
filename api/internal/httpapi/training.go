@@ -7,10 +7,11 @@ import (
 	"personaltrainer/api/internal/workout"
 )
 
-// Body limits of the training endpoints. A full batch of large workouts is far
-// under 1 MiB; one program is far under 64 KiB.
+// Body limits of the training endpoints. The largest batch the web app can make
+// (20 full workouts with 4-byte characters in every name) is just over 1 MiB,
+// so the limit is 2 MiB; one program is far under 64 KiB.
 const (
-	maxWorkoutsBytes = 1 << 20
+	maxWorkoutsBytes = 2 << 20
 	maxProgramBytes  = 64 << 10
 )
 
