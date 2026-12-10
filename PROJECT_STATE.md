@@ -40,6 +40,7 @@
 | Docker | 29.10.1 | 2026-12-09 | `docker -v` |
 | npm | 12.2.3 | 2026-12-10 | `npm -v` |
 | React / Vite / TypeScript / Vitest / ESLint / typescript-eslint | 19.3.1 / 8.4.2 / 6.0.3 (npm latest = 7.0.2 แต่ typescript-eslint 8.75.0 รองรับ `<6.1.0`) / 5.1.2 / 10.16.0 / 8.75.0 | 2026-12-10 | `npm view`, `npm install` ผ่านและ `package-lock.json` |
+| Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`) | 4.3.5 | 2026-12-10 | `npm view` + `package-lock.json` |
 | SDK ของ LLM (Go) | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
 
 ## Done

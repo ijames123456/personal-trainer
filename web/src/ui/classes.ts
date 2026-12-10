@@ -4,6 +4,9 @@
  * must appear whole: never build one from pieces such as `bg-${color}`.
  */
 
+/** Focus ring of every control: keyboard users must see where they are. */
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
 /** A titled block of the page. */
 export const card = "rounded-xl border border-line bg-surface p-4";
 
@@ -19,15 +22,16 @@ export const label = "mb-1 block text-sm font-medium text-muted";
  */
 export const control =
   "h-11 w-full rounded-lg border border-control bg-surface px-3 text-base " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
+  focusRing +
+  " " +
   // An attribute selector, not read-only: a <select> always matches :read-only.
   "aria-invalid:border-danger [&[readonly]]:opacity-60";
 
 /** The main action of a form. */
 export const primaryButton =
   "h-11 w-full rounded-lg bg-accent px-4 font-semibold text-on-accent " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
-  "disabled:opacity-60";
+  focusRing +
+  " disabled:opacity-60";
 
 /** Error text under a field or a form. */
 export const errorText = "mt-1 block text-sm text-danger";

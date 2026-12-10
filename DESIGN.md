@@ -66,7 +66,7 @@ Add a component or variant only when a screen needs it.
 |---|---|---|
 | Focus | 2px `accent` outline (`focus-visible`) | Never removed |
 | Invalid | `danger` border and a message | `aria-invalid` and `aria-describedby` |
-| Busy | 60% opacity | Button `disabled`, input `readOnly` |
+| Busy | 60% opacity | Button `disabled`; the ID lookup input is also `readOnly` (the add form's fields stay editable) |
 | Empty | `muted` sentence saying what is missing | |
 | Loading list | Nothing shown yet (not designed) | |
 

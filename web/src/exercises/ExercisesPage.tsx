@@ -72,7 +72,7 @@ export function ExercisesPage() {
         </label>
         <select
           id="list-group"
-          className={`${control} capitalize`}
+          className={control}
           value={group}
           onChange={(e) => {
             if (isMuscleGroup(e.target.value)) setGroup(e.target.value);

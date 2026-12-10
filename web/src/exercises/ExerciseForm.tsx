@@ -78,7 +78,7 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
         </label>
         <select
           id="exercise-group"
-          className={`${control} capitalize`}
+          className={control}
           value={group}
           onChange={(e) => {
             setGroup(e.target.value);
