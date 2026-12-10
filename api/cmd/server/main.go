@@ -15,8 +15,10 @@ import (
 	"syscall"
 	"time"
 
+	"personaltrainer/api/internal/auth"
 	"personaltrainer/api/internal/httpapi"
 	"personaltrainer/api/internal/postgres"
+	"personaltrainer/api/internal/profile"
 	"personaltrainer/api/internal/workout"
 )
 
@@ -29,6 +31,9 @@ const shutdownTimeout = 10 * time.Second
 
 // connectTimeout is how long start-up waits for the database.
 const connectTimeout = 5 * time.Second
+
+// attemptsPerMinute limits sign-up, sign-in and password checks per key.
+const attemptsPerMinute = 5
 
 // main exits with status 1 when the server stops with an error.
 func main() {
@@ -52,35 +57,72 @@ func listenAndRun(log *slog.Logger) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	repo, closeRepo, err := newRepository(ctx, os.Getenv("DATABASE_URL"), log)
+	repos, closeRepos, err := newRepositories(ctx, os.Getenv("DATABASE_URL"), log)
 	if err != nil {
 		_ = ln.Close()
 		return err
 	}
-	defer closeRepo()
+	defer closeRepos()
 	log.Info("listening", "addr", ln.Addr().String())
-	handler := httpapi.NewHandler(workout.NewService(repo), log)
+	handler := httpapi.NewHandler(newDeps(repos, os.Getenv, log), log)
 	return run(ctx, ln, handler)
 }
 
-// newRepository picks the storage: PostgreSQL when dsn is set, otherwise memory
-// (so `go run` still works without Docker). It returns the repository and a
-// function that releases it; call that function once on shutdown.
+// newDeps builds the use cases on repos. getenv reads the settings
+// (os.Getenv in the server); log warns about settings that are for development.
+func newDeps(repos repositories, getenv func(string) string, log *slog.Logger) httpapi.Deps {
+	allowSignup := getenv("ALLOW_SIGNUP") == "1"
+	// Secure unless explicitly turned off: forgetting the variable is safe.
+	secureCookie := getenv("COOKIE_SECURE") != "0"
+	if allowSignup {
+		log.Warn("sign-up is open (ALLOW_SIGNUP=1)")
+	}
+	if !secureCookie {
+		log.Warn("the session cookie is sent over plain HTTP (COOKIE_SECURE=0); development only")
+	}
+	return httpapi.Deps{
+		Exercises:    workout.NewService(repos.exercises),
+		Accounts:     auth.NewService(repos.accounts, auth.NewHasher(), time.Now),
+		Profiles:     profile.NewService(repos.profiles, time.Now),
+		Attempts:     auth.NewLimiter(attemptsPerMinute, time.Minute, time.Now),
+		AllowSignup:  allowSignup,
+		SecureCookie: secureCookie,
+	}
+}
+
+// repositories is the storage of every domain.
+type repositories struct {
+	exercises workout.Repository
+	accounts  auth.Repository
+	profiles  profile.Repository
+}
+
+// newRepositories picks the storage: PostgreSQL when dsn is set, otherwise
+// memory (so `go run` still works without Docker). It returns the repositories
+// and a function that releases them; call that function once on shutdown.
 // The log line and the errors never contain dsn.
 // ctx bounds the connect attempt; log is the server logger.
-func newRepository(ctx context.Context, dsn string, log *slog.Logger) (workout.Repository, func(), error) {
+func newRepositories(ctx context.Context, dsn string, log *slog.Logger) (repositories, func(), error) {
 	if dsn == "" {
 		log.Info("storage", "kind", "memory")
-		return workout.NewMemoryRepository(), func() {}, nil
+		return repositories{
+			exercises: workout.NewMemoryRepository(),
+			accounts:  auth.NewMemoryRepository(),
+			profiles:  profile.NewMemoryRepository(),
+		}, func() {}, nil
 	}
 	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 	defer cancel()
 	pool, err := postgres.Open(connectCtx, dsn)
 	if err != nil {
-		return nil, nil, fmt.Errorf("open database: %w", err)
+		return repositories{}, nil, fmt.Errorf("open database: %w", err)
 	}
 	log.Info("storage", "kind", "postgres")
-	return postgres.NewExerciseRepository(pool), pool.Close, nil
+	return repositories{
+		exercises: postgres.NewExerciseRepository(pool),
+		accounts:  postgres.NewAuthRepository(pool),
+		profiles:  postgres.NewProfileRepository(pool),
+	}, pool.Close, nil
 }
 
 // run serves the API on ln until ctx is done, then shuts down gracefully:

@@ -1,0 +1,217 @@
+package httpapi
+
+import (
+	"errors"
+	"net"
+	"net/http"
+	"strings"
+
+	"personaltrainer/api/internal/auth"
+)
+
+// sessionCookie is the name of the cookie that holds the session token.
+const sessionCookie = "pt_session"
+
+// credentialsRequest is the JSON of sign-up and sign-in.
+type credentialsRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+// passwordRequest is the JSON that confirms a dangerous action.
+type passwordRequest struct {
+	Password string `json:"password"`
+}
+
+// userResponse is the public part of an account.
+type userResponse struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+}
+
+// userHandler is a handler that needs a signed-in user. The user arrives as an
+// argument, so the compiler checks it is there (a context value would not).
+type userHandler func(w http.ResponseWriter, r *http.Request, u auth.User)
+
+// requireUser turns next into a handler that answers 401 without a valid
+// session. It sends the cookie again when the session was extended.
+func (h *handlers) requireUser(next userHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		token := sessionToken(r)
+		u, extended, err := h.Accounts.Authenticate(r.Context(), token)
+		if err != nil {
+			respondError(w, r, h.log, err)
+			return
+		}
+		if extended {
+			h.setSession(w, token)
+		}
+		next(w, r, u)
+	}
+}
+
+// sessionToken returns the token of the request's session cookie, or "".
+func sessionToken(r *http.Request) string {
+	c, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return ""
+	}
+	return c.Value
+}
+
+// cookie builds the session cookie. HttpOnly: scripts cannot read it, so XSS
+// cannot copy the token. SameSite=Lax: other sites' requests do not send it.
+// maxAge is in seconds; a negative value deletes the cookie.
+func (h *handlers) cookie(token string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name:     sessionCookie,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		Secure:   h.SecureCookie,
+		SameSite: http.SameSiteLaxMode,
+	}
+}
+
+// setSession sends the session cookie with the given token.
+func (h *handlers) setSession(w http.ResponseWriter, token string) {
+	w.Header().Set("Cache-Control", "no-store")
+	http.SetCookie(w, h.cookie(token, int(auth.SessionTTL.Seconds())))
+}
+
+// clearSession tells the browser to delete the session cookie.
+func (h *handlers) clearSession(w http.ResponseWriter) {
+	http.SetCookie(w, h.cookie("", -1))
+}
+
+// allow counts one attempt for key. When the limit is reached it answers 429
+// and returns false.
+func (h *handlers) allow(w http.ResponseWriter, key string) bool {
+	if h.Attempts.Allow(key) {
+		return true
+	}
+	w.Header().Set("Retry-After", "60")
+	writeError(w, http.StatusTooManyRequests, errorDetail{Code: "rate_limited", Message: "too many attempts, wait a minute"})
+	return false
+}
+
+// clientIP returns the address of the connection without the port. Behind a
+// reverse proxy this is the proxy; lesson 13 decides which header to trust.
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+// loginKey is the rate-limit key of a sign-in: address and name, cut short so a
+// huge name cannot fill the limiter's memory.
+func loginKey(r *http.Request, username string) string {
+	name := strings.ToLower(strings.TrimSpace(username))
+	return "login|" + clientIP(r) + "|" + name[:min(len(name), auth.MaxUsernameLen)]
+}
+
+// signUp handles POST /auth/signup: 201 with a session cookie.
+func (h *handlers) signUp(w http.ResponseWriter, r *http.Request) {
+	if !h.AllowSignup {
+		writeError(w, http.StatusForbidden, errorDetail{Code: "signup_closed", Message: "sign-up is closed"})
+		return
+	}
+	if !h.allow(w, "signup|"+clientIP(r)) {
+		return
+	}
+	var req credentialsRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	u, token, err := h.Accounts.SignUp(r.Context(), req.Username, req.Password)
+	if err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	h.setSession(w, token)
+	writeJSON(w, http.StatusCreated, userResponse{ID: u.ID, Username: u.Username})
+}
+
+// login handles POST /auth/login: 200 with a session cookie.
+func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
+	var req credentialsRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	if !h.allow(w, loginKey(r, req.Username)) {
+		return
+	}
+	u, token, err := h.Accounts.Login(r.Context(), req.Username, req.Password)
+	if err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	h.setSession(w, token)
+	writeJSON(w, http.StatusOK, userResponse{ID: u.ID, Username: u.Username})
+}
+
+// logout handles POST /auth/logout: it ends this session and answers 204, also
+// when there was none.
+func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
+	if err := h.Accounts.Logout(r.Context(), sessionToken(r)); err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	h.clearSession(w)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// logoutAll handles POST /auth/logout-all: it ends every session of u.
+func (h *handlers) logoutAll(w http.ResponseWriter, r *http.Request, u auth.User) {
+	if err := h.Accounts.LogoutAll(r.Context(), u.ID); err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	h.clearSession(w)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// getMe handles GET /me.
+func (h *handlers) getMe(w http.ResponseWriter, _ *http.Request, u auth.User) {
+	writeJSON(w, http.StatusOK, userResponse{ID: u.ID, Username: u.Username})
+}
+
+// deleteAccount handles POST /me/delete. The password is asked again, so a
+// borrowed session cannot destroy the account. A wrong one is 403, not 401:
+// the session is still good.
+func (h *handlers) deleteAccount(w http.ResponseWriter, r *http.Request, u auth.User) {
+	if !h.allow(w, "delete|"+u.ID) {
+		return
+	}
+	var req passwordRequest
+	if err := decodeJSON(w, r, &req); err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	err := h.Accounts.CheckPassword(r.Context(), u, req.Password)
+	if errors.Is(err, auth.ErrBadCredentials) {
+		writeFieldError(w, http.StatusForbidden, "wrong_password", "password", "wrong password")
+		return
+	}
+	if err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	// The data first: PostgreSQL would cascade, but the memory store cannot.
+	if err := h.Profiles.Delete(r.Context(), u.ID); err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	if err := h.Accounts.DeleteUser(r.Context(), u.ID); err != nil {
+		respondError(w, r, h.log, err)
+		return
+	}
+	h.clearSession(w)
+	w.WriteHeader(http.StatusNoContent)
+}

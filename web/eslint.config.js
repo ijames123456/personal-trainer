@@ -42,6 +42,8 @@ export default tseslint.config(
       ],
     },
   },
+  // src/sync and src/auth may reach the API. Only src/sync may also read the
+  // profile store, and what it sends is listed in sync/profileApi.ts.
   {
     // Config files are plain JS and are not part of the app tsconfig.
     files: ["**/*.js"],

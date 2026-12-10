@@ -34,9 +34,11 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Workout entry** | One exercise inside a workout: exercise ID, name snapshot, optional target, sets |
 | **Set** | One performed set: reps and weight in kg. The TypeScript type is `WorkSet`, because `Set` is a built-in |
 | **Target** | Planned sets and a rep range |
+| **User** | An account: ID `u_` + 32 hex, username, password hash (`auth.User`) |
+| **Session** | One signed-in browser: a cookie token; the server keeps its SHA-256 |
 | **Program** | A named template of planned exercises, each with a target. A weekly split is several programs |
 
-Coach is not in the code yet. Define it when work on it starts. `api/internal/workout` holds exercises only; logged workouts are web-only until lesson 12.
+Coach is not in the code yet. Define it when work on it starts. `api/internal/workout` holds exercises only; logged workouts are web-only until lesson 12b.
 
 ## Domain rules
 - Exercise name (pending approval): trimmed, not blank, valid UTF-8, no control characters, at most 100 runes (Unicode code points, not bytes). A Thai vowel or tone mark is its own rune, so "กี่" counts as 3.
@@ -65,6 +67,7 @@ Coach is not in the code yet. Define it when work on it starts. `api/internal/wo
 | `internal/workout` | Domain, validation, use cases | Know about HTTP or the database |
 | `internal/httpapi` | Routes, JSON shapes (DTOs), status codes, middleware | Hold business rules; send internal error text to clients |
 | `internal/profile` | Profile domain, validation | Know about HTTP, the database or the formulas; put values in errors, `Format`, `String` or logs |
+| `internal/auth` | Users, passwords, sessions, attempt limit | Know about HTTP or the database; put a password or token in an error or log |
 | `internal/energy` | Energy formulas; imports only `profile` | Know about HTTP or the database; log an estimate |
 | `internal/postgres` | SQL, `pgxpool`, migrations, `workout.Repository` for PostgreSQL | Hold business rules; put the DSN, SQL or values in errors |
 | `cmd/server` | Wiring only: listener, `http.Server`, shutdown, choosing the repository | Hold rules or routes; run migrations |
@@ -74,9 +77,18 @@ Other layers are added with their lessons.
 
 ## API (lesson 2)
 - `POST /exercises` → 201; `GET /exercises/{id}` → 200; `GET /exercises?group=` → 200 `{"items":[...]}`. JSON fields: `id`, `name`, `group`.
-- Errors use `{"error":{"code","field"?,"message"}}`. Codes: `validation` (400), `invalid_json` (400), `not_found` (404), `too_large` (413), `unsupported_media_type` (415), `canceled` (499, only when the request context is done, i.e. the client hung up; debug log only; any other `context.Canceled` is a 500), `internal` (500).
+- Errors use `{"error":{"code","field"?,"message"}}`. A validation error also has `fields: [{field, message}]` with every broken field; `field` repeats the first. Codes: `validation` (400), `invalid_json` (400), `not_found` (404), `too_large` (413), `unsupported_media_type` (415), `canceled` (499, only when the request context is done, i.e. the client hung up; debug log only; any other `context.Canceled` is a 500), `internal` (500).
 - Every `Service` and `Repository` method takes a `context.Context` first.
 - Logs hold the route pattern, status, duration and request ID: never the URL, query, headers or body.
+
+## Accounts and the stored profile (lesson 12a)
+- `POST /auth/signup` (201, only with `ALLOW_SIGNUP=1`), `POST /auth/login` (200), `POST /auth/logout` and `/auth/logout-all` (204), `GET /me`, `POST /me/delete` `{password}` (204), `GET /me/profile`, `PUT /me/profile` (200 with the winning copy).
+- More codes: `bad_credentials` and `unauthorized` (401), `forbidden` (cross-origin), `signup_closed` and `wrong_password` (403), `conflict` (409), `rate_limited` (429; 5 attempts a minute, in memory).
+- Username: 3-32 of `a-z 0-9 . _ -`, lower-cased. Password: 12-128 bytes, hashed with argon2id. No password reset and no e-mail.
+- Session: random token in an `HttpOnly`, `SameSite=Lax` cookie, 30 days, extended by use. CSRF: `http.CrossOriginProtection`. The web app and `/api` must share one origin.
+- The server holds only the six profile fields and `saved_at` (milliseconds). Body fat, injuries, training answers, InBody, workouts and programs stay on the device.
+- Conflict: the newer `saved_at` wins, a tie keeps the server copy, and a time more than one day ahead is refused.
+- The device uploads only after the user agrees, and only to the account recorded in `sync_meta`. "Delete my data" clears that record and signs out; "Delete account" also removes the server data.
 
 ## Storage (lesson 3)
 - `DATABASE_URL` empty: the server uses memory. Set: PostgreSQL. The server never migrates; `go run ./cmd/migrate` does.
@@ -86,14 +98,14 @@ Other layers are added with their lessons.
 
 ## Offline (lesson 7)
 - The service worker (`web/src/sw.ts`) caches build files only. It has no route for `/api`, so API answers never enter Cache Storage.
-- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `profile` store (draft and saved profile) and the `inbody_measurements` store (version 4, keyed by measuring time) hold health data; the `workouts` and `programs` stores (version 5) hold personal data; the other stores hold exercise names.
+- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `sync_meta` store (version 6) holds the ID of the account that may sync. The `profile` store (draft and saved profile) and the `inbody_measurements` store (version 4, keyed by measuring time) hold health data; the `workouts` and `programs` stores (version 5) hold personal data; the other stores hold exercise names.
 - Network first: the device copy is used only for the `network` error. Any other error is shown.
 - A new version waits for the user to press Reload.
 
 ## Onboarding (lesson 8)
 - Page 1 is required, pages 2 and 3 can be skipped; "Not now" postpones the whole onboarding.
 - The draft is saved 400 ms after a change. "Delete my data" removes the draft, the profile, the measurements, workouts and programs in one transaction, not the exercise lists.
-- `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint.
+- `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint. Only `web/src/sync` sends profile data, field by field (`sync/profileApi.ts`).
 - The estimate is computed when shown, never stored.
 - Metric units only; injuries are tags, no free text. The birth year is the Christian-era year in both languages.
 

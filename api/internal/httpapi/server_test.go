@@ -10,7 +10,10 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"personaltrainer/api/internal/auth"
+	"personaltrainer/api/internal/profile"
 	"personaltrainer/api/internal/workout"
 )
 
@@ -24,7 +27,20 @@ func newTestHandler(t *testing.T, repo workout.Repository) (http.Handler, *bytes
 	}
 	logs := &bytes.Buffer{}
 	log := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	return NewHandler(workout.NewService(repo), log), logs
+	return NewHandler(testDeps(repo), log), logs
+}
+
+// testDeps wires memory repositories behind the exercise repository repo, with
+// sign-up open and a generous attempt limit.
+func testDeps(repo workout.Repository) Deps {
+	return Deps{
+		Exercises:    workout.NewService(repo),
+		Accounts:     auth.NewService(auth.NewMemoryRepository(), auth.NewHasher(), time.Now),
+		Profiles:     profile.NewService(profile.NewMemoryRepository(), time.Now),
+		Attempts:     auth.NewLimiter(100, time.Minute, time.Now),
+		AllowSignup:  true,
+		SecureCookie: true,
+	}
 }
 
 // send runs one request against h without a network and returns the recorded answer.

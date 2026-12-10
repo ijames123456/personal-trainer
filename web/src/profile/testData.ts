@@ -39,6 +39,7 @@ export function fakeStore(stored: Partial<Stored> = {}) {
     saveDraft: vi.fn<ProfileStore["saveDraft"]>(done),
     saveProfile: vi.fn<ProfileStore["saveProfile"]>(done),
     discardDraft: vi.fn<ProfileStore["discardDraft"]>(done),
+    adoptProfile: vi.fn<ProfileStore["adoptProfile"]>(() => Promise.resolve(true)),
     deleteAll: vi.fn<ProfileStore["deleteAll"]>(done),
   };
 }

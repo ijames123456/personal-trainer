@@ -6,6 +6,7 @@ import {
   PROFILE_STORE,
   PROGRAMS_STORE,
   requestResult,
+  SYNC_STORE,
   transactionDone,
   WORKOUTS_STORE,
   withDb,
@@ -44,7 +45,15 @@ export interface ProfileStore {
   saveProfile(profile: SavedProfile): Promise<void>;
   /** @returns when the draft is gone. */
   discardDraft(): Promise<void>;
-  /** @returns when the profile, draft, measurements, workouts and programs are gone. */
+  /**
+   * Takes body data from the account when it is newer than the device's.
+   * The training answers and body fat stay: the server does not have them.
+   * @param body - the body data of the account.
+   * @param savedAt - when it was saved.
+   * @returns false when an open draft stopped it, else true.
+   */
+  adoptProfile(body: EnergyInput, savedAt: number): Promise<boolean>;
+  /** @returns when the profile, draft, measurements, workouts, programs and account link are gone. */
   deleteAll(): Promise<void>;
 }
 
@@ -218,13 +227,44 @@ function write(factory: IDBFactory, work: (store: IDBObjectStore) => void): Prom
 }
 
 /**
+ * The read and the write share one transaction, so a save by the form cannot
+ * slip in between and be overwritten.
+ * @param db - the open database.
+ * @param body - the body data of the account.
+ * @param savedAt - when it was saved.
+ * @returns false when there is a draft, else true.
+ */
+async function adopt(db: IDBDatabase, body: EnergyInput, savedAt: number): Promise<boolean> {
+  const tx = db.transaction(PROFILE_STORE, "readwrite");
+  const done = transactionDone(tx);
+  const store = tx.objectStore(PROFILE_STORE);
+  const [draft, record] = await Promise.all([
+    requestResult<unknown>(store.get(DRAFT_KEY)),
+    requestResult<unknown>(store.get(PROFILE_KEY)),
+  ]);
+  const current = parseProfileRecord(record);
+  const blocked = parseDraftRecord(draft) !== undefined;
+  if (!blocked && (current === undefined || current.savedAt < savedAt)) {
+    const fat = current?.body.bodyFatPercent;
+    const profile: SavedProfile = {
+      body: fat === undefined ? body : { ...body, bodyFatPercent: fat },
+      prefs: current?.prefs ?? { equipment: [], injuries: [] },
+      savedAt,
+    };
+    store.put(profile, PROFILE_KEY);
+  }
+  await done;
+  return !blocked;
+}
+
+/**
  * Clears every store with health or personal data in one transaction, so
  * "delete" can never be half done. Exercise lists are neither and stay.
  * @param db - the open database.
  * @returns when the transaction is committed.
  */
 function clearHealthData(db: IDBDatabase): Promise<void> {
-  const names = [PROFILE_STORE, MEASUREMENTS_STORE, WORKOUTS_STORE, PROGRAMS_STORE];
+  const names = [PROFILE_STORE, MEASUREMENTS_STORE, WORKOUTS_STORE, PROGRAMS_STORE, SYNC_STORE];
   const tx = db.transaction(names, "readwrite");
   for (const name of names) tx.objectStore(name).clear();
   return transactionDone(tx);
@@ -250,6 +290,7 @@ export function indexedDbProfileStore(factory: IDBFactory): ProfileStore {
       write(factory, (store) => {
         store.delete(DRAFT_KEY);
       }),
+    adoptProfile: (body, savedAt) => withDb(factory, (db) => adopt(db, body, savedAt)),
     // Through the queue, so a waiting workout write cannot run after the clear.
     deleteAll: () => queueOf(factory)(() => withDb(factory, clearHealthData)),
   };

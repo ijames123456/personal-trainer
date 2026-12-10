@@ -41,6 +41,14 @@ export interface ApiError {
   code: string;
   field?: string;
   message: string;
+  /** Every broken field, when the server reports more than one. */
+  fields?: readonly FieldError[];
+}
+
+/** One broken field of a request. */
+export interface FieldError {
+  field: string;
+  message: string;
 }
 
 /**

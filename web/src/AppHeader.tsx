@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n/context";
 import { LanguageToggle } from "./i18n/LanguageToggle";
 import { ThemePicker } from "./theme/ThemePicker";
@@ -6,10 +6,12 @@ import { card, headerButton } from "./ui/classes";
 
 /**
  * The coloured bar on top of every screen: app name, language switch and the
- * button that opens the theme settings.
+ * button that opens the settings.
+ * @param props - children are shown in the open panel only, so they load nothing
+ * until the user asks for the settings.
  * @returns the bar, with the settings panel below it when open.
  */
-export function AppHeader() {
+export function AppHeader({ children }: Readonly<{ children?: ReactNode }>) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -36,10 +38,11 @@ export function AppHeader() {
         </div>
       </div>
       {/* Hidden, not removed: aria-controls must always point at an element. */}
-      <div id={panelId} hidden={!open} className="mx-auto max-w-md px-4 pt-4">
+      <div id={panelId} hidden={!open} className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
         <div className={card}>
           <ThemePicker />
         </div>
+        {open && children}
       </div>
     </header>
   );
