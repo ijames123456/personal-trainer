@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProfileGate } from "./ProfileGate";
 import { CURRENT_YEAR, PROFILE, fakeStore, filledValues } from "./testData";
@@ -63,6 +64,7 @@ describe("ProfileGate", () => {
 
     await press(user, "Edit");
     await press(user, "Cancel");
+    expect(store.discardDraft).toHaveBeenCalled();
     await press(user, "Delete my data");
     await press(user, "Delete profile and draft");
     expect(await screen.findByLabelText("Weight (kg)")).toHaveValue("");
@@ -113,10 +115,71 @@ describe("ProfileGate", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
-  it("shows the summary and no Cancel on first run", async () => {
+  it("starts with the summary when a profile is stored", async () => {
     renderGate(fakeStore({ profile: PROFILE }));
     expect(await screen.findByText("Your profile")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+
+  it("reopens an unfinished edit with Cancel and without Not now", async () => {
+    renderGate(fakeStore({ profile: PROFILE, draft: { step: 1, values: filledValues() } }));
+    expect(await screen.findByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Not now" })).not.toBeInTheDocument();
+  });
+
+  it("does not write a resumed draft before any change", async () => {
+    vi.useFakeTimers();
+    const store = fakeStore({ draft: { step: 1, values: filledValues() } });
+    render(
+      <StrictMode>
+        <ProfileGate store={store} currentYear={CURRENT_YEAR}>
+          <p>the app</p>
+        </ProfileGate>
+      </StrictMode>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.getByLabelText("Weight (kg)")).toHaveValue("70");
+    expect(store.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it("keeps what is on screen when deleting from the form fails", async () => {
+    const store = fakeStore();
+    store.deleteAll.mockRejectedValue(new Error("busy"));
+    const user = userEvent.setup();
+    renderGate(store);
+
+    await user.type(await screen.findByLabelText("Weight (kg)"), "70");
+    await press(user, "Delete my data");
+    await press(user, "Delete profile and draft");
+
+    expect(await screen.findByText(/Could not delete/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Weight (kg)")).toHaveValue("70");
+  });
+
+  it("shows the profile and a note when saving it fails", async () => {
+    const store = fakeStore({ draft: { step: 3, values: filledValues() } });
+    store.saveProfile.mockRejectedValue(new Error("full"));
+    const user = userEvent.setup();
+    renderGate(store);
+
+    await press(user, "Finish");
+
+    expect(await screen.findByText("Could not save on this device.")).toBeInTheDocument();
+    expect(screen.getByText("Your profile")).toBeInTheDocument();
+  });
+
+  it("says so when Not now cannot save, and can still delete", async () => {
+    const store = fakeStore();
+    store.saveDraft.mockRejectedValue(new Error("full"));
+    const user = userEvent.setup();
+    renderGate(store);
+
+    await user.type(await screen.findByLabelText("Weight (kg)"), "70");
+    await press(user, "Not now");
+    expect(await screen.findByText("Could not save on this device.")).toBeInTheDocument();
+
+    await press(user, "Delete my data");
+    await press(user, "Delete profile and draft");
+    expect(await screen.findByLabelText("Weight (kg)")).toHaveValue("");
   });
 
   it("keeps what was typed through Not now", async () => {

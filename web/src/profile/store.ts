@@ -145,6 +145,15 @@ function parseBody(value: unknown): EnergyInput | undefined {
 }
 
 /**
+ * @param value - a stored number from a select.
+ * @param accepts - true for a listed value.
+ * @returns true when the select can show it.
+ */
+function isListedNumber(value: unknown, accepts: (text: string) => boolean): value is number {
+  return isNumber(value) && accepts(String(value));
+}
+
+/**
  * @param value - the stored training answers.
  * @returns the answers; a missing one stays missing.
  */
@@ -153,8 +162,8 @@ function parsePrefs(value: unknown): TrainingPrefs {
   const { trainingDays, sessionMinutes } = v;
   const experience = choice(v["experience"], isExperience);
   return {
-    ...(isNumber(trainingDays) ? { trainingDays } : {}),
-    ...(isNumber(sessionMinutes) ? { sessionMinutes } : {}),
+    ...(isListedNumber(trainingDays, isTrainingDays) ? { trainingDays } : {}),
+    ...(isListedNumber(sessionMinutes, isSessionMinutes) ? { sessionMinutes } : {}),
     ...(experience === "" ? {} : { experience }),
     equipment: choices(v["equipment"], isEquipment),
     injuries: choices(v["injuries"], isInjury),

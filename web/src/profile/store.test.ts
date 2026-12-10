@@ -56,6 +56,22 @@ describe("profile store", () => {
     expect(await store.read()).toEqual({ draft: undefined, profile: undefined });
   });
 
+  // A draft write that already started cannot be cancelled. It stays harmless
+  // because IndexedDB runs these transactions in the order they were created.
+  it("does not bring back a draft written just before saving the profile", async () => {
+    const store = indexedDbProfileStore(new IDBFactory());
+    const late = store.saveDraft(DRAFT);
+    await Promise.all([late, store.saveProfile(PROFILE)]);
+    expect((await store.read()).draft).toBeUndefined();
+  });
+
+  it("does not bring back a draft written just before deleting", async () => {
+    const store = indexedDbProfileStore(new IDBFactory());
+    const late = store.saveDraft(DRAFT);
+    await Promise.all([late, store.deleteAll()]);
+    expect((await store.read()).draft).toBeUndefined();
+  });
+
   it("upgrades a version 2 database without losing the saved lists", async () => {
     const factory = new IDBFactory();
     await seedVersion2(factory);
@@ -79,6 +95,11 @@ describe("stored records", () => {
       step: 1,
       values: { sex: "", trainingDays: "", injuries: ["knee"] },
     });
+  });
+
+  it("drops numbers the selects cannot show", () => {
+    const prefs = { trainingDays: 99, sessionMinutes: 2.5 };
+    expect(parseProfileRecord({ ...PROFILE, prefs })?.prefs).toEqual({ equipment: [], injuries: [] });
   });
 
   it("loads a profile without session minutes", () => {

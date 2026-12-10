@@ -25,7 +25,8 @@ interface Props {
   onCancel: (() => void) | undefined;
   /** Set only before the first profile exists. */
   onNotNow: ((draft: Draft | undefined) => void) | undefined;
-  onDelete: () => void;
+  /** Gets what is on screen, to restore it when deleting fails. */
+  onDelete: (current: Draft | undefined) => void;
 }
 
 /**
@@ -146,6 +147,9 @@ export function OnboardingStepper(props: Readonly<Props>) {
     dispatch({ type: "skip" });
   }
 
+  // What would be lost if this form went away now.
+  const current = dirty ? { step, values } : initialDraft;
+
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-4">
       <p className="text-sm text-muted">Step {step} of 3</p>
@@ -187,13 +191,19 @@ export function OnboardingStepper(props: Readonly<Props>) {
           className={secondaryButton}
           onClick={() => {
             // Leaving cancels the pending autosave, so hand the draft over.
-            onNotNow(dirty ? { step, values } : initialDraft);
+            onNotNow(current);
           }}
         >
           Not now
         </button>
       )}
-      {(dirty || initialDraft !== undefined) && <DeleteData onDelete={props.onDelete} />}
+      {current !== undefined && (
+        <DeleteData
+          onDelete={() => {
+            props.onDelete(current);
+          }}
+        />
+      )}
     </main>
   );
 }

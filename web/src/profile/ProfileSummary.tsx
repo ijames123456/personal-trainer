@@ -1,6 +1,6 @@
 import { estimateEnergy } from "../energy/estimate";
 import type { EnergyEstimate, EnergyField, Range, WarningCode } from "../energy/types";
-import { card, heading, secondaryButton } from "../ui/classes";
+import { card, errorText, heading, secondaryButton } from "../ui/classes";
 import { DeleteData } from "./DeleteData";
 import type { SavedProfile } from "./types";
 
@@ -79,7 +79,7 @@ export function ProfileSummary({ profile, currentYear, note, onEdit, onDelete }:
   return (
     <section className={`${card} flex flex-col gap-3`}>
       <h2 className={heading}>Your profile</h2>
-      {note !== undefined && <output className="block text-sm text-danger">{note}</output>}
+      {note !== undefined && <output className={errorText}>{note}</output>}
       {result.ok ? (
         <Estimate estimate={result.estimate} />
       ) : (

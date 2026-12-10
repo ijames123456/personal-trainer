@@ -17,7 +17,7 @@ last_verified: 2026-12-10
 | ส่วน | สถานะ |
 |---|---|
 | `web/`: lint, typecheck, build | ✅ |
-| `web/`: `npm test` 134 test ใน 17 ไฟล์ | ✅ |
+| `web/`: `npm test` 142 test ใน 17 ไฟล์ | ✅ |
 | mutation 6 จุด (ข้อ 6) ทำให้ test ล้ม แล้วคืนค่า | ✅ |
 | Edge headless + `npm run preview`: draft อยู่หลัง reload, ปิด server แล้วยังกรอกต่อและเห็น TDEE, Delete แล้ว store ว่าง | ✅ |
 | ดูภาพธีมสว่างและมืด กว้าง 390px | ✅ |
@@ -88,10 +88,12 @@ useEffect(() => {
   if (!dirty) return undefined;
   const timer = setTimeout(save, 400);
   return () => clearTimeout(timer);
-}, [dirty, step, values]);
+}, [dirty, step, values, onSaveDraft]);
 ```
 
 พิมพ์ต่อ cleanup ยกเลิก timer เก่า จึงเขียนครั้งเดียวเมื่อหยุดพิมพ์ cleanup ยังทำงานตอน unmount: ก่อนบันทึก profile หรือลบ Gate เปลี่ยนเป็น `loading` ก่อน timer ที่ค้างจึงไม่เขียน draft กลับมา
+
+cleanup ยกเลิกได้แค่ timer ที่ยังไม่ทำงาน การเขียนที่เริ่มไปแล้วยังจบได้ แต่ไม่ทับงานทีหลัง เพราะ IndexedDB รัน transaction แบบ `readwrite` บน store เดียวกันตามลำดับที่สร้าง
 
 `onSaveDraft` ต้องเป็นฟังก์ชันตัวเดิมทุก render (`useCallback`) ไม่อย่างนั้น effect เริ่มใหม่ทุกครั้ง
 
@@ -131,7 +133,7 @@ cd web && npm run build && npm run preview   # http://localhost:4173
 ## 7. ข้อจำกัดที่ยังเหลือ
 
 - ค่าสูตรยังไม่ได้ตรวจกับแหล่งอ้างอิง (บทที่ 6)
-- แท็บเก่าบล็อกการ upgrade เป็น version 3: อ่านไม่ได้ ขึ้นข้อความ แต่ไม่บอกให้ปิดแท็บเก่า
+- แท็บเก่าที่ยังรันโค้ด version 2 หลังฐานข้อมูล upgrade แล้ว จะเปิดไม่ได้ (`VersionError`) list ออฟไลน์ของแท็บนั้นใช้ไม่ได้จนกว่าจะ reload
 - ปิดแอปภายใน 400 ms หลังพิมพ์ ตัวอักษรล่าสุดอาจหาย
 - สองแท็บกรอกพร้อมกัน อันที่เขียนทีหลังชนะ
 - หลังกด "Not now" แล้ว reload จะเปิด onboarding อีกครั้ง ถ้ามี draft
@@ -163,7 +165,7 @@ cd web && npm run build && npm run preview   # http://localhost:4173
 3. เก็บสิ่งที่พิมพ์ค้างได้ และไม่เจอ `Number("") === 0`
 4. ฟอร์มว่างจะ autosave ทับของเก่า และ `useReducer` อ่านค่าเริ่มต้นครั้งเดียว
 5. คำนวณใหม่ได้เสมอ เก็บข้อมูลสุขภาพน้อยลง และไม่ค้างค่าจากสูตรเก่า
-6. เขียนทุกตัวอักษร และเขียน draft กลับหลังบันทึกหรือลบแล้ว
+6. กันการเขียนทุกตัวอักษร และกัน timer ที่ค้างเขียน draft กลับหลังบันทึกหรือลบ (การเขียนที่เริ่มแล้วปลอดภัยเพราะลำดับ transaction)
 7. ไม่ให้เกิดสถานะครึ่งทาง: มี profile และ draft ค้างพร้อมกัน
 8. เครื่องที่เป็น version 2 แล้วจะไม่รันขั้นเก่าอีก
 9. backup ของระบบ, browser หรือแอปบนหน้าจออื่น และรายการ Exercise (ตั้งใจเก็บไว้)

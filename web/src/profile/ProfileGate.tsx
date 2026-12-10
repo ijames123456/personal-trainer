@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { card, primaryButton } from "../ui/classes";
+import { card, errorText, primaryButton } from "../ui/classes";
+import { DeleteData } from "./DeleteData";
 import { OnboardingStepper } from "./OnboardingStepper";
 import { valuesFromProfile } from "./parse";
 import { ProfileSummary } from "./ProfileSummary";
@@ -8,6 +9,7 @@ import type { Draft, SavedProfile } from "./types";
 
 const CANNOT_READ = "This device cannot save; your data stays only until you close the page.";
 const CANNOT_SAVE = "Could not save on this device.";
+const CANNOT_DISCARD = "Could not discard the changes on this device.";
 const CANNOT_DELETE = "Could not delete the data on this device. Try again.";
 
 /** Which screen is shown. */
@@ -96,7 +98,7 @@ export function ProfileGate(props: Readonly<Props>) {
    */
   function handleCancel(previous: SavedProfile) {
     const ready: Mode = { kind: "ready", profile: previous };
-    run(() => store.discardDraft(), ready, { ...ready, note: CANNOT_SAVE });
+    run(() => store.discardDraft(), ready, { ...ready, note: CANNOT_DISCARD });
   }
 
   /**
@@ -139,8 +141,9 @@ export function ProfileGate(props: Readonly<Props>) {
               }
         }
         onNotNow={previous === undefined ? handleNotNow : undefined}
-        onDelete={() => {
-          handleDelete(mode);
+        onDelete={(current) => {
+          // On failure the stepper mounts again, so give it what is on screen now.
+          handleDelete({ ...mode, draft: current });
         }}
       />
     );
@@ -164,7 +167,7 @@ export function ProfileGate(props: Readonly<Props>) {
           />
         ) : (
           <section className={card}>
-            {mode.note !== undefined && <output className="mb-2 block text-sm text-danger">{mode.note}</output>}
+            {mode.note !== undefined && <output className={errorText}>{mode.note}</output>}
             <button
               type="button"
               className={primaryButton}
@@ -174,6 +177,15 @@ export function ProfileGate(props: Readonly<Props>) {
             >
               Set up your profile
             </button>
+            {mode.draft !== undefined && (
+              <div className="mt-3">
+                <DeleteData
+                  onDelete={() => {
+                    handleDelete(mode);
+                  }}
+                />
+              </div>
+            )}
           </section>
         )}
       </div>
