@@ -2,9 +2,11 @@
 // call returns a request that fires events, so we wrap it once here.
 
 export const DB_NAME = "personal-trainer";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 export const LISTS_STORE = "exercise_lists";
 export const EXERCISES_STORE = "exercises";
+/** Health data: the onboarding draft and the saved profile. */
+export const PROFILE_STORE = "profile";
 
 /**
  * Turns an IndexedDB request into a promise.
@@ -50,6 +52,8 @@ export function transactionDone(tx: IDBTransaction): Promise<void> {
 function upgrade(db: IDBDatabase, oldVersion: number) {
   if (oldVersion < 1) db.createObjectStore(LISTS_STORE, { keyPath: "group" });
   if (oldVersion < 2) db.createObjectStore(EXERCISES_STORE, { keyPath: "id" });
+  // No keyPath: there are only two records, written under fixed keys.
+  if (oldVersion < 3) db.createObjectStore(PROFILE_STORE);
 }
 
 /**
@@ -90,4 +94,19 @@ function closeOnUpgrade(db: IDBDatabase): IDBDatabase {
     db.close();
   };
   return db;
+}
+
+/**
+ * Runs `work` on an open database and always closes it afterwards.
+ * @param factory - the IndexedDB factory.
+ * @param work - what to do with the database.
+ * @returns what `work` returned.
+ */
+export async function withDb<T>(factory: IDBFactory, work: (db: IDBDatabase) => Promise<T>): Promise<T> {
+  const db = await openDb(factory);
+  try {
+    return await work(db);
+  } finally {
+    db.close();
+  }
 }

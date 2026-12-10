@@ -1,0 +1,163 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ProfileGate } from "./ProfileGate";
+import { CURRENT_YEAR, PROFILE, fakeStore, filledValues } from "./testData";
+
+/**
+ * @param store - the fake device.
+ * @returns the rendered gate around a placeholder app.
+ */
+function renderGate(store: ReturnType<typeof fakeStore>) {
+  return render(
+    <ProfileGate store={store} currentYear={CURRENT_YEAR}>
+      <p>the app</p>
+    </ProfileGate>,
+  );
+}
+
+/**
+ * @param user - the fake user.
+ * @returns when page 1 is filled in.
+ */
+async function fillBody(user: UserEvent) {
+  await user.type(await screen.findByLabelText("Weight (kg)"), "70");
+  await user.type(screen.getByLabelText("Height (cm)"), "170");
+  await user.type(screen.getByLabelText("Birth year"), "1996");
+  await user.selectOptions(screen.getByLabelText("Sex (for the formula only)"), "male");
+  await user.selectOptions(screen.getByLabelText("Activity level"), "moderate");
+  await user.selectOptions(screen.getByLabelText("Goal"), "maintain");
+}
+
+/**
+ * @param user - the fake user.
+ * @param name - the button's text.
+ * @returns when it was clicked.
+ */
+async function press(user: UserEvent, name: string) {
+  await user.click(await screen.findByRole("button", { name }));
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("ProfileGate", () => {
+  it("goes from an empty device to a TDEE range without any request", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const store = fakeStore();
+    const user = userEvent.setup();
+    renderGate(store);
+
+    await fillBody(user);
+    expect(screen.queryByText("the app")).not.toBeInTheDocument();
+    await press(user, "Next");
+    await press(user, "Skip");
+    await press(user, "Skip");
+
+    // TDEE and target: equal for the "maintain" goal.
+    expect(await screen.findAllByText("2,507 (2,129–2,914)")).toHaveLength(2);
+    expect(screen.getByText("the app")).toBeInTheDocument();
+    expect(store.saveProfile).toHaveBeenCalledWith({ ...PROFILE, savedAt: expect.any(Number) as number });
+
+    await press(user, "Edit");
+    await press(user, "Cancel");
+    await press(user, "Delete my data");
+    await press(user, "Delete profile and draft");
+    expect(await screen.findByLabelText("Weight (kg)")).toHaveValue("");
+    expect(store.deleteAll).toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("stays on page 1 and saves nothing when a field is wrong", async () => {
+    const store = fakeStore();
+    const user = userEvent.setup();
+    renderGate(store);
+
+    await press(user, "Next");
+
+    expect(screen.getByText("Step 1 of 3")).toBeInTheDocument();
+    expect(screen.getAllByText("is required")).toHaveLength(6);
+    expect(store.saveProfile).not.toHaveBeenCalled();
+  });
+
+  it("saves the draft only after a pause, and not after leaving", async () => {
+    const store = fakeStore();
+    const view = renderGate(store);
+    const weight = await screen.findByLabelText("Weight (kg)");
+    vi.useFakeTimers();
+
+    fireEvent.change(weight, { target: { value: "70" } });
+    act(() => {
+      vi.advanceTimersByTime(399);
+    });
+    expect(store.saveDraft).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(store.saveDraft).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(weight, { target: { value: "71" } });
+    view.unmount();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(store.saveDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("resumes a draft on its page with its values", async () => {
+    const draft = { step: 2 as const, values: { ...filledValues(), sessionMinutes: "45" } };
+    renderGate(fakeStore({ draft }));
+
+    expect(await screen.findByText("Step 2 of 3")).toBeInTheDocument();
+    expect(screen.getByLabelText("Minutes per session")).toHaveValue("45");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+  });
+
+  it("shows the summary and no Cancel on first run", async () => {
+    renderGate(fakeStore({ profile: PROFILE }));
+    expect(await screen.findByText("Your profile")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+
+  it("keeps what was typed through Not now", async () => {
+    const store = fakeStore();
+    const user = userEvent.setup();
+    renderGate(store);
+
+    await user.type(await screen.findByLabelText("Weight (kg)"), "70");
+    await press(user, "Not now");
+
+    expect(await screen.findByText("the app")).toBeInTheDocument();
+    expect(store.saveDraft).toHaveBeenLastCalledWith(
+      expect.objectContaining({ values: expect.objectContaining({ weightKg: "70" }) as unknown }),
+    );
+    await press(user, "Set up your profile");
+    expect(screen.getByLabelText("Weight (kg)")).toHaveValue("70");
+  });
+
+  it("still lets the user onboard when storage cannot be read", async () => {
+    const store = fakeStore();
+    store.read.mockRejectedValue(new Error("no storage"));
+    renderGate(store);
+    expect(await screen.findByText(/This device cannot save/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Weight (kg)")).toBeInTheDocument();
+  });
+
+  it("says so when deleting fails", async () => {
+    const store = fakeStore({ profile: PROFILE });
+    store.deleteAll.mockRejectedValue(new Error("busy"));
+    const user = userEvent.setup();
+    renderGate(store);
+
+    await press(user, "Delete my data");
+    await press(user, "Delete profile and draft");
+
+    expect(await screen.findByText(/Could not delete/)).toBeInTheDocument();
+    expect(screen.getByText("Your profile")).toBeInTheDocument();
+  });
+
+  it("asks for an update when the profile is out of range this year", async () => {
+    renderGate(fakeStore({ profile: { ...PROFILE, body: { ...PROFILE.body, birthYear: 1925 } } }));
+    expect(await screen.findByText("Please update: birth year.")).toBeInTheDocument();
+  });
+});

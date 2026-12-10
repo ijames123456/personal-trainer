@@ -23,6 +23,9 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Calorie target** | TDEE adjusted for the goal |
 | **Energy estimate** | BMR, TDEE, calorie target and protein, each as low/point/high |
 | **Warning code** | A fixed string naming a safety or accuracy rule that applied |
+| **Draft** | An unfinished onboarding: the page and the raw form text (`web/src/profile`) |
+| **Training preferences** | Optional answers: days per week, minutes, experience, equipment, injury tags |
+| **Saved profile** | The finished onboarding on the device: body data and training preferences, never the estimate |
 
 Workout, Set, Program, Measurement and Coach are not in the code yet. Define them when work on them starts.
 
@@ -74,13 +77,19 @@ Other layers are added with their lessons.
 
 ## Offline (lesson 7)
 - The service worker (`web/src/sw.ts`) caches build files only. It has no route for `/api`, so API answers never enter Cache Storage.
-- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. So far it holds exercise names only, no health data.
+- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `profile` store holds health data (draft and saved profile); the other stores hold exercise names.
 - Network first: the device copy is used only for the `network` error. Any other error is shown.
 - A new version waits for the user to press Reload.
 
+## Onboarding (lesson 8)
+- Page 1 is required, pages 2 and 3 can be skipped; "Not now" postpones the whole onboarding.
+- The draft is saved 400 ms after a change. "Delete my data" removes the draft and the profile, not the exercise lists.
+- `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint.
+- The estimate is computed when shown, never stored.
+- Metric units only; injuries are tags, no free text.
+
 ## Planned direction (not built, pending approval in PROJECT_STATE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
-- Onboarding collects weight, height, birth year, sex for the formula, activity level and goal. It calculates with `web/src/energy` (lesson 6).
 - The InBody CSV export is read in the browser, never uploaded. All columns are kept.
 - Calorie and protein numbers are estimates and are shown as ranges. The app gives no medical advice.
 - The AI coach is written in Go as `api/internal/coach`, added after the Go and React lessons. There is no separate `agent/` service.

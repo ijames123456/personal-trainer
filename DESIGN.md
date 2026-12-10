@@ -56,6 +56,11 @@ System font stack (Tailwind default), so Thai text uses the phone's own font wit
 | Card | `card`, with a `heading` when it needs a title |
 | Text input, select | `control`, full width, `label` above |
 | Primary button | `primaryButton`, full width, one per form |
+| Secondary button | `secondaryButton`: Back, Skip, Cancel, Edit, Not now |
+| Destructive button | `dangerButton`; deleting asks for a second tap in place, no `window.confirm` |
+| Checkbox group | `fieldset` with a `legend`; each row is `checkboxRow` (44px) |
+| Stepper | "Step n of 3", a page heading that takes focus, one primary button per page |
+| Health data note | `muted` `text-sm`: where the data is kept and that it is not encrypted |
 | List | Rows split by `divide-line`; long names wrap (`wrap-anywhere`), never truncate |
 | Error | `errorText` in an `<output>` next to what failed |
 | Offline note | `muted` `text-sm` sentence in an `<output>` next to the saved data |

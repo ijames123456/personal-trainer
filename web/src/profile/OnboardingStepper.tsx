@@ -1,0 +1,199 @@
+import { useEffect, useReducer, useRef, useState, type SubmitEvent } from "react";
+import { card, errorText, primaryButton, secondaryButton } from "../ui/classes";
+import { BodyPage } from "./BodyPage";
+import { DeleteData } from "./DeleteData";
+import { ExtrasPage } from "./ExtrasPage";
+import { toProfile } from "./parse";
+import { clearPage, initOnboarding, onboardingReducer, type OnboardingAction, type OnboardingState } from "./reducer";
+import { TrainingPage } from "./TrainingPage";
+import type { Draft, DraftValues, SavedProfile, Step } from "./types";
+
+/** Wait this long after the last change before writing the draft. */
+const DRAFT_SAVE_DELAY_MS = 400;
+
+const TITLES: Readonly<Record<Step, string>> = { 1: "About you", 2: "Your training", 3: "Extras" };
+
+interface Props {
+  initialDraft: Draft | undefined;
+  currentYear: number;
+  /** A problem to tell the user about, such as storage that cannot be read. */
+  note: string | undefined;
+  /** Must keep the same identity between renders: the autosave depends on it. */
+  onSaveDraft: (draft: Draft) => Promise<void>;
+  onFinish: (profile: SavedProfile) => void;
+  /** Set only while editing a saved profile. */
+  onCancel: (() => void) | undefined;
+  /** Set only before the first profile exists. */
+  onNotNow: ((draft: Draft | undefined) => void) | undefined;
+  onDelete: () => void;
+}
+
+/**
+ * @param state - the stepper state.
+ * @param dispatch - sends an action to the reducer.
+ * @returns the fields of the current page.
+ */
+function currentPage(state: OnboardingState, dispatch: (action: OnboardingAction) => void) {
+  const { values, errors } = state;
+  switch (state.step) {
+    case 1:
+      return (
+        <BodyPage
+          values={values}
+          errors={errors}
+          onEdit={(change) => {
+            dispatch({ type: "edit", change });
+          }}
+        />
+      );
+    case 2:
+      return (
+        <TrainingPage
+          values={values}
+          onEdit={(change) => {
+            dispatch({ type: "edit", change });
+          }}
+          onToggle={(value) => {
+            dispatch({ type: "toggleEquipment", value });
+          }}
+        />
+      );
+    case 3:
+      return (
+        <ExtrasPage
+          values={values}
+          errors={errors}
+          onEdit={(change) => {
+            dispatch({ type: "edit", change });
+          }}
+          onToggle={(value) => {
+            dispatch({ type: "toggleInjury", value });
+          }}
+        />
+      );
+  }
+}
+
+/**
+ * The three-page onboarding form. It saves a draft as the user types and
+ * reports a finished profile; it never stores the profile itself.
+ * @param props - see Props.
+ * @returns the form.
+ */
+export function OnboardingStepper(props: Readonly<Props>) {
+  const { initialDraft, currentYear, onSaveDraft, onFinish, onNotNow } = props;
+  const [state, dispatch] = useReducer(onboardingReducer, { draft: initialDraft, currentYear }, initOnboarding);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { step, values, dirty } = state;
+
+  // Screen readers and keyboards start at the top of the new page.
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [step]);
+
+  // Debounce: every change restarts the timer. The cleanup also runs on
+  // unmount, so a finished or deleted onboarding is not written back.
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const timer = setTimeout(() => {
+      onSaveDraft({ step, values }).then(
+        () => {
+          setSaveFailed(false);
+        },
+        () => {
+          setSaveFailed(true);
+        },
+      );
+    }, DRAFT_SAVE_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [dirty, step, values, onSaveDraft]);
+
+  /**
+   * Reports the profile, or goes to the first page that still has errors.
+   * @param finalValues - the values to turn into a profile.
+   */
+  function finish(finalValues: DraftValues) {
+    const result = toProfile(finalValues, currentYear, Date.now());
+    if (result.ok) {
+      onFinish(result.profile);
+      return;
+    }
+    dispatch({ type: "reject", step: result.step, errors: result.errors });
+  }
+
+  /**
+   * Enter and the main button: next page, or finish on the last one.
+   * @param event - the submit event of the form.
+   */
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (step === 3) {
+      finish(values);
+      return;
+    }
+    dispatch({ type: "next" });
+  }
+
+  /** Leaves out the answers of an optional page. */
+  function handleSkip() {
+    if (step === 3) {
+      finish(clearPage(values, step));
+      return;
+    }
+    dispatch({ type: "skip" });
+  }
+
+  return (
+    <main className="mx-auto flex max-w-md flex-col gap-4 p-4">
+      <p className="text-sm text-muted">Step {step} of 3</p>
+      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold">
+        {TITLES[step]}
+      </h1>
+      {props.note !== undefined && <output className={errorText}>{props.note}</output>}
+      <form onSubmit={handleSubmit} noValidate className={`${card} flex flex-col gap-3`}>
+        {currentPage(state, dispatch)}
+        <button type="submit" className={primaryButton}>
+          {step === 3 ? "Finish" : "Next"}
+        </button>
+        {step > 1 && (
+          <button type="button" className={secondaryButton} onClick={handleSkip}>
+            Skip
+          </button>
+        )}
+        {step > 1 && (
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() => {
+              dispatch({ type: "back" });
+            }}
+          >
+            Back
+          </button>
+        )}
+      </form>
+      {saveFailed && <output className={errorText}>Could not save the draft on this device.</output>}
+      {props.onCancel !== undefined && (
+        <button type="button" className={secondaryButton} onClick={props.onCancel}>
+          Cancel
+        </button>
+      )}
+      {onNotNow !== undefined && (
+        <button
+          type="button"
+          className={secondaryButton}
+          onClick={() => {
+            // Leaving cancels the pending autosave, so hand the draft over.
+            onNotNow(dirty ? { step, values } : initialDraft);
+          }}
+        >
+          Not now
+        </button>
+      )}
+      {(dirty || initialDraft !== undefined) && <DeleteData onDelete={props.onDelete} />}
+    </main>
+  );
+}

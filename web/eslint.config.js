@@ -24,6 +24,15 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["error", { allowConstantExport: true }],
+      // The app handles health data: nothing may reach the console.
+      "no-console": "error",
+    },
+  },
+  {
+    // Profile data stays on the device, so this folder may not reach the API.
+    files: ["src/profile/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: ["**/api/*", "**/api"] }],
     },
   },
   {

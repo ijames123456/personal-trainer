@@ -1,5 +1,5 @@
 // The device copy of what the API answered. Exercise names are not health data.
-import { EXERCISES_STORE, LISTS_STORE, openDb, requestResult, transactionDone } from "../storage/db";
+import { EXERCISES_STORE, LISTS_STORE, requestResult, transactionDone, withDb } from "../storage/db";
 import { parseExercise, parseList } from "./api";
 import type { Exercise, MuscleGroup } from "./types";
 
@@ -7,21 +7,6 @@ import type { Exercise, MuscleGroup } from "./types";
 export interface SavedList {
   items: Exercise[];
   savedAt: number;
-}
-
-/**
- * Runs `work` on an open database and always closes it afterwards.
- * @param factory - the IndexedDB factory.
- * @param work - what to do with the database.
- * @returns what `work` returned.
- */
-async function withDb<T>(factory: IDBFactory, work: (db: IDBDatabase) => Promise<T>): Promise<T> {
-  const db = await openDb(factory);
-  try {
-    return await work(db);
-  } finally {
-    db.close();
-  }
 }
 
 /**

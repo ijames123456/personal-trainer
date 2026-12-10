@@ -33,5 +33,19 @@ export const primaryButton =
   focusRing +
   " disabled:opacity-60";
 
+/** Back, Skip, Cancel and other actions beside the main one. */
+export const secondaryButton =
+  "h-11 w-full rounded-lg border border-control bg-surface px-4 font-semibold " + focusRing;
+
+/** An action that destroys data. */
+export const dangerButton =
+  "h-11 w-full rounded-lg border border-danger bg-surface px-4 font-semibold text-danger " + focusRing;
+
+/** A checkbox with its text; the whole 44px row can be tapped. */
+export const checkboxRow = "flex min-h-11 items-center gap-3";
+
+/** The box itself. */
+export const checkbox = "size-5 accent-accent " + focusRing;
+
 /** Error text under a field or a form. */
 export const errorText = "mt-1 block text-sm text-danger";
