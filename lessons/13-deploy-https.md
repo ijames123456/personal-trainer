@@ -26,7 +26,7 @@ last_verified: 2026-12-10
 | Edge headless: หน้าแรกแสดงผลผ่าน `https://localhost` (ข้ามการตรวจ certificate), cookie `__Host-` ใช้ได้บน `http://localhost` | ✅ |
 | VPS จริง, domain, certificate จริง, HSTS, cron | ⏭️ ผู้เรียนทำ |
 | iPhone จริง, Safari | ⏭️ ผู้เรียนทำ |
-| `.github/workflows/docker.yml` บน GitHub | ⏭️ ยังไม่เคยรัน |
+| `.github/workflows/docker.yml` บน GitHub | ✅ (PR #26) |
 
 ## 1. Learning Objectives
 

@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 13
 
 ## Current
-- บทที่ 13: เขียนแล้วใน branch `worktree-lesson-13-deploy` (ยังไม่ commit, ยังไม่เปิด PR, ยังไม่ Opus review); VPS จริงและ iPhone รอผู้เรียนทำ
+- บทที่ 13: เขียนแล้วใน branch `worktree-lesson-13-deploy` ; PR #26; Opus review 1 รอบ: ไม่พบบั๊ก blocking, แก้ risk เรื่อง IPv6 และ nit แล้ว (คงไว้: Caddy รันเป็น root, backup เก็บ 7 วันตามที่อนุมัติ); CI ผ่านครบ; ยังไม่ merge; VPS จริงและ iPhone รอผู้เรียนทำ
 - บทที่ 12a: เขียนแล้วใน branch `worktree-lesson-12a-auth-profile`; PR #24; Opus review รอบ 1 พบบั๊ก 1 (การ์ดบัญชีค้างหลังลบข้อมูล) กับ risk/nit: แก้แล้ว ยกเว้นการ scan map ของตัวจำกัด และ draft ที่พิมพ์ไม่ถึง 400 ms ก่อน sync; merge แล้ว (`191069a`)
 - Redesign ของ `web/`: font Anuphan + Kanit, 3 ธีมสี (ember/volt/electric) พร้อมหน้าตั้งค่า อยู่ใน branch `worktree-web-redesign-themes` (PR #23; Opus review 2 รอบ: แก้บั๊ก accessibility 1 ข้อและ nit แล้ว; merge ตามคำสั่งผู้เรียน; `npm test` 209 ผ่าน, contrast 40 คู่ผ่าน; ยังไม่ได้ลอง iPhone, จอนำเข้า, ความลื่นของการ fade)
 - บทที่ 11: PR #22 (branch `worktree-lesson-11-workout-log`); Opus review รอบ 1 พบบั๊ก 2 ข้อ (บันทึกโปรแกรมซ้ำ, ข้อความ busy ผิดจังหวะ), risk 3, nit 8: แก้แล้ว ยกเว้น nit เรื่อง focus หลังปิด editor (`npm test` 248 ผ่าน, lint, typecheck, build ผ่าน, mutation อีก 5 จุดถูกจับ); รอบ 2 (เฉพาะ diff ที่แก้): ไม่พบบั๊ก; แก้ risk เรื่อง focus บน Safari และตำแหน่งปุ่มยืนยัน, nit 1 ข้อ, แก้ข้อความในบท; merge แล้ว (`0371ca1`)
@@ -54,7 +54,7 @@
 - 2026-12-10: บทที่ 11 เขียนแล้ว (Exercise "ครั้งก่อน" ทำโดย Claude ตามคำขอผู้เรียน); ใน `web/`: lint, typecheck, build ผ่าน, `npm test` 244 ผ่าน, mutation 9 จุดทำให้ test ล้มจริง; Edge headless + preview ด้วยข้อมูลสังเคราะห์: โปรแกรม, บันทึกเซ็ต, reload ตอน offline, จบ, ไทย, 360px, ลบข้อมูล; `npm audit --audit-level=high` พบแค่ระดับ moderate (ไม่ได้เพิ่ม dependency); ไม่ได้ทำ: iPhone, CI, Opus review; ไม่ได้แก้ Go จึงไม่ได้รัน test ของ Go
 - 2026-12-10: บทที่ 12a เขียนแล้ว (Exercise ออกจากระบบทุกเครื่อง ทำโดย Claude ตามคำขอผู้เรียน); Go: gofmt, vet, golangci-lint, govulncheck, test, integration (Postgres 17 container ชั่วคราว), `-race` (ข้าม integration) ผ่าน; web: lint, typecheck, build, `npm test` 265 ผ่าน; mutation 9 จุดถูกจับ; Edge headless + preview ผ่านด้วยข้อมูลสังเคราะห์; `npm audit` พบแค่ moderate; `go` ใน `go.mod` ขึ้นเป็น 1.26.0 (x/crypto ต้องการ); ไม่ได้ทำ: iPhone, Safari; หลังเปิด PR #24: Opus review 2 รอบ (รอบ 2 พบแค่ nit), CI และ CodeQL ผ่านครบที่ 9ceeddc
 
-- 2026-12-10: บทที่ 13 เขียนแล้ว (Exercise สถานะ storage + backup/restore ทำโดย Claude ตามคำขอผู้เรียน); Go: gofmt, vet, golangci-lint, govulncheck, test, `-race`, integration ผ่าน; web: lint, typecheck, build, `npm test` 269 ผ่าน; mutation 5 จุดถูกจับ; stack ในเครื่องผ่าน HTTPS ด้วยข้อมูลสังเคราะห์ (header, cookie, 429, DB ไม่ migrate, backup/restore); ไม่ได้ทำ: VPS, certificate จริง, iPhone, Safari, CI
+- 2026-12-10: บทที่ 13 เขียนแล้ว (Exercise สถานะ storage + backup/restore ทำโดย Claude ตามคำขอผู้เรียน); Go: gofmt, vet, golangci-lint, govulncheck, test, `-race`, integration ผ่าน; web: lint, typecheck, build, `npm test` 269 ผ่าน; mutation 5 จุดถูกจับ; stack ในเครื่องผ่าน HTTPS ด้วยข้อมูลสังเคราะห์ (header, cookie, 429, DB ไม่ migrate, backup/restore); ไม่ได้ทำ: VPS, certificate จริง, iPhone, Safari (CI ผ่านหลังเปิด PR)
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
