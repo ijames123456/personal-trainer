@@ -87,8 +87,11 @@ func loadVectors(t *testing.T) vectorFile {
 	if err := dec.Decode(&f); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.Estimates) < 9 || len(f.Validation) < 5 || len(f.LossRate) < 4 || len(f.LeanMass) < 4 {
+	if len(f.Estimates) < 11 || len(f.Validation) < 5 || len(f.LossRate) < 4 || len(f.LeanMass) < 4 {
 		t.Fatal("vector file has too few cases")
+	}
+	if f.Version != 1 {
+		t.Fatalf("vector file version = %d, want 1", f.Version)
 	}
 	return f
 }
@@ -115,6 +118,10 @@ func toWire(r energy.Range) wireRange { return wireRange(r) }
 // checkEstimate computes one case and compares every field with want.
 func checkEstimate(t *testing.T, in vectorInput, year int, want wireEstimate) {
 	t.Helper()
+	// A missing "want" key decodes to zero values, so refuse it by name.
+	if want.Method == "" {
+		t.Fatal("case has no expected values")
+	}
 	p, now, err := newProfile(t, in, year)
 	if err != nil {
 		t.Fatal(err)

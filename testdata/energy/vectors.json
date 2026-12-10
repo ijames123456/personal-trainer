@@ -118,6 +118,32 @@
         "protein_g": { "low": 480, "point": 600, "high": 660 },
         "warnings": ["protein_based_on_total_weight"]
       }
+    },
+    {
+      "name": "floor above TDEE, target stays at TDEE",
+      "current_year": 2026,
+      "input": { "weight_kg": 45, "height_cm": 150, "birth_year": 1946, "sex": "female", "activity_level": "sedentary", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 20,
+        "bmr_kcal": { "low": 744, "point": 827, "high": 909 },
+        "tdee_kcal": { "low": 828, "point": 992, "high": 1171 },
+        "target_kcal": { "low": 828, "point": 992, "high": 1171 },
+        "protein_g": { "low": 72, "point": 90, "high": 99 },
+        "warnings": ["floor_applied", "target_below_general_minimum"]
+      }
+    },
+    {
+      "name": "unspecified lose, floor 1350",
+      "current_year": 2026,
+      "input": { "weight_kg": 60, "height_cm": 165, "birth_year": 1976, "sex": "unspecified", "activity_level": "sedentary", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 22,
+        "bmr_kcal": { "low": 1173, "point": 1303, "high": 1434 },
+        "tdee_kcal": { "low": 1305, "point": 1564, "high": 1846 },
+        "target_kcal": { "low": 1305, "point": 1350, "high": 1546 },
+        "protein_g": { "low": 96, "point": 120, "high": 132 },
+        "warnings": ["floor_applied"]
+      }
     }
   ],
   "validation": [

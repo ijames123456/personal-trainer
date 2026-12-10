@@ -32,6 +32,15 @@ function isInRange(value: number, min: number, max: number): boolean {
 }
 
 /**
+ * @param birthYear - the year of birth.
+ * @param currentYear - the year used to work out the age.
+ * @returns true for a whole year (Go uses an int) giving an accepted age.
+ */
+function isBirthYear(birthYear: number, currentYear: number): boolean {
+  return Number.isInteger(birthYear) && isInRange(currentYear - birthYear, c.MIN_AGE_YEARS, c.MAX_AGE_YEARS);
+}
+
+/**
  * Checks the numeric fields. The enum fields are already guaranteed by their types.
  * @param input - the data to check.
  * @param currentYear - passed in, like `now` in Go, so tests do not depend on the clock.
@@ -42,7 +51,7 @@ export function validateEnergyInput(input: EnergyInput, currentYear: number): En
   const checks: [EnergyField, boolean][] = [
     ["weight_kg", isInRange(input.weightKg, c.MIN_WEIGHT_KG, c.MAX_WEIGHT_KG)],
     ["height_cm", isInRange(input.heightCm, c.MIN_HEIGHT_CM, c.MAX_HEIGHT_CM)],
-    ["birth_year", isInRange(currentYear - input.birthYear, c.MIN_AGE_YEARS, c.MAX_AGE_YEARS)],
+    ["birth_year", isBirthYear(input.birthYear, currentYear)],
     [
       "body_fat_percent",
       bodyFat === undefined || isInRange(bodyFat, c.MIN_BODY_FAT_PERCENT, c.MAX_BODY_FAT_PERCENT),

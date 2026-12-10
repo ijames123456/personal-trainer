@@ -18,7 +18,6 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Sex (for formula)** | `male`, `female` or `unspecified`; used only by the energy formula |
 | **Activity level** | `sedentary`, `light`, `moderate`, `active` or `very_active` (1–5) |
 | **Goal** | `lose`, `maintain` or `gain` body weight |
-
 | **BMR** | Energy used at rest, kcal per day |
 | **TDEE** | Total daily energy expenditure: BMR times an activity multiplier |
 | **Calorie target** | TDEE adjusted for the goal |
@@ -45,7 +44,7 @@ Workout, Set, Program, Measurement and Coach are not in the code yet. Define the
 - Results are estimates, shown as ranges; no medical advice. Round only at the end; BMI rules compare the unrounded value.
 - No deficit below BMI 18.5. The safety floor applies to the `lose` goal only and never raises a target above TDEE.
 - Warnings are codes, in a fixed order; the UI owns the wording.
-- Inputs and estimates are health data: never log or format them.
+- Inputs and estimates are health data: never log or format them. Unlike `profile.Profile`, `energy.Estimate` has no redaction methods.
 
 ## Layer boundaries
 

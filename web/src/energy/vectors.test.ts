@@ -146,7 +146,8 @@ function cases(section: string): Json[] {
 
 describe("shared energy vectors", () => {
   it("has cases in every section", () => {
-    expect(cases("estimates").length).toBeGreaterThanOrEqual(9);
+    expect(num(vectors, "version")).toBe(1);
+    expect(cases("estimates").length).toBeGreaterThanOrEqual(11);
     expect(cases("validation").length).toBeGreaterThanOrEqual(5);
     expect(cases("loss_rate").length).toBeGreaterThanOrEqual(4);
     expect(cases("lean_mass_check").length).toBeGreaterThanOrEqual(4);

@@ -18,6 +18,10 @@ describe("validateEnergyInput", () => {
     expect(validateEnergyInput(input, 2026)).toEqual(["weight_kg", "height_cm", "birth_year", "body_fat_percent"]);
   });
 
+  it("refuses a fractional birth year", () => {
+    expect(validateEnergyInput({ ...VALID, birthYear: 1990.5 }, 2026)).toEqual(["birth_year"]);
+  });
+
   it("returns the bad fields instead of an estimate", () => {
     expect(estimateEnergy({ ...VALID, weightKg: 0 }, 2026)).toEqual({ ok: false, fields: ["weight_kg"] });
   });

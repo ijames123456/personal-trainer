@@ -4,7 +4,7 @@
 
 ## Current
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
-- บทที่ 6: เขียนแล้วใน branch `worktree-lesson-06-energy-formulas` (ยังไม่ commit/PR)
+- บทที่ 6: เขียนแล้วใน branch `worktree-lesson-06-energy-formulas` (PR #13; Opus review รอบ 1 แก้แล้ว รอรอบถัดไป)
 - สถานะ: บทที่ 1–5 เขียนแล้ว (Claude ทำ Exercise ตามคำขอผู้เรียน); มี `web/` (หน้า Exercise), ยังไม่มี `api/internal/coach`; CI Go (PR #8) และ `web-ci.yml` (ยังไม่เคยรันบน GitHub) — บทที่ 5: PR #11 (branch `worktree-lesson-05-react-basics`) เปิดแล้ว ผ่าน Opus review รอบ 1 แก้แล้ว รอรอบถัดไป/merge
 - หมายเหตุ: งานแก้ไฟล์ทำใน worktree; branch/worktree ของ PR #7 ลบแล้ว
 
@@ -63,6 +63,7 @@
 - 2026-12-10: Opus review PR #11 รอบ 1 พบ 1 บั๊ก (abort ระหว่างอ่าน body กลายเป็น `bad_response` ปลอมจนแสดง error บนกลุ่มใหม่) + 9 ความเสี่ยง + nit; แก้แล้ว: `readJSON` rethrow `AbortError`, `ExercisesPage` ติดป้ายกลุ่มให้ state และทิ้งคำตอบที่ถูก abort, ช่อง Find by ID ปิดปุ่มระหว่างรอ, `goTrim` ตัดแบบ Go (U+0085/U+FEFF), `@returns`, `aria-describedby` ของ group, `tsconfig.test.json`, test เพิ่ม (race ของหน้า, abort ระหว่างอ่าน body, `waitFor`, เช็ค fetch ถูกเรียก); หลังแก้: `npm run lint` 0 ปัญหา, `typecheck`/`build` ผ่าน, `npm test` 27 test ผ่าน, mutation 2 จุดใหม่ทำให้ test ล้มจริง; ยังไม่ทำ: `NOSONAR` ที่ proxy (ยังไม่รู้ว่า Sonar เตือนจริง)
 - 2026-12-10: Opus review PR #11 รอบ 2: ไม่พบบั๊กร้ายแรง fix รอบ 1 ถูกต้องครบ (เทียบช่องว่างทุก code point ของ JS กับ Go ตรงกันยกเว้น U+0085/U+FEFF); แก้ตามนั้น: `goTrim` เป็นลูป index (regex เดิมช้าแบบ quadratic), `isAbortError` เช็คชื่อแทน `instanceof` (test พิสูจน์ว่า `instanceof Error` พลาดข้าม realm), `readOnly` ช่อง Find by ID ระหว่างรอ, แก้ comment/บทที่พูดเกิน, test เพิ่ม 3 (`goTrim` ว่าง/ช่องว่างยาว/surrogate); หลังแก้: `lint` 0 ปัญหา, `typecheck`/`build` ผ่าน, `npm test` 30 test ผ่าน; ไม่ได้ลอง mutation ว่า test ช่องว่างยาวจับ regex เดิมได้จริง
 - 2026-12-10: บทที่ 6 เขียนแล้ว (Exercise `leanMassMismatch` ทำโดย Claude ตามคำขอผู้เรียน); `web/`: lint, typecheck, build ผ่าน, `npm test` 58 test ผ่าน; `api/`: gofmt, vet, golangci-lint v2.15.0, test, `mod tidy -diff` ผ่าน (integration ถูก skip); mutation 3 จุดทำให้ test ล้มจริง; ไม่ได้ทำ: `-race`, CI, ตรวจสูตรกับแหล่งอ้างอิง
+- 2026-12-10: Opus review PR #13 รอบ 1: ไม่พบบั๊กในตัวเลข; แก้ข้ออ้างผิดในบท (ช่วง TDEE, เหตุผลกฎ 1%), ตาราง CONTEXT, ปีเกิดทศนิยมใน TS, เพิ่ม vector 2 กรณี (พื้นสูงกว่า TDEE, unspecified ลด); ไม่แก้: path ของ vector ใน TS ยังอิง `process.cwd()` (ต้องรันจาก `web/` ตาม CLAUDE.md)
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
@@ -76,7 +77,7 @@
 - 2026-12-10: CI ของ `web/` เพิ่มตามที่ผู้เรียนสั่ง ("ทั้งหมด" ของ 4 ข้อที่เสนอ): แยก `web-ci.yml` เป็น job `web lint`/`web typecheck`/`web test`/`web build` + `web audit` (ไม่ required) และ job `web` ที่รวมผลสี่ตัวแรก (ยังเป็น required check ตัวเดียว จึงไม่ต้องแก้ branch protection; ชื่อ job เลี่ยง `lint`/`test` ที่ชนกับ Go); CodeQL เพิ่ม `javascript-typescript`; Dependabot เพิ่ม `npm` สำหรับ `/web` (ข้าม TypeScript major/minor เพราะ typescript-eslint); ยังไม่เคยรันบน GitHub ณ ตอนเขียนบรรทัดนี้
 - PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); merge แล้วเป็น `91ab754` (2026-12-10, ผู้เรียนสั่ง) ลบ worktree และ branch ทั้งในเครื่องกับ GitHub แล้ว
 - 2026-12-10: เพิ่ม `scripts/dev.sh` เปิด API + web พร้อมกันตามที่ผู้เรียนขอ (ทดสอบด้วย `ADDR=127.0.0.1:18080`: API ตอบ, proxy `/api` ผ่าน, ส่ง SIGTERM แล้วทั้งสองโปรเซสและโฟลเดอร์ชั่วคราวหายหมด; ยังไม่ได้ลอง Ctrl+C ในเทอร์มินัลจริง เพราะ job เบื้องหลังเพิกเฉย SIGINT) Opus review รอบ 1 แก้แล้ว: `ADDR` แบบ wildcard (`0.0.0.0:18081` ทดสอบ proxy ผ่าน), `ADDR` ไม่มี `:` ออก exit 2, `--strictPort` (พอร์ต 5173 ชน → ออก status 1 พร้อมข้อความและปิด API), trap ตั้งก่อน `mktemp`, เอกสารและสคริปต์ไม่อ้าง Ctrl+C แล้ว; `esbuild.exe` ไม่มีเลยตอนรัน (Vite 8 ไม่ใช้) รอบ 2 แก้แล้ว: handler INT/TERM ต้อง `exit` (เดิม cleanup แล้วสคริปต์รันต่อและพิมพ์ข้อความ "process exited" เท็จ) และตรวจพอร์ตเป็นตัวเลข 1–65535 (ทดสอบ `localhost:`, `x:0`, `x:70000`, `x:80a` → exit 2); ทดสอบ SIGTERM บนไฟล์ที่ push รอบนี้ทั้งตอนรันอยู่ (log ไม่มีข้อความเท็จ, `server.exe`/`node`/โฟลเดอร์ชั่วคราวหมด) และตอน `go build` ยังไม่เสร็จ (ใช้ `go` ปลอมที่หน่วง 4 วินาที: สคริปต์ออก ไม่เปิดเซิร์ฟเวอร์ ไม่มีของค้าง)
-- บทที่ 6: เปิด PR + Opus review
+- บทที่ 6: PR #13 รอ merge
 - บทที่ 7: PWA
 
 ## Open Questions

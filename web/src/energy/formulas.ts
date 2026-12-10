@@ -43,8 +43,9 @@ export function bmi(weightKg: number, heightCm: number): number {
 
 /**
  * Says whether a daily deficit means losing more than 1% of body weight a week.
- * With the current deficit limits this never happens; it matters once users can
- * type their own target.
+ * Today this never happens: the BMI 18.5 rule and the input bounds together keep
+ * every deficit under the limit. It matters once users can type their own target,
+ * or if a bound or a deficit constant changes.
  * @param weightKg - body weight in kilograms.
  * @param deficitKcalPerDay - how far below TDEE the target is.
  * @returns true when the weekly loss is above the limit (equal is allowed).
