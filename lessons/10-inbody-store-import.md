@@ -88,7 +88,7 @@ last_verified: 2026-12-10
 
 ### 4.6 สลับจอโดยไม่มี router
 
-`Screens` เก็บ `"main" | "inbody"` ใน state เมื่อเปิดจอใหม่ย้าย focus ไปที่หัวข้อ ข้อจำกัด: ไม่มี URL ปุ่ม Back ของเบราว์เซอร์จึงไม่พากลับ
+`Screens` เก็บ `"main" | "inbody"` ใน state เมื่อเปิดจอใหม่ย้าย focus ไปที่หัวข้อ เมื่อกด Back focus กลับไปที่ปุ่ม "นำเข้า InBody" (ref `importButton`) ข้อจำกัด: ไม่มี URL ปุ่ม Back ของเบราว์เซอร์จึงไม่พากลับ
 
 `RecentScans` โหลดใหม่หลังบันทึกด้วยการเปลี่ยน `key` React จะทิ้ง component เก่าแล้วสร้างใหม่
 
