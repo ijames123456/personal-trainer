@@ -47,6 +47,9 @@ On this machine (Windows):
 - Integration tests delete data: use only a database whose name ends in `_test`.
 - Never log the DSN, query strings or health data; never send internal error text to clients.
 
+## UI (in `web/`)
+- Follow [DESIGN.md](DESIGN.md): Tailwind v4, token colours, shared classes in `web/src/ui/classes.ts`. Update it when the look changes.
+
 ## SonarQube rules (in `web/`)
 `npm run lint` does not report these; only SonarQube in the editor does. Follow them when writing code.
 - Component props are read-only: `Readonly<Props>`.

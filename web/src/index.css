@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. DESIGN.md explains when to use each one.
+ * Names describe the role, not the hue, so dark mode only swaps the values and
+ * components need no `dark:` variants.
+ */
+@theme {
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #e2e8f0;
+  --color-control: #64748b;
+  --color-accent: #047857;
+  --color-on-accent: #ffffff;
+  --color-danger: #b91c1c;
+}
+
+@layer base {
+  :root {
+    /* Lets native parts (select list, scrollbars) follow the system theme. */
+    color-scheme: light dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-canvas: #020617;
+      --color-surface: #0f172a;
+      --color-ink: #f1f5f9;
+      --color-muted: #94a3b8;
+      --color-line: #1e293b;
+      --color-control: #64748b;
+      --color-accent: #34d399;
+      --color-on-accent: #022c22;
+      --color-danger: #fca5a5;
+    }
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+}

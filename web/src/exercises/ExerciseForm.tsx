@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from "react";
+import { control, errorText, label, primaryButton } from "../ui/classes";
 import { createExercise } from "./api";
 import { MUSCLE_GROUPS, type Exercise } from "./types";
 import { goTrim, validateNewExercise, type FieldErrors } from "./validate";
@@ -50,11 +51,14 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} noValidate>
+    <form onSubmit={(e) => void handleSubmit(e)} noValidate className="flex flex-col gap-3">
       <div>
-        <label htmlFor="exercise-name">Name</label>
+        <label htmlFor="exercise-name" className={label}>
+          Name
+        </label>
         <input
           id="exercise-name"
+          className={control}
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -63,15 +67,18 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
           aria-describedby={errors.name === undefined ? undefined : "exercise-name-error"}
         />
         {errors.name !== undefined && (
-          <output id="exercise-name-error" className="block">
+          <output id="exercise-name-error" className={errorText}>
             {errors.name}
           </output>
         )}
       </div>
       <div>
-        <label htmlFor="exercise-group">Group</label>
+        <label htmlFor="exercise-group" className={label}>
+          Group
+        </label>
         <select
           id="exercise-group"
+          className={`${control} capitalize`}
           value={group}
           onChange={(e) => {
             setGroup(e.target.value);
@@ -87,15 +94,15 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
           ))}
         </select>
         {errors.group !== undefined && (
-          <output id="exercise-group-error" className="block">
+          <output id="exercise-group-error" className={errorText}>
             {errors.group}
           </output>
         )}
       </div>
-      <button type="submit" disabled={busy}>
+      <button type="submit" disabled={busy} className={primaryButton}>
         Add exercise
       </button>
-      {formError !== undefined && <output className="block">{formError}</output>}
+      {formError !== undefined && <output className={errorText}>{formError}</output>}
     </form>
   );
 }

@@ -11,11 +11,13 @@ interface Props {
  * @returns a list, or a short note when it is empty.
  */
 export function ExerciseList({ items }: Readonly<Props>) {
-  if (items.length === 0) return <p>No exercises in this group yet.</p>;
+  if (items.length === 0) return <p className="mt-3 text-muted">No exercises in this group yet.</p>;
   return (
-    <ul>
+    <ul className="mt-3 divide-y divide-line">
       {items.map((e) => (
-        <li key={e.id}>{e.name}</li>
+        <li key={e.id} className="py-3 wrap-anywhere">
+          {e.name}
+        </li>
       ))}
     </ul>
   );
