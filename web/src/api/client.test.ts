@@ -39,16 +39,17 @@ describe("api client", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response" } });
   });
 
-  it("treats a non-JSON error body as bad_response", async () => {
-    stubFetch(502, "<html>bad gateway</html>");
+  // 500 is the boundary of the rule, 502 a typical proxy answer.
+  it.each([
+    [500, ""],
+    [502, "<html>bad gateway</html>"],
+  ])("says the server is not available for a %i without an envelope", async (status, body) => {
+    stubFetch(status, body);
     const result = await listExercises("legs");
-    expect(result).toMatchObject({ ok: false, error: { code: "bad_response" } });
-  });
-
-  it("says the server is not available for a 5xx without a body", async () => {
-    stubFetch(502, "");
-    const result = await listExercises("legs");
-    expect(result).toMatchObject({ ok: false, error: { message: "The server is not available. Please try again in a moment." } });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "bad_response", message: "The server is not available. Please try again in a moment." },
+    });
   });
 
   it("keeps the general message for another status without an envelope", async () => {
