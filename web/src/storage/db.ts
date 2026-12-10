@@ -54,6 +54,9 @@ function upgrade(db: IDBDatabase, oldVersion: number) {
 
 /**
  * Opens the app database and upgrades it when needed.
+ * An upgrade is blocked while another tab holds the old version open. That is
+ * reported as an error, because waiting would leave the page empty with no
+ * message.
  * @param factory - `indexedDB` in the browser; a fake one in tests.
  * @returns the open database. The caller closes it.
  */
@@ -62,5 +65,24 @@ export function openDb(factory: IDBFactory): Promise<IDBDatabase> {
   request.onupgradeneeded = (event) => {
     upgrade(request.result, event.oldVersion);
   };
-  return requestResult(request);
+  const blocked = new Promise<never>((_resolve, reject) => {
+    request.onblocked = () => {
+      reject(new Error("IndexedDB upgrade blocked by another tab"));
+    };
+  });
+  const opened = requestResult(request).then(closeOnUpgrade);
+  return Promise.race([opened, blocked]);
+}
+
+/**
+ * Makes a connection step aside when a newer version of the app wants to
+ * upgrade the database.
+ * @param db - the new connection.
+ * @returns the same connection.
+ */
+function closeOnUpgrade(db: IDBDatabase): IDBDatabase {
+  db.onversionchange = () => {
+    db.close();
+  };
+  return db;
 }

@@ -42,6 +42,13 @@ describe("savedLists", () => {
     expect(await readList(factory, "legs")).toEqual({ items: [LUNGE], savedAt: 2000 });
   });
 
+  it("fails instead of waiting when an old connection blocks the upgrade", async () => {
+    const factory = new IDBFactory();
+    const old = await openVersion1(factory);
+    await expect(readList(factory, "legs")).rejects.toThrow("blocked");
+    old.close();
+  });
+
   it("upgrades a version 1 database without losing its data", async () => {
     const factory = new IDBFactory();
     const old = await openVersion1(factory);

@@ -2,7 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
-import { manifest } from "./src/pwa/manifest";
+import { manifest } from "./src/pwa/manifest.ts";
 
 // The browser calls /api/..., and the dev server forwards it to the Go API.
 // Same origin means no CORS preflight, so the Go server needs no change yet
@@ -32,6 +32,8 @@ export default defineConfig({
       // A new version waits for the user's click instead of reloading the page.
       registerType: "prompt",
       manifest,
+      // The glob below already lists the icons; adding them again is waste.
+      includeManifestIcons: false,
       // Build files only. API answers are never precached.
       injectManifest: { globPatterns: ["**/*.{js,css,html,svg,png,ico}"] },
     }),

@@ -71,7 +71,8 @@ function parseSavedList(record: unknown): SavedList | undefined {
   const items = parseList(record);
   if (items === undefined) return undefined;
   const { savedAt } = record as { savedAt?: unknown };
-  return typeof savedAt === "number" ? { items, savedAt } : undefined;
+  // isFinite also refuses NaN, which would show as "Invalid Date".
+  return typeof savedAt === "number" && Number.isFinite(savedAt) ? { items, savedAt } : undefined;
 }
 
 /**
