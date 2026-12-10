@@ -48,7 +48,7 @@ describe("api client", () => {
     const result = await listExercises("legs");
     expect(result).toEqual({
       ok: false,
-      error: { code: "bad_response", message: "The server is not available. Please try again in a moment." },
+      error: { code: "unavailable", message: "The server is not available. Please try again in a moment." },
     });
   });
 

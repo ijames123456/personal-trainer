@@ -34,6 +34,7 @@
 | 2026-12-10 | UI ของ `web/` ใช้ Tailwind CSS v4 (`@tailwindcss/vite`, ปัก 4.3.5, token ใน `@theme`), มือถือก่อน, ธีมสว่าง/มืดตามระบบ; กติกาอยู่ใน `DESIGN.md` | ผู้เรียนสั่ง | อนุมัติ 2026-12-10 |
 | 2026-12-10 | บทที่ 6: `web/src/energy` + package จริง `api/internal/energy`; vector ร่วมที่ `testdata/energy/`; เพิ่มน้ำหนัก +200/+275/+350; ช่วง TDEE = BMR ±10% × ตัวคูณ ±0.0875; พื้นใช้เฉพาะเป้าลด + คำเตือน 2 ตัว; vector validation เฉพาะตัวเลข + % ไขมัน | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือกค่าแนะนำทั้ง 5 ข้อ) |
 | 2026-12-10 | บทที่ 7: `vite-plugin-pwa` แบบ `injectManifest` + `sw.ts` เขียนเอง; IndexedDB ใช้ API ดิบ; เก็บเฉพาะ list ของ Exercise; อัปเดตแบบถามก่อน; ไม่ cache `/api`; icon สร้างด้วย script ในเครื่อง ไม่ใช้ assets-generator | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "อนุมัติ" ตามค่าแนะนำ; เรื่อง icon Claude เปลี่ยนเองตอนทำ) |
+| 2026-12-10 | UI ของ `web/` สองภาษา ไทย/อังกฤษ: i18n เขียนเอง (ไม่เพิ่ม library), เริ่มตามภาษาเครื่อง + ปุ่มสลับ, API คงเป็นอังกฤษ (client แปลจาก `code`), วันที่ไทยเป็น พ.ศ., manifest คงอังกฤษ; เป็นงานฟีเจอร์ ไม่ใช่บทเรียน ทำก่อนบทที่ 8 | ผู้เรียนสั่ง | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "ทำเลย") |
 | 2026-12-10 | บทที่ 8: "Not now" เลื่อน onboarding ได้; หน้า 2 = วันซ้อม/ประสบการณ์/อุปกรณ์ หน้า 3 = % ไขมัน + แท็กอาการบาดเจ็บ (ไม่มีหน่วย, ไม่มีข้อความอิสระ); autosave draft 400 ms; "Delete my data" ลบเฉพาะ draft + profile; ไม่มี router; IndexedDB v3 | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "ทำเลย" ตามค่าแนะนำทั้ง 4 ข้อ) |
 
 ## Verified Versions
@@ -79,6 +80,7 @@
 - 2026-12-10: Opus review PR #16 รอบ 2: ไม่พบบั๊ก, 1 ความเสี่ยง + 3 nit แก้แล้ว (ปิด connection ที่เปิดสำเร็จหลังถูกบล็อก, test ข้อความออฟไลน์, fake timers, ถ้อยคำ "Server not reachable")
 - 2026-12-10: ข้อความ error ตอน API ล่ม (status 5xx ไม่มี envelope) อ่านเข้าใจขึ้นใน `web/src/api/client.ts` (branch `worktree-api-down-message`); รันแล้ว: lint, typecheck, test 63 ผ่าน, build
 - 2026-12-10: PR #15 (ข้อความตอน API ล่ม) ผ่าน Opus review 3 รอบ (ไม่พบบั๊ก แก้เฉพาะ test) ผู้เรียนสั่ง merge และลบ worktree/branch
+- 2026-12-10: UI สองภาษา ไทย/อังกฤษ ใน `web/src/i18n/` (branch `worktree-i18n-th-en`); รันแล้ว: lint, typecheck, `npm test` 92 ผ่าน, build, Opus review PR #18 2 รอบ (ไม่พบบั๊ก แก้ข้อเล็กน้อยครบ), CI ของ PR ผ่านครบที่ e00a281, ภาพ Edge headless ทั้ง `th-TH` และ `en-US` (ธีมมืด); ยังไม่ทำ: ธีมสว่าง, กดปุ่มสลับในเบราว์เซอร์จริง (มี test ใน jsdom), iPhone จริง
 - 2026-12-10: บทที่ 8 เขียนแล้ว (Exercise "Minutes per session" ทำโดย Claude ตามคำขอผู้เรียน); ใน `web/`: lint, typecheck, build ผ่าน, `npm test` 134 test ผ่าน; mutation 6 จุดทำให้ test ล้มจริง; Edge headless + preview: draft อยู่หลัง reload, ใช้ได้หลังปิด server, Delete แล้ว store ว่าง, ดูธีมสว่าง/มืด; ไม่ได้ทำ: iPhone จริง, คีย์บอร์ดล้วน, CI; ไม่ได้แก้ Go จึงไม่ได้รัน test ของ Go
 - 2026-12-10: PR #17 Opus review รอบ 1: 1 บั๊ก (ลบไม่สำเร็จจากหน้า onboarding แล้วค่าที่กรอกหาย) + เรื่องเล็ก 13 ข้อ แก้แล้ว; `npm test` 142 ผ่าน, lint, typecheck, build ผ่าน
 - 2026-12-10: PR #17 Opus review รอบ 2: ไม่พบบั๊ก, 3 nit (แก้ 2; อีกข้อยอมรับตามข้อจำกัด 400 ms); CI ผ่านครบที่ `63b4881`
@@ -137,6 +139,7 @@
 | `lessons/06-energy-formulas.md` | บทที่ 6 |
 | `lessons/07-pwa-offline.md` | บทที่ 7 |
 | `web/src/sw.ts`, `web/src/pwa/`, `web/src/storage/`, `web/public/` | service worker, manifest, IndexedDB, icon |
+| `web/src/i18n/` | ข้อความ UI ไทย/อังกฤษ, `LanguageProvider`, ปุ่มสลับภาษา |
 | `web/src/energy/`, `api/internal/energy/` | สูตร energy (TS / Go) |
 | `lessons/08-onboarding-stepper.md` | บทที่ 8 |
 | `web/src/profile/` | onboarding, profile ในเครื่อง |

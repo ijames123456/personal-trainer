@@ -49,3 +49,9 @@ export const checkbox = "size-5 accent-accent " + focusRing;
 
 /** Error text under a field or a form. */
 export const errorText = "mt-1 block text-sm text-danger";
+
+/** One choice of a small switch; the pressed one is filled. 44px for a thumb. */
+export const toggleButton =
+  "h-11 min-w-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium " +
+  focusRing +
+  " aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent";

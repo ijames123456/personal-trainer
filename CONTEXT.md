@@ -88,6 +88,11 @@ Other layers are added with their lessons.
 - The estimate is computed when shown, never stored.
 - Metric units only; injuries are tags, no free text.
 
+## Languages
+- The UI is Thai or English (`web/src/i18n`). The API stays English: the UI translates the error `code` and `field`, never the server's `message`.
+- Stored and sent values (muscle group, codes) are the English identifiers; only labels are translated.
+- `unavailable` is a client-made code: a 5xx answer without the error envelope.
+
 ## Planned direction (not built, pending approval in PROJECT_STATE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
 - The InBody CSV export is read in the browser, never uploaded. All columns are kept.

@@ -37,7 +37,7 @@ export type ExerciseField = "name" | "group";
 
 /** An error the client can show: either from the server envelope or made locally. */
 export interface ApiError {
-  /** `validation`, `not_found`... from the server, or `network` / `bad_response` made here. */
+  /** `validation`, `not_found`... from the server, or `network` / `unavailable` / `bad_response` made here. */
   code: string;
   field?: string;
   message: string;

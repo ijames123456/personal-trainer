@@ -52,7 +52,7 @@ describe("ExerciseForm", () => {
     await user.selectOptions(screen.getByLabelText("Group"), "legs");
     await user.click(screen.getByRole("button", { name: "Add exercise" }));
 
-    expect(await screen.findByText("server says no")).toHaveAttribute("id", "exercise-name-error");
+    expect(await screen.findByText("the server did not accept this name")).toHaveAttribute("id", "exercise-name-error");
   });
 
   it("shows a form-level message when the network fails", async () => {
