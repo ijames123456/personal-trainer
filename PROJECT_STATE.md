@@ -29,6 +29,7 @@
 | 2026-12-10 | บทที่ 4: domain อย่างเดียว (`internal/profile`) ไม่มี DB/HTTP จนกว่าจะมี auth+sync (บทที่ 12); อายุ 18–100 นับเป็นปี; ฟิลด์ snake_case (`weight_kg`…); รายงานทุกช่องที่ผิด (`errors.Join`); รับ float ที่ finite ทุกค่า (UI ปัดเอง); `now` ส่งเข้ามา เขตเวลาให้ผู้เรียกเลือก; กฎ BMI < 18.5 ไว้บทที่ 6; test vector validation ร่วมรอบทที่ 6; ระดับกิจกรรม `sedentary/light/moderate/active/very_active`; Exercise = `WithWeight` | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือก 4 ข้อ: ขอบเขต, อายุ, ชื่อฟิลด์, วิธีรายงาน error และอนุมัติแผน; ที่เหลือเป็นค่าแนะนำของ Opus ที่ผู้เรียนไม่ได้ปฏิเสธ) |
 | 2026-12-10 | CI ของ Go: `go-ci.yml` (lint/test/vulncheck/integration; integration ใช้ service container `postgres:17`), `codeql.yml` (Go + actions), `dependabot.yml` (gomod, github-actions, docker); actions ปักด้วย SHA; เพิ่ม `toolchain go1.26.12` ใน `api/go.mod` | golangci-lint v2.15.0 และ govulncheck ต้องใช้ Go 1.26+ แต่ setup-go ใช้ `GOTOOLCHAIN=local`; ตัด `paths:` filter เพราะ required check ที่ถูกข้ามทำให้ PR ค้าง | อนุมัติ 2026-12-10 (แผนผ่าน Opus review) |
 | 2026-12-10 | บทที่ 5: `web/` = Vite + React + TS strict; dev proxy `/api` → Go (ไม่เพิ่ม CORS ใน Go จนบท 12–13); type เขียนมือ ไม่ codegen; ผลลัพธ์ API เป็น discriminated union; `useState`/`useEffect` ล้วน; `typescript` ปัก 6.0.3 (typescript-eslint 8.75.0 รองรับ `<6.1.0`); เพิ่ม `web-ci.yml` แต่ยังไม่เป็น required check จนกว่าจะผ่านเขียวครั้งแรก; ขอบเขต = list + create, ค้นด้วย ID เป็น Exercise | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติตามค่าแนะนำทั้ง 4 ข้อ) |
+| 2026-12-10 | UI ของ `web/` ใช้ Tailwind CSS v4 (`@tailwindcss/vite`, ปัก 4.3.5, token ใน `@theme`), มือถือก่อน, ธีมสว่าง/มืดตามระบบ; กติกาอยู่ใน `DESIGN.md` | ผู้เรียนสั่ง | อนุมัติ 2026-12-10 |
 | 2026-12-10 | บทที่ 6: `web/src/energy` + package จริง `api/internal/energy`; vector ร่วมที่ `testdata/energy/`; เพิ่มน้ำหนัก +200/+275/+350; ช่วง TDEE = BMR ±10% × ตัวคูณ ±0.0875; พื้นใช้เฉพาะเป้าลด + คำเตือน 2 ตัว; vector validation เฉพาะตัวเลข + % ไขมัน | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือกค่าแนะนำทั้ง 5 ข้อ) |
 
 ## Verified Versions
@@ -41,6 +42,7 @@
 | Docker | 29.10.1 | 2026-12-09 | `docker -v` |
 | npm | 12.2.3 | 2026-12-10 | `npm -v` |
 | React / Vite / TypeScript / Vitest / ESLint / typescript-eslint | 19.3.1 / 8.4.2 / 6.0.3 (npm latest = 7.0.2 แต่ typescript-eslint 8.75.0 รองรับ `<6.1.0`) / 5.1.2 / 10.16.0 / 8.75.0 | 2026-12-10 | `npm view`, `npm install` ผ่านและ `package-lock.json` |
+| Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`) | 4.3.5 | 2026-12-10 | `npm view` + `package-lock.json` |
 | SDK ของ LLM (Go) | **ยังไม่ตรวจ** | — | ตรวจตอนเริ่มบทที่ใช้ |
 
 ## Done
@@ -62,6 +64,8 @@
 - รันแล้ว 2026-12-10 (บทที่ 5): ใน `web/` `npm run lint` 0 ปัญหา, `npm run typecheck` ผ่าน, `npm test` 22 test ผ่าน, `npm run build` ผ่าน; mutation 2 จุด (`.length` แทน `Array.from`, ปิดกิ่งแมป error ตามฟิลด์) ทำให้ test ล้มจริง; smoke test Go พอร์ต 18080 + Vite พอร์ต 15173 + `curl` ผ่าน proxy; ไม่ได้ทำ: เปิดเบราว์เซอร์จริง, `web-ci.yml` บน GitHub, Go ไม่ได้รันซ้ำ (ไม่ได้แก้)
 - 2026-12-10: Opus review PR #11 รอบ 1 พบ 1 บั๊ก (abort ระหว่างอ่าน body กลายเป็น `bad_response` ปลอมจนแสดง error บนกลุ่มใหม่) + 9 ความเสี่ยง + nit; แก้แล้ว: `readJSON` rethrow `AbortError`, `ExercisesPage` ติดป้ายกลุ่มให้ state และทิ้งคำตอบที่ถูก abort, ช่อง Find by ID ปิดปุ่มระหว่างรอ, `goTrim` ตัดแบบ Go (U+0085/U+FEFF), `@returns`, `aria-describedby` ของ group, `tsconfig.test.json`, test เพิ่ม (race ของหน้า, abort ระหว่างอ่าน body, `waitFor`, เช็ค fetch ถูกเรียก); หลังแก้: `npm run lint` 0 ปัญหา, `typecheck`/`build` ผ่าน, `npm test` 27 test ผ่าน, mutation 2 จุดใหม่ทำให้ test ล้มจริง; ยังไม่ทำ: `NOSONAR` ที่ proxy (ยังไม่รู้ว่า Sonar เตือนจริง)
 - 2026-12-10: Opus review PR #11 รอบ 2: ไม่พบบั๊กร้ายแรง fix รอบ 1 ถูกต้องครบ (เทียบช่องว่างทุก code point ของ JS กับ Go ตรงกันยกเว้น U+0085/U+FEFF); แก้ตามนั้น: `goTrim` เป็นลูป index (regex เดิมช้าแบบ quadratic), `isAbortError` เช็คชื่อแทน `instanceof` (test พิสูจน์ว่า `instanceof Error` พลาดข้าม realm), `readOnly` ช่อง Find by ID ระหว่างรอ, แก้ comment/บทที่พูดเกิน, test เพิ่ม 3 (`goTrim` ว่าง/ช่องว่างยาว/surrogate); หลังแก้: `lint` 0 ปัญหา, `typecheck`/`build` ผ่าน, `npm test` 30 test ผ่าน; ไม่ได้ลอง mutation ว่า test ช่องว่างยาวจับ regex เดิมได้จริง
+- 2026-12-10: ใส่ Tailwind CSS ให้หน้า Exercise และเขียน `DESIGN.md` (branch `worktree-tailwind`); รันแล้ว: lint, typecheck, test 30 ผ่าน, build, `npm audit` 0, ดูภาพ Edge headless ธีมมืด; ยังไม่ดูธีมสว่าง
+- 2026-12-10: PR #14 (Tailwind + `DESIGN.md`) ผ่าน Opus review 2 รอบ (รอบ 1: 5 ข้อเล็กน้อย แก้แล้ว; รอบ 2: ไม่พบ) แก้ conflict กับบทที่ 6 แล้ว CI ผ่านครบ ผู้เรียนสั่ง merge และลบ worktree/branch
 - 2026-12-10: บทที่ 6 เขียนแล้ว (Exercise `leanMassMismatch` ทำโดย Claude ตามคำขอผู้เรียน); `web/`: lint, typecheck, build ผ่าน, `npm test` 58 test ผ่าน; `api/`: gofmt, vet, golangci-lint v2.15.0, test, `mod tidy -diff` ผ่าน (integration ถูก skip); mutation 3 จุดทำให้ test ล้มจริง; ไม่ได้ทำตอนนั้น: `-race`, CI (ผ่านทีหลังบน PR #13); ยังไม่ได้ตรวจสูตรกับแหล่งอ้างอิง
 - 2026-12-10: PR #13 CI ผ่านครบ (lint, test พร้อม `-race`, vulncheck, integration, web, CodeQL) ผู้เรียนสั่ง merge และลบ worktree/branch
 - 2026-12-10: Opus review PR #13 รอบ 1: ไม่พบบั๊กในตัวเลข; แก้ข้ออ้างผิดในบท (ช่วง TDEE, เหตุผลกฎ 1%), ตาราง CONTEXT, ปีเกิดทศนิยมใน TS, เพิ่ม vector 2 กรณี (พื้นสูงกว่า TDEE, unspecified ลด); ไม่แก้: path ของ vector ใน TS ยังอิง `process.cwd()` (ต้องรันจาก `web/` ตาม CLAUDE.md)
@@ -101,6 +105,7 @@
 | `CLAUDE.md` | กติกาการทำงานและกฎโค้ด |
 | `CONTEXT.md` | คำศัพท์ กฎโดเมน ขอบเขต layer |
 | `PROJECT_STATE.md` | ไฟล์นี้ |
+| `DESIGN.md` | กติกาหน้าตาและ component ของ `web/` |
 | `ROADMAP.md` | แผนบท onboarding/TDEE/InBody และความเสี่ยง |
 | `README.md` | ภาพรวมและวิธีรัน |
 | `lessons/01-go-fundamentals-and-toolchain.md` | บทที่ 1 |

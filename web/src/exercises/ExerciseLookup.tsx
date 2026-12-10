@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from "react";
+import { control, errorText, label, primaryButton } from "../ui/classes";
 import { getExercise } from "./api";
 import type { ApiError, Exercise } from "./types";
 import { isExerciseId } from "./validate";
@@ -49,22 +50,27 @@ export function ExerciseLookup() {
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} noValidate>
-      <label htmlFor="lookup-id">Exercise ID</label>
-      <input
-        id="lookup-id"
-        value={id}
-        readOnly={busy}
-        onChange={(e) => {
-          setId(e.target.value);
-        }}
-      />
-      <button type="submit" disabled={busy}>
+    <form onSubmit={(e) => void handleSubmit(e)} noValidate className="flex flex-col gap-3">
+      <div>
+        <label htmlFor="lookup-id" className={label}>
+          Exercise ID
+        </label>
+        <input
+          id="lookup-id"
+          className={control}
+          value={id}
+          readOnly={busy}
+          onChange={(e) => {
+            setId(e.target.value);
+          }}
+        />
+      </div>
+      <button type="submit" disabled={busy} className={primaryButton}>
         Load exercise
       </button>
-      {message !== undefined && <output className="block">{message}</output>}
+      {message !== undefined && <output className={errorText}>{message}</output>}
       {found !== undefined && (
-        <p>
+        <p className="wrap-anywhere">
           {found.name} ({found.group})
         </p>
       )}

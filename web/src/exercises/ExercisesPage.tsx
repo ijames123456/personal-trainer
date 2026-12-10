@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isAbortError } from "../api/client";
+import { card, control, errorText, heading, label } from "../ui/classes";
 import { listExercises } from "./api";
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseList } from "./ExerciseList";
@@ -63,28 +64,37 @@ export function ExercisesPage() {
   const current = loaded?.group === group ? loaded : undefined;
 
   return (
-    <main>
-      <h1>Exercises</h1>
-      <label htmlFor="list-group">Show group</label>
-      <select
-        id="list-group"
-        value={group}
-        onChange={(e) => {
-          if (isMuscleGroup(e.target.value)) setGroup(e.target.value);
-        }}
-      >
-        {MUSCLE_GROUPS.map((g) => (
-          <option key={g} value={g}>
-            {g}
-          </option>
-        ))}
-      </select>
-      {current?.error !== undefined && <output className="block">{current.error}</output>}
-      {current?.items !== undefined && <ExerciseList items={current.items} />}
-      <h2>Add exercise</h2>
-      <ExerciseForm onCreated={handleCreated} />
-      <h2>Find by ID</h2>
-      <ExerciseLookup />
+    <main className="mx-auto flex max-w-md flex-col gap-4 p-4">
+      <h1 className="text-2xl font-bold">Exercises</h1>
+      <section className={card}>
+        <label htmlFor="list-group" className={label}>
+          Show group
+        </label>
+        <select
+          id="list-group"
+          className={control}
+          value={group}
+          onChange={(e) => {
+            if (isMuscleGroup(e.target.value)) setGroup(e.target.value);
+          }}
+        >
+          {MUSCLE_GROUPS.map((g) => (
+            <option key={g} value={g}>
+              {g}
+            </option>
+          ))}
+        </select>
+        {current?.error !== undefined && <output className={errorText}>{current.error}</output>}
+        {current?.items !== undefined && <ExerciseList items={current.items} />}
+      </section>
+      <section className={card}>
+        <h2 className={heading}>Add exercise</h2>
+        <ExerciseForm onCreated={handleCreated} />
+      </section>
+      <section className={card}>
+        <h2 className={heading}>Find by ID</h2>
+        <ExerciseLookup />
+      </section>
     </main>
   );
 }
