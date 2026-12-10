@@ -131,3 +131,20 @@ func TestNewRepositoryBadDSNDoesNotEchoIt(t *testing.T) {
 		}
 	}
 }
+
+// TestParseProxies checks the TRUSTED_PROXIES setting.
+func TestParseProxies(t *testing.T) {
+	got, err := parseProxies("172.30.0.0/24, 10.0.0.0/8")
+	if err != nil || len(got) != 2 {
+		t.Fatalf("want two networks, got %v, %v", got, err)
+	}
+	if got, err := parseProxies(""); err != nil || got != nil {
+		t.Fatalf("empty must mean none, got %v, %v", got, err)
+	}
+	for _, bad := range []string{"172.30.0.1", "172.30.0.0/24,", "secretvalue"} {
+		_, err := parseProxies(bad)
+		if err == nil || strings.Contains(err.Error(), bad) {
+			t.Errorf("%q: want an error without the value, got %v", bad, err)
+		}
+	}
+}

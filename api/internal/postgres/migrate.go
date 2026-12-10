@@ -55,6 +55,62 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS) error {
 	})
 }
 
+// Pending returns how many embedded migrations are not applied on pool yet. It
+// only reads. A file that changed after it was applied is an error, as in
+// Migrate. ctx can cancel the work.
+func Pending(ctx context.Context, pool *pgxpool.Pool) (int, error) {
+	sub, err := fs.Sub(migrationFiles, "migrations")
+	if err != nil {
+		return 0, fmt.Errorf("open embedded migrations: %w", err)
+	}
+	files, err := loadMigrations(sub)
+	if err != nil {
+		return 0, err
+	}
+	var applied map[string]string
+	err = pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		applied, err = readApplied(ctx, tx)
+		return err
+	})
+	if err != nil {
+		return 0, dbError("check migrations", err)
+	}
+	return countPending(files, applied)
+}
+
+// readApplied is appliedChecksums for a database that may never have been
+// migrated: without the bookkeeping table it returns an empty map. tx is the
+// open transaction.
+func readApplied(ctx context.Context, tx pgx.Tx) (map[string]string, error) {
+	var exists bool
+	if err := tx.QueryRow(ctx, "SELECT to_regclass('schema_migrations') IS NOT NULL").Scan(&exists); err != nil {
+		return nil, fmt.Errorf("look for schema_migrations: %w", err)
+	}
+	if !exists {
+		return map[string]string{}, nil
+	}
+	return appliedChecksums(ctx, tx)
+}
+
+// countPending returns how many of files are missing from applied (version ->
+// checksum), or an error when an applied one has changed. An applied version
+// that is not in files is ignored on purpose: after a rollback to an older
+// build, that build must still start on the newer schema.
+func countPending(files []migration, applied map[string]string) (int, error) {
+	pending := 0
+	for _, m := range files {
+		sum, ok := applied[m.version]
+		if !ok {
+			pending++
+			continue
+		}
+		if sum != m.sum {
+			return 0, fmt.Errorf("migration %s changed after it was applied", m.version)
+		}
+	}
+	return pending, nil
+}
+
 // applyAll runs inside the migration transaction: it takes the lock, makes sure
 // the bookkeeping table exists, then checks or applies each file.
 // tx is the open transaction; files are sorted by version.

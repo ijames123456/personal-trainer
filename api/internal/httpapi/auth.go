@@ -2,15 +2,20 @@ package httpapi
 
 import (
 	"errors"
-	"net"
 	"net/http"
 	"strings"
 
 	"personaltrainer/api/internal/auth"
 )
 
-// sessionCookie is the name of the cookie that holds the session token.
-const sessionCookie = "pt_session"
+// Names of the cookie that holds the session token.
+const (
+	// A browser accepts a "__Host-" cookie only over HTTPS, with Secure, Path=/
+	// and no Domain. So a subdomain or a plain-http page cannot plant one.
+	secureSessionCookie = "__Host-session"
+	// plainSessionCookie is for COOKIE_SECURE=0, where the prefix is refused.
+	plainSessionCookie = "session"
+)
 
 // loginsPerAddress caps sign-ins per minute from one address, over all names.
 const loginsPerAddress = 20
@@ -41,7 +46,7 @@ type userHandler func(w http.ResponseWriter, r *http.Request, u auth.User)
 func (h *handlers) requireUser(next userHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		token := sessionToken(r)
+		token := h.sessionToken(r)
 		u, extended, err := h.Accounts.Authenticate(r.Context(), token)
 		if errors.Is(err, auth.ErrUnauthorized) && token != "" {
 			// A dead cookie would be sent with every request until it expired.
@@ -58,9 +63,17 @@ func (h *handlers) requireUser(next userHandler) http.HandlerFunc {
 	}
 }
 
+// cookieName returns the name that matches the SecureCookie setting.
+func (h *handlers) cookieName() string {
+	if h.SecureCookie {
+		return secureSessionCookie
+	}
+	return plainSessionCookie
+}
+
 // sessionToken returns the token of the request's session cookie, or "".
-func sessionToken(r *http.Request) string {
-	c, err := r.Cookie(sessionCookie)
+func (h *handlers) sessionToken(r *http.Request) string {
+	c, err := r.Cookie(h.cookieName())
 	if err != nil {
 		return ""
 	}
@@ -72,7 +85,7 @@ func sessionToken(r *http.Request) string {
 // maxAge is in seconds; a negative value deletes the cookie.
 func (h *handlers) cookie(token string, maxAge int) *http.Cookie {
 	return &http.Cookie{
-		Name:     sessionCookie,
+		Name:     h.cookieName(),
 		Value:    token,
 		Path:     "/",
 		MaxAge:   maxAge,
@@ -114,28 +127,19 @@ func (h *handlers) answerLimit(w http.ResponseWriter, allowed bool) bool {
 	return false
 }
 
-// clientIP returns the address of the connection without the port. Behind a
-// reverse proxy this is the proxy; lesson 13 decides which header to trust.
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
-}
-
 // allowLogin applies both limits of a sign-in. The address comes first, so one
 // client cannot try (and hash) an endless list of names; the second key slows
 // guessing the password of one name.
 func (h *handlers) allowLogin(w http.ResponseWriter, r *http.Request, username string) bool {
-	return h.allowUpTo(w, "login-ip|"+clientIP(r), loginsPerAddress) && h.allow(w, loginKey(r, username))
+	address := h.clientIP(r)
+	return h.allowUpTo(w, "login-ip|"+address, loginsPerAddress) && h.allow(w, loginKey(address, username))
 }
 
 // loginKey is the rate-limit key of a sign-in: address and name, cut short so a
 // huge name cannot fill the limiter's memory.
-func loginKey(r *http.Request, username string) string {
+func loginKey(address, username string) string {
 	name := strings.ToLower(strings.TrimSpace(username))
-	return "login|" + clientIP(r) + "|" + name[:min(len(name), auth.MaxUsernameLen)]
+	return "login|" + address + "|" + name[:min(len(name), auth.MaxUsernameLen)]
 }
 
 // signUp handles POST /auth/signup: 201 with a session cookie.
@@ -144,7 +148,7 @@ func (h *handlers) signUp(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, errorDetail{Code: "signup_closed", Message: "sign-up is closed"})
 		return
 	}
-	if !h.allow(w, "signup|"+clientIP(r)) {
+	if !h.allow(w, "signup|"+h.clientIP(r)) {
 		return
 	}
 	var req credentialsRequest
@@ -177,7 +181,7 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The new cookie replaces the old one, so end the session it pointed to.
-	if err := h.Accounts.Logout(r.Context(), sessionToken(r)); err != nil {
+	if err := h.Accounts.Logout(r.Context(), h.sessionToken(r)); err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}
@@ -188,7 +192,7 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 // logout handles POST /auth/logout: it ends this session and answers 204, also
 // when there was none.
 func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
-	if err := h.Accounts.Logout(r.Context(), sessionToken(r)); err != nil {
+	if err := h.Accounts.Logout(r.Context(), h.sessionToken(r)); err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}

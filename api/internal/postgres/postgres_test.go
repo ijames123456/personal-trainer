@@ -194,3 +194,17 @@ func TestOpenErrorsDoNotLeakTheURL(t *testing.T) {
 		}
 	}
 }
+
+// TestCountPending checks the three states of a migration file.
+func TestCountPending(t *testing.T) {
+	files := []migration{{version: "0001", sum: "a"}, {version: "0002", sum: "b"}}
+	if n, err := countPending(files, map[string]string{"0001": "a"}); err != nil || n != 1 {
+		t.Fatalf("want 1 pending, got %d, %v", n, err)
+	}
+	if n, err := countPending(files, map[string]string{"0001": "a", "0002": "b"}); err != nil || n != 0 {
+		t.Fatalf("want 0 pending, got %d, %v", n, err)
+	}
+	if _, err := countPending(files, map[string]string{"0001": "changed"}); err == nil {
+		t.Fatal("a changed file must be an error")
+	}
+}
