@@ -55,6 +55,17 @@ async function readJSON(res: Response): Promise<unknown> {
 }
 
 /**
+ * Chooses the text for an error answer that has no error envelope.
+ * @param status - HTTP status of the answer.
+ * @returns for 5xx, a note that the server is not available (this is what a
+ * proxy sends when the API is down); otherwise a general message.
+ */
+function noEnvelopeMessage(status: number): string {
+  if (status >= 500) return "The server is not available. Please try again in a moment.";
+  return "unexpected error response";
+}
+
+/**
  * Sends one request and returns a typed result. It never throws, except an
  * AbortError when `init.signal` is aborted (that is the caller's own choice).
  * The body is `unknown` until `parse` accepts it: `as T` would prove nothing,
@@ -80,7 +91,7 @@ export async function request<T>(
   const body = await readJSON(res);
   if (!res.ok) {
     const envelope = readEnvelope(body);
-    return { ok: false, error: envelope ?? { code: "bad_response", message: "unexpected error response" } };
+    return { ok: false, error: envelope ?? { code: "bad_response", message: noEnvelopeMessage(res.status) } };
   }
   const data = parse(body);
   if (data === undefined) {
