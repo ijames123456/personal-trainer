@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/context";
 import { card, primaryButton } from "../ui/classes";
 
 interface Props {
@@ -11,12 +12,13 @@ interface Props {
  * @returns the banner.
  */
 export function UpdatePrompt({ onReload }: Readonly<Props>) {
+  const { t } = useI18n();
   return (
     <div className="mx-auto max-w-md px-4 pt-4">
       <output className={`block ${card}`}>
-        <span className="mb-3 block">A new version is ready.</span>
+        <span className="mb-3 block">{t("update.ready")}</span>
         <button type="button" className={primaryButton} onClick={onReload}>
-          Reload
+          {t("update.reload")}
         </button>
       </output>
     </div>

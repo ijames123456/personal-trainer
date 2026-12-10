@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { LanguageProvider } from "./i18n/LanguageProvider";
 import "./index.css";
 import { requestPersistence } from "./storage/persist";
 
@@ -14,6 +15,8 @@ requestPersistence(navigator.storage);
 // StrictMode runs effects twice in dev on purpose, to expose missing cleanups.
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>
   </StrictMode>,
 );

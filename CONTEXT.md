@@ -78,6 +78,11 @@ Other layers are added with their lessons.
 - Network first: the device copy is used only for the `network` error. Any other error is shown.
 - A new version waits for the user to press Reload.
 
+## Languages
+- The UI is Thai or English (`web/src/i18n`). The API stays English: the UI translates the error `code` and `field`, never the server's `message`.
+- Stored and sent values (muscle group, codes) are the English identifiers; only labels are translated.
+- `unavailable` is a client-made code: a 5xx answer without the error envelope.
+
 ## Planned direction (not built, pending approval in PROJECT_STATE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
 - Onboarding collects weight, height, birth year, sex for the formula, activity level and goal. It calculates with `web/src/energy` (lesson 6).

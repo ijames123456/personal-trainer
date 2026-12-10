@@ -59,6 +59,7 @@ System font stack (Tailwind default), so Thai text uses the phone's own font wit
 | List | Rows split by `divide-line`; long names wrap (`wrap-anywhere`), never truncate |
 | Error | `errorText` in an `<output>` next to what failed |
 | Offline note | `muted` `text-sm` sentence in an `<output>` next to the saved data |
+| Language switch | `toggleButton`, top right; the current one has `aria-pressed` |
 | Update banner | `card` above the page, with a `primaryButton` "Reload"; never reload by itself |
 
 Add a component or variant only when a screen needs it.
@@ -73,4 +74,12 @@ Add a component or variant only when a screen needs it.
 | Loading list | Nothing shown yet (not designed) | |
 
 ## Language
-The UI text is English for now. Health numbers (later screens) are shown as ranges and as estimates, never as medical advice (see [CONTEXT.md](CONTEXT.md)).
+The UI is Thai or English. The first visit follows the phone's language; the `ไทย` / `EN` buttons override it and the choice is kept in `localStorage`.
+
+- All UI text lives in `web/src/i18n/messages.ts`; components call `t(key)`. Never write a visible string in a component; the one exception is the language names on the switch (`ไทย`, `EN`), which are the same in both languages.
+- `index.html` says `lang="en"` until the app has started and sets the chosen language.
+- Keep message keys or error codes in state, not translated text, so switching language updates what is on screen.
+- Exercise names are user data and are not translated. The installed app's name and manifest stay English.
+- Dates use `th-TH` (Buddhist year) or `en-GB`.
+
+Health numbers (later screens) are shown as ranges and as estimates, never as medical advice (see [CONTEXT.md](CONTEXT.md)).

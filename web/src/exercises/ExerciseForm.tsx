@@ -1,8 +1,11 @@
 import { useState, type SubmitEvent } from "react";
+import { useI18n } from "../i18n/context";
+import { errorKey } from "../i18n/errors";
+import type { MessageKey } from "../i18n/messages";
 import { control, errorText, label, primaryButton } from "../ui/classes";
 import { createExercise } from "./api";
 import { MUSCLE_GROUPS, type Exercise } from "./types";
-import { goTrim, validateNewExercise, type FieldErrors } from "./validate";
+import { MAX_NAME_LENGTH, goTrim, validateNewExercise, type FieldErrors } from "./validate";
 
 interface Props {
   /** Called once after the server accepted the new exercise. */
@@ -16,10 +19,11 @@ interface Props {
  * @returns the form.
  */
 export function ExerciseForm({ onCreated }: Readonly<Props>) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [group, setGroup] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | undefined>(undefined);
+  const [formError, setFormError] = useState<MessageKey | undefined>(undefined);
   const [busy, setBusy] = useState(false);
 
   /**
@@ -44,17 +48,17 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
       return;
     }
     if (result.error.code === "validation" && (result.error.field === "name" || result.error.field === "group")) {
-      setErrors({ [result.error.field]: result.error.message });
+      setErrors({ [result.error.field]: result.error.field === "name" ? "name.rejected" : "group.unknown" });
       return;
     }
-    setFormError(result.error.message);
+    setFormError(errorKey(result.error));
   }
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} noValidate className="flex flex-col gap-3">
       <div>
         <label htmlFor="exercise-name" className={label}>
-          Name
+          {t("form.name")}
         </label>
         <input
           id="exercise-name"
@@ -68,13 +72,13 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
         />
         {errors.name !== undefined && (
           <output id="exercise-name-error" className={errorText}>
-            {errors.name}
+            {t(errors.name, { max: MAX_NAME_LENGTH })}
           </output>
         )}
       </div>
       <div>
         <label htmlFor="exercise-group" className={label}>
-          Group
+          {t("form.group")}
         </label>
         <select
           id="exercise-group"
@@ -86,23 +90,23 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
           aria-invalid={errors.group !== undefined}
           aria-describedby={errors.group === undefined ? undefined : "exercise-group-error"}
         >
-          <option value="">Choose…</option>
+          <option value="">{t("form.choose")}</option>
           {MUSCLE_GROUPS.map((g) => (
             <option key={g} value={g}>
-              {g}
+              {t(`group.${g}`)}
             </option>
           ))}
         </select>
         {errors.group !== undefined && (
           <output id="exercise-group-error" className={errorText}>
-            {errors.group}
+            {t(errors.group)}
           </output>
         )}
       </div>
       <button type="submit" disabled={busy} className={primaryButton}>
-        Add exercise
+        {t("form.submit")}
       </button>
-      {formError !== undefined && <output className={errorText}>{formError}</output>}
+      {formError !== undefined && <output className={errorText}>{t(formError)}</output>}
     </form>
   );
 }
