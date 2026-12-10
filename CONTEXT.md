@@ -18,8 +18,13 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Sex (for formula)** | `male`, `female` or `unspecified`; used only by the energy formula |
 | **Activity level** | `sedentary`, `light`, `moderate`, `active` or `very_active` (1–5) |
 | **Goal** | `lose`, `maintain` or `gain` body weight |
+| **BMR** | Energy used at rest, kcal per day |
+| **TDEE** | Total daily energy expenditure: BMR times an activity multiplier |
+| **Calorie target** | TDEE adjusted for the goal |
+| **Energy estimate** | BMR, TDEE, calorie target and protein, each as low/point/high |
+| **Warning code** | A fixed string naming a safety or accuracy rule that applied |
 
-Workout, Set, Program, TDEE, Measurement and Coach are not in the code yet. Define them when work on them starts.
+Workout, Set, Program, Measurement and Coach are not in the code yet. Define them when work on them starts.
 
 ## Domain rules
 - Exercise name (pending approval): trimmed, not blank, valid UTF-8, no control characters, at most 100 runes (Unicode code points, not bytes). A Thai vowel or tone mark is its own rune, so "กี่" counts as 3.
@@ -34,6 +39,13 @@ Workout, Set, Program, TDEE, Measurement and Coach are not in the code yet. Defi
 - Error messages and the `fmt`/slog output of `profile.Profile` and `profile.Input` never contain values (`Format`, `String`, `LogValue`). Limits: `fmt` cannot call methods on a value in an unexported field of another struct; `%p` and the `%w` of `fmt.Errorf` skip `Format`; slog resolves `LogValue` only on the top-level value and `JSONHandler` marshals exported fields, so `json.Marshal(Input)` and a slice, map or struct holding an Input leak. Never format or log a struct, slice or map that holds a Profile or an Input, and never pass one to `%p` or `%w`. Metric units only; the app stores the birth year, never a full birth date.
 - `profile.New` takes `now` as an argument; the domain never reads the clock.
 
+## Energy rules (lesson 6)
+- The same formulas live in `web/src/energy` and `api/internal/energy`; `testdata/energy/vectors.json` (synthetic data) keeps them equal. Formulas and constants are not yet checked against their sources.
+- Results are estimates, shown as ranges; no medical advice. Round only at the end; BMI rules compare the unrounded value.
+- No deficit below BMI 18.5. The safety floor applies to the `lose` goal only and never raises a target above TDEE.
+- Warnings are codes, in a fixed order; the UI owns the wording.
+- Inputs and estimates are health data: never log or format them. Unlike `profile.Profile`, `energy.Estimate` has no redaction methods.
+
 ## Layer boundaries
 
 | Package (under `api/`) | Owns | Must not |
@@ -41,6 +53,7 @@ Workout, Set, Program, TDEE, Measurement and Coach are not in the code yet. Defi
 | `internal/workout` | Domain, validation, use cases | Know about HTTP or the database |
 | `internal/httpapi` | Routes, JSON shapes (DTOs), status codes, middleware | Hold business rules; send internal error text to clients |
 | `internal/profile` | Profile domain, validation | Know about HTTP, the database or the formulas; put values in errors, `Format`, `String` or logs |
+| `internal/energy` | Energy formulas; imports only `profile` | Know about HTTP or the database; log an estimate |
 | `internal/postgres` | SQL, `pgxpool`, migrations, `workout.Repository` for PostgreSQL | Hold business rules; put the DSN, SQL or values in errors |
 | `cmd/server` | Wiring only: listener, `http.Server`, shutdown, choosing the repository | Hold rules or routes; run migrations |
 | `cmd/migrate` | Wiring only: apply migrations, then exit | Hold rules |
@@ -61,7 +74,7 @@ Other layers are added with their lessons.
 
 ## Planned direction (not built, pending approval in PROJECT_STATE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
-- Onboarding collects weight, height, birth year, sex for the formula, activity level and goal. It calculates BMR and TDEE in TypeScript; Go checks the same formulas with shared test vectors.
+- Onboarding collects weight, height, birth year, sex for the formula, activity level and goal. It calculates with `web/src/energy` (lesson 6).
 - The InBody CSV export is read in the browser, never uploaded. All columns are kept.
 - Calorie and protein numbers are estimates and are shown as ranges. The app gives no medical advice.
 - The AI coach is written in Go as `api/internal/coach`, added after the Go and React lessons. There is no separate `agent/` service.
