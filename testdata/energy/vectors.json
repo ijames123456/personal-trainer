@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "note": "Synthetic data only. Used by web/src/energy and api/internal/energy. kcal and g are rounded whole numbers.",
+  "estimates": [
+    {
+      "name": "male maintain, BMR is exactly 1617.5 (rounds up)",
+      "current_year": 2026,
+      "input": { "weight_kg": 70, "height_cm": 170, "birth_year": 1996, "sex": "male", "activity_level": "moderate", "goal": "maintain", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 24.2,
+        "bmr_kcal": { "low": 1456, "point": 1618, "high": 1779 },
+        "tdee_kcal": { "low": 2129, "point": 2507, "high": 2914 },
+        "target_kcal": { "low": 2129, "point": 2507, "high": 2914 },
+        "protein_g": { "low": 112, "point": 126, "high": 154 },
+        "warnings": []
+      }
+    },
+    {
+      "name": "female lose, floor at BMR",
+      "current_year": 2026,
+      "input": { "weight_kg": 55, "height_cm": 160, "birth_year": 1991, "sex": "female", "activity_level": "sedentary", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 21.5,
+        "bmr_kcal": { "low": 1093, "point": 1214, "high": 1335 },
+        "tdee_kcal": { "low": 1216, "point": 1457, "high": 1719 },
+        "target_kcal": { "low": 1214, "point": 1214, "high": 1419 },
+        "protein_g": { "low": 88, "point": 110, "high": 121 },
+        "warnings": ["floor_applied"]
+      }
+    },
+    {
+      "name": "unspecified gain",
+      "current_year": 2026,
+      "input": { "weight_kg": 80, "height_cm": 180, "birth_year": 2001, "sex": "unspecified", "activity_level": "active", "goal": "gain", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 24.7,
+        "bmr_kcal": { "low": 1550, "point": 1722, "high": 1894 },
+        "tdee_kcal": { "low": 2538, "point": 2970, "high": 3433 },
+        "target_kcal": { "low": 2738, "point": 3245, "high": 3783 },
+        "protein_g": { "low": 128, "point": 144, "high": 176 },
+        "warnings": []
+      }
+    },
+    {
+      "name": "body fat given, Katch-McArdle",
+      "current_year": 2026,
+      "input": { "weight_kg": 90, "height_cm": 180, "birth_year": 1986, "sex": "male", "activity_level": "very_active", "goal": "lose", "body_fat_percent": 25 },
+      "want": {
+        "bmr_method": "katch_mcardle", "bmi": 27.8,
+        "bmr_kcal": { "low": 1645, "point": 1828, "high": 2011 },
+        "tdee_kcal": { "low": 2982, "point": 3473, "high": 3996 },
+        "target_kcal": { "low": 2461, "point": 2952, "high": 3475 },
+        "protein_g": { "low": 144, "point": 180, "high": 198 },
+        "warnings": []
+      }
+    },
+    {
+      "name": "BMI exactly 18.5, loss allowed",
+      "current_year": 2026,
+      "input": { "weight_kg": 74, "height_cm": 200, "birth_year": 1996, "sex": "female", "activity_level": "light", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 18.5,
+        "bmr_kcal": { "low": 1511, "point": 1679, "high": 1847 },
+        "tdee_kcal": { "low": 1946, "point": 2309, "high": 2701 },
+        "target_kcal": { "low": 1679, "point": 1962, "high": 2355 },
+        "protein_g": { "low": 118, "point": 148, "high": 163 },
+        "warnings": []
+      }
+    },
+    {
+      "name": "BMI shows 18.5 but is 18.475, no loss",
+      "current_year": 2026,
+      "input": { "weight_kg": 73.9, "height_cm": 200, "birth_year": 1996, "sex": "female", "activity_level": "light", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 18.5,
+        "bmr_kcal": { "low": 1510, "point": 1678, "high": 1846 },
+        "tdee_kcal": { "low": 1944, "point": 2307, "high": 2699 },
+        "target_kcal": { "low": 1944, "point": 2307, "high": 2699 },
+        "protein_g": { "low": 118, "point": 148, "high": 163 },
+        "warnings": ["bmi_below_18_5"]
+      }
+    },
+    {
+      "name": "male lose, general minimum 1500",
+      "current_year": 2026,
+      "input": { "weight_kg": 60, "height_cm": 165, "birth_year": 1976, "sex": "male", "activity_level": "sedentary", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 22,
+        "bmr_kcal": { "low": 1248, "point": 1386, "high": 1525 },
+        "tdee_kcal": { "low": 1388, "point": 1664, "high": 1963 },
+        "target_kcal": { "low": 1388, "point": 1500, "high": 1663 },
+        "protein_g": { "low": 96, "point": 120, "high": 132 },
+        "warnings": ["floor_applied"]
+      }
+    },
+    {
+      "name": "all minimum bounds",
+      "current_year": 2026,
+      "input": { "weight_kg": 30, "height_cm": 120, "birth_year": 1926, "sex": "female", "activity_level": "sedentary", "goal": "maintain", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 20.8,
+        "bmr_kcal": { "low": 350, "point": 389, "high": 428 },
+        "tdee_kcal": { "low": 389, "point": 467, "high": 551 },
+        "target_kcal": { "low": 389, "point": 467, "high": 551 },
+        "protein_g": { "low": 48, "point": 54, "high": 66 },
+        "warnings": ["target_below_general_minimum"]
+      }
+    },
+    {
+      "name": "all maximum bounds",
+      "current_year": 2026,
+      "input": { "weight_kg": 300, "height_cm": 230, "birth_year": 2008, "sex": "male", "activity_level": "very_active", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 56.7,
+        "bmr_kcal": { "low": 3917, "point": 4353, "high": 4788 },
+        "tdee_kcal": { "low": 7100, "point": 8270, "high": 9516 },
+        "target_kcal": { "low": 6350, "point": 7520, "high": 8766 },
+        "protein_g": { "low": 480, "point": 600, "high": 660 },
+        "warnings": ["protein_based_on_total_weight"]
+      }
+    },
+    {
+      "name": "floor above TDEE, target stays at TDEE",
+      "current_year": 2026,
+      "input": { "weight_kg": 45, "height_cm": 150, "birth_year": 1946, "sex": "female", "activity_level": "sedentary", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 20,
+        "bmr_kcal": { "low": 744, "point": 827, "high": 909 },
+        "tdee_kcal": { "low": 828, "point": 992, "high": 1171 },
+        "target_kcal": { "low": 828, "point": 992, "high": 1171 },
+        "protein_g": { "low": 72, "point": 90, "high": 99 },
+        "warnings": ["floor_applied", "target_below_general_minimum"]
+      }
+    },
+    {
+      "name": "unspecified lose, floor 1350",
+      "current_year": 2026,
+      "input": { "weight_kg": 60, "height_cm": 165, "birth_year": 1976, "sex": "unspecified", "activity_level": "sedentary", "goal": "lose", "body_fat_percent": null },
+      "want": {
+        "bmr_method": "mifflin_st_jeor", "bmi": 22,
+        "bmr_kcal": { "low": 1173, "point": 1303, "high": 1434 },
+        "tdee_kcal": { "low": 1305, "point": 1564, "high": 1846 },
+        "target_kcal": { "low": 1305, "point": 1350, "high": 1546 },
+        "protein_g": { "low": 96, "point": 120, "high": 132 },
+        "warnings": ["floor_applied"]
+      }
+    }
+  ],
+  "validation": [
+    { "name": "all at lower bounds", "current_year": 2026, "input": { "weight_kg": 30, "height_cm": 120, "birth_year": 1926, "sex": "male", "activity_level": "light", "goal": "maintain", "body_fat_percent": 3 }, "want_fields": [] },
+    { "name": "all at upper bounds", "current_year": 2026, "input": { "weight_kg": 300, "height_cm": 230, "birth_year": 2008, "sex": "male", "activity_level": "light", "goal": "maintain", "body_fat_percent": 60 }, "want_fields": [] },
+    { "name": "all just below", "current_year": 2026, "input": { "weight_kg": 29.9, "height_cm": 119.9, "birth_year": 1925, "sex": "male", "activity_level": "light", "goal": "maintain", "body_fat_percent": 2.9 }, "want_fields": ["weight_kg", "height_cm", "birth_year", "body_fat_percent"] },
+    { "name": "all just above", "current_year": 2026, "input": { "weight_kg": 300.1, "height_cm": 230.1, "birth_year": 2009, "sex": "male", "activity_level": "light", "goal": "maintain", "body_fat_percent": 60.1 }, "want_fields": ["weight_kg", "height_cm", "birth_year", "body_fat_percent"] },
+    { "name": "only body fat wrong", "current_year": 2026, "input": { "weight_kg": 70, "height_cm": 170, "birth_year": 1996, "sex": "male", "activity_level": "light", "goal": "maintain", "body_fat_percent": 75 }, "want_fields": ["body_fat_percent"] }
+  ],
+  "loss_rate": [
+    { "weight_kg": 50, "deficit_kcal_per_day": 700, "want": true },
+    { "weight_kg": 50, "deficit_kcal_per_day": 551, "want": true },
+    { "weight_kg": 50, "deficit_kcal_per_day": 550, "want": false },
+    { "weight_kg": 50, "deficit_kcal_per_day": 0, "want": false }
+  ],
+  "lean_mass_check": [
+    { "weight_kg": 80, "fat_mass_kg": 20, "bmr_kcal": 1666, "want": false },
+    { "weight_kg": 80.4, "fat_mass_kg": 20, "bmr_kcal": 1666, "want": false },
+    { "weight_kg": 80.6, "fat_mass_kg": 20, "bmr_kcal": 1666, "want": true },
+    { "weight_kg": 79.4, "fat_mass_kg": 20, "bmr_kcal": 1666, "want": true }
+  ]
+}
