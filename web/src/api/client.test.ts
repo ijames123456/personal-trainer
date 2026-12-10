@@ -45,6 +45,18 @@ describe("api client", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response" } });
   });
 
+  it("says the server is not available for a 5xx without a body", async () => {
+    stubFetch(502, "");
+    const result = await listExercises("legs");
+    expect(result).toMatchObject({ ok: false, error: { message: "The server is not available. Please try again in a moment." } });
+  });
+
+  it("keeps the general message for another status without an envelope", async () => {
+    stubFetch(404, "");
+    const result = await listExercises("legs");
+    expect(result).toMatchObject({ ok: false, error: { message: "unexpected error response" } });
+  });
+
   it("rethrows an abort that lands while the body is read", async () => {
     const abort = new DOMException("aborted", "AbortError");
     const res = new Response("{}", { status: 200 });

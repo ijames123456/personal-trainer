@@ -69,6 +69,7 @@
 - 2026-12-10: บทที่ 6 เขียนแล้ว (Exercise `leanMassMismatch` ทำโดย Claude ตามคำขอผู้เรียน); `web/`: lint, typecheck, build ผ่าน, `npm test` 58 test ผ่าน; `api/`: gofmt, vet, golangci-lint v2.15.0, test, `mod tidy -diff` ผ่าน (integration ถูก skip); mutation 3 จุดทำให้ test ล้มจริง; ไม่ได้ทำตอนนั้น: `-race`, CI (ผ่านทีหลังบน PR #13); ยังไม่ได้ตรวจสูตรกับแหล่งอ้างอิง
 - 2026-12-10: PR #13 CI ผ่านครบ (lint, test พร้อม `-race`, vulncheck, integration, web, CodeQL) ผู้เรียนสั่ง merge และลบ worktree/branch
 - 2026-12-10: Opus review PR #13 รอบ 1: ไม่พบบั๊กในตัวเลข; แก้ข้ออ้างผิดในบท (ช่วง TDEE, เหตุผลกฎ 1%), ตาราง CONTEXT, ปีเกิดทศนิยมใน TS, เพิ่ม vector 2 กรณี (พื้นสูงกว่า TDEE, unspecified ลด); ไม่แก้: path ของ vector ใน TS ยังอิง `process.cwd()` (ต้องรันจาก `web/` ตาม CLAUDE.md)
+- 2026-12-10: ข้อความ error ตอน API ล่ม (status 5xx ไม่มี envelope) อ่านเข้าใจขึ้นใน `web/src/api/client.ts` (branch `worktree-api-down-message`); รันแล้ว: lint, typecheck, test 63 ผ่าน, build
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
