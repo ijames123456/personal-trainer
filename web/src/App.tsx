@@ -1,17 +1,17 @@
-import { LanguageToggle } from "./i18n/LanguageToggle";
+import { AppHeader } from "./AppHeader";
 import { ProfileGate } from "./profile/ProfileGate";
 import { Screens } from "./Screens";
 import { PwaUpdate } from "./pwa/PwaUpdate";
 
 /**
  * Root component. Later lessons add routes here.
- * @returns the update banner (when needed), the language switch, then onboarding or the app.
+ * @returns the update banner (when needed), the header, then onboarding or the app.
  */
 export function App() {
   return (
     <>
       <PwaUpdate />
-      <LanguageToggle />
+      <AppHeader />
       <ProfileGate>
         <Screens />
       </ProfileGate>

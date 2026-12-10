@@ -42,7 +42,7 @@ export function WorkoutPage(props: Readonly<Props>) {
       <button type="button" className={secondaryButton} onClick={props.onBack}>
         {t("nav.back")}
       </button>
-      <h2 className="text-2xl font-bold" ref={title} tabIndex={-1}>
+      <h2 className="text-3xl font-bold" ref={title} tabIndex={-1}>
         {t("workout.heading")}
       </h2>
       {data === "failed" && <output className={errorText}>{t("workout.cannotRead")}</output>}

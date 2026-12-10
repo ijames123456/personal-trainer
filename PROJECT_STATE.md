@@ -3,6 +3,7 @@
 > อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 11
 
 ## Current
+- Redesign ของ `web/`: font Anuphan + Kanit, 3 ธีมสี (ember/volt/electric) พร้อมหน้าตั้งค่า อยู่ใน branch `worktree-web-redesign-themes` (PR #23; Opus review 2 รอบ: แก้บั๊ก accessibility 1 ข้อและ nit แล้ว; merge ตามคำสั่งผู้เรียน; `npm test` 209 ผ่าน, contrast 40 คู่ผ่าน; ยังไม่ได้ลอง iPhone, จอนำเข้า, ความลื่นของการ fade)
 - บทที่ 11: PR #22 (branch `worktree-lesson-11-workout-log`); Opus review รอบ 1 พบบั๊ก 2 ข้อ (บันทึกโปรแกรมซ้ำ, ข้อความ busy ผิดจังหวะ), risk 3, nit 8: แก้แล้ว ยกเว้น nit เรื่อง focus หลังปิด editor (`npm test` 248 ผ่าน, lint, typecheck, build ผ่าน, mutation อีก 5 จุดถูกจับ); รอบ 2 (เฉพาะ diff ที่แก้): ไม่พบบั๊ก; แก้ risk เรื่อง focus บน Safari และตำแหน่งปุ่มยืนยัน, nit 1 ข้อ, แก้ข้อความในบท; ยังไม่ merge
 - บทที่ 10: merge แล้ว (PR #20; Opus review รอบ 1 แก้แล้ว)
 - บทที่ 9: เขียนแล้วใน branch `worktree-lesson-09-inbody-csv` (PR #19; Opus review รอบ 1 แก้แล้ว: บรรทัดว่างท้ายไฟล์, หัวซ้ำหลายครั้ง, ถ้อยคำ; `npm test` 183 ผ่าน)
@@ -22,6 +23,7 @@
 | 2026-12-10 | บทที่ 10: เก็บเฉพาะคอลัมน์ตัวเลข (ทิ้งข้อความ แทนที่ "เก็บทุกคอลัมน์"); เวลาตรงแต่ค่าต่าง = ไฟล์ใหม่แทนทั้งแถว; เวลาซ้ำค่าต่างในไฟล์เดียว = ห้ามบันทึก; สลับจอด้วย state ไม่มี router; IndexedDB v4 | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "อนุมัติให้ทำตามแผนนี้") |
 | 2026-12-10 | ลดบริบทที่โหลด: คำสั่งย้ายไป `.claude/skills/` (`go-checks`, `web-checks`, `run-dev`), กฎ UI/Sonar ย้ายไป `web/CLAUDE.md`, เลิก `@CONTEXT.md`, ประวัติย้ายไป `PROJECT_STATE_ARCHIVE.md` | ประหยัดโควตา | อนุมัติ 2026-12-10 |
 | 2026-12-10 | บทที่ 11: เฉพาะ `web/` (type ฝั่ง Go ไปบท 12); program เป็นแม่แบบแบน; ลบพร้อม "ลบข้อมูลของฉัน"; น้ำหนัก 0–500 ทีละ 0.25; ครั้ง 1–100, 30 ท่า, 20 เซ็ต, เป้า 1–10 เซ็ต; แก้ผิดได้แค่ลบเซ็ตสุดท้าย; เลือกท่าที่อยู่ในเครื่องเท่านั้น; บทเดียว; รับ `,` | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติค่าแนะนำทั้ง 9 ข้อ) |
+| 2026-12-10 | หน้าตาใหม่: หัวแอปสีทึบ (ไม่มี gradient), font Anuphan + Kanit ผ่าน `@fontsource`, ธีมสี 3 แบบเลือกได้, สลับธีมแบบ fade | ผู้เรียนเลือก | อนุมัติ 2026-12-10 |
 
 แถวที่อนุมัติแล้วก่อนหน้านี้อยู่ใน [PROJECT_STATE_ARCHIVE.md](PROJECT_STATE_ARCHIVE.md)
 
@@ -103,6 +105,7 @@
 | `lessons/06-energy-formulas.md` | บทที่ 6 |
 | `lessons/07-pwa-offline.md` | บทที่ 7 |
 | `web/src/sw.ts`, `web/src/pwa/`, `web/src/storage/`, `web/public/` | service worker, manifest, IndexedDB, icon |
+| `web/src/theme/`, `web/src/AppHeader.tsx` | ธีมสีและแถบหัวแอป |
 | `web/src/i18n/` | ข้อความ UI ไทย/อังกฤษ, `LanguageProvider`, ปุ่มสลับภาษา |
 | `web/src/energy/`, `api/internal/energy/` | สูตร energy (TS / Go) |
 | `lessons/08-onboarding-stepper.md` | บทที่ 8 |

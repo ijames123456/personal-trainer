@@ -35,7 +35,11 @@ export default defineConfig({
       // The glob below already lists the icons; adding them again is waste.
       includeManifestIcons: false,
       // Build files only. API answers are never precached.
-      injectManifest: { globPatterns: ["**/*.{js,css,html,svg,png,ico}"] },
+      injectManifest: {
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
+        // The UI is Thai or English only.
+        globIgnores: ["**/*vietnamese*"],
+      },
     }),
   ],
   server: { proxy },

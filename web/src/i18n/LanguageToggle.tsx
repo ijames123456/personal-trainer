@@ -12,7 +12,7 @@ const NAMES: Record<Language, string> = { th: "ไทย", en: "EN" };
 export function LanguageToggle() {
   const { language, setLanguage, t } = useI18n();
   return (
-    <fieldset className="mx-auto flex max-w-md justify-end gap-2 px-4 pt-4">
+    <fieldset className="flex gap-1">
       <legend className="sr-only">{t("language.label")}</legend>
       {LANGUAGES.map((option) => (
         <button

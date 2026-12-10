@@ -8,7 +8,7 @@
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** A titled block of the page. */
-export const card = "rounded-xl border border-line bg-surface p-4";
+export const card = "rounded-2xl border border-line bg-surface p-4 shadow-sm";
 
 /** Heading of a card. */
 export const heading = "mb-3 text-lg font-semibold";
@@ -21,7 +21,7 @@ export const label = "mb-1 block text-sm font-medium text-muted";
  * the page when a smaller input gets focus.
  */
 export const control =
-  "h-11 w-full rounded-lg border border-control bg-surface px-3 text-base " +
+  "h-12 w-full rounded-xl border border-control bg-surface px-3 text-base " +
   focusRing +
   " " +
   // An attribute selector, not read-only: a <select> always matches :read-only.
@@ -29,17 +29,17 @@ export const control =
 
 /** The main action of a form. */
 export const primaryButton =
-  "h-11 w-full rounded-lg bg-accent px-4 font-semibold text-on-accent " +
+  "h-12 w-full rounded-xl bg-accent px-4 text-lg font-semibold text-on-accent motion-safe:active:scale-98 " +
   focusRing +
   " disabled:opacity-60";
 
 /** Back, Skip, Cancel and other actions beside the main one. */
 export const secondaryButton =
-  "h-11 w-full rounded-lg border border-control bg-surface px-4 font-semibold " + focusRing;
+  "h-12 w-full rounded-xl border-2 border-accent bg-surface px-4 font-semibold motion-safe:active:scale-98 " + focusRing;
 
 /** An action that destroys data. */
 export const dangerButton =
-  "h-11 w-full rounded-lg border border-danger bg-surface px-4 font-semibold text-danger " + focusRing;
+  "h-12 w-full rounded-xl border-2 border-danger bg-surface px-4 font-semibold text-danger " + focusRing;
 
 /** A checkbox with its text; the whole 44px row can be tapped. */
 export const checkboxRow = "flex min-h-11 items-center gap-3";
@@ -50,8 +50,17 @@ export const checkbox = "size-5 accent-accent " + focusRing;
 /** Error text under a field or a form. */
 export const errorText = "mt-1 block text-sm text-danger";
 
-/** One choice of a small switch; the pressed one is filled. 44px for a thumb. */
-export const toggleButton =
-  "h-11 min-w-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium " +
+/** On the header bar the accent ring would not show, so the ring takes the text colour. */
+const barFocusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-bar";
+
+/** A button on the header bar. 44px for a thumb. */
+export const headerButton = "h-11 min-w-11 rounded-full px-3 text-sm font-semibold " + barFocusRing;
+
+/** One choice of a switch on the header bar; the pressed one is filled. */
+export const toggleButton = headerButton + " aria-pressed:bg-on-bar aria-pressed:text-bar";
+
+/** One theme in the settings panel. The pressed one has a thick accent border. */
+export const themeOption =
+  "flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-line bg-surface font-semibold " +
   focusRing +
-  " aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent";
+  " aria-pressed:border-accent";

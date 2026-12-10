@@ -1,20 +1,38 @@
 @import "tailwindcss";
+/* Fonts are npm packages, bundled with the app: nothing is fetched elsewhere. */
+@import "@fontsource/anuphan/400.css";
+@import "@fontsource/anuphan/500.css";
+@import "@fontsource/anuphan/600.css";
+@import "@fontsource/kanit/600.css";
+@import "@fontsource/kanit/700.css";
+@import "@fontsource/kanit/700-italic.css";
 
 /*
  * Design tokens. DESIGN.md explains when to use each one.
- * Names describe the role, not the hue, so dark mode only swaps the values and
- * components need no `dark:` variants.
+ * Names describe the role, not the hue, so dark mode and the colour themes only
+ * swap the values and components need no `dark:` variants.
+ * The values here are the "ember" theme, light.
  */
 @theme {
-  --color-canvas: #f8fafc;
+  --font-sans: "Anuphan", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Kanit", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #fafaf9;
   --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-muted: #475569;
-  --color-line: #e2e8f0;
-  --color-control: #64748b;
-  --color-accent: #047857;
+  --color-ink: #1c1917;
+  --color-muted: #57534e;
+  --color-line: #e7e5e4;
+  --color-control: #78716c;
+  --color-accent: #c2410c;
   --color-on-accent: #ffffff;
+  --color-bar: #c2410c;
+  --color-on-bar: #ffffff;
   --color-danger: #b91c1c;
+
+  /* The dots of the theme picker: each keeps its own colour in every theme. */
+  --color-swatch-ember: #ea580c;
+  --color-swatch-volt: #65a30d;
+  --color-swatch-electric: #2563eb;
 }
 
 @layer base {
@@ -23,21 +41,63 @@
     color-scheme: light dark;
   }
 
+  :root[data-theme="volt"] {
+    --color-accent: #4d7c0f;
+    --color-bar: #3f6212;
+  }
+
+  :root[data-theme="electric"] {
+    --color-accent: #1d4ed8;
+    --color-bar: #1d4ed8;
+  }
+
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-canvas: #020617;
-      --color-surface: #0f172a;
-      --color-ink: #f1f5f9;
-      --color-muted: #94a3b8;
-      --color-line: #1e293b;
-      --color-control: #64748b;
-      --color-accent: #34d399;
-      --color-on-accent: #022c22;
+      --color-canvas: #0c0a09;
+      --color-surface: #1c1917;
+      --color-ink: #f5f5f4;
+      --color-muted: #a8a29e;
+      --color-line: #292524;
+      --color-accent: #fb923c;
+      --color-on-accent: #431407;
       --color-danger: #fca5a5;
+    }
+
+    :root[data-theme="volt"] {
+      --color-accent: #a3e635;
+      --color-on-accent: #1a2e05;
+      --color-bar: #365314;
+    }
+
+    :root[data-theme="electric"] {
+      --color-accent: #60a5fa;
+      --color-on-accent: #172554;
+      --color-bar: #1e40af;
     }
   }
 
   body {
     @apply bg-canvas text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  button {
+    font-family: var(--font-display);
+  }
+
+  /* Theme change, see theme/theme.ts. Same length as FADE_MS. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 250ms;
+  }
+
+  :root.theme-fading,
+  :root.theme-fading * {
+    transition:
+      background-color 250ms,
+      border-color 250ms,
+      color 250ms;
   }
 }
