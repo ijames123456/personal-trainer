@@ -2,7 +2,7 @@
 
 A personal-trainer app for the phone: workout log, training programs, calorie targets from body data, and later an AI coach. It is a learning project; the plan is in [ROADMAP.md](ROADMAP.md) (in Thai).
 
-**Status:** early. The Go API has two domain packages (`api/internal/workout`, `api/internal/profile`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) and two repositories: in-memory, and PostgreSQL (`api/internal/postgres`, selected by `DATABASE_URL`). The web app (`web/`) has only an Exercise page so far (list by group, create, find by ID). There is no AI coach yet.
+**Status:** early. The Go API has two domain packages (`api/internal/workout`, `api/internal/profile`), the energy formulas (`api/internal/energy`, mirrored in `web/src/energy`) and an HTTP layer (`api/internal/httpapi`, `api/cmd/server`) and two repositories: in-memory, and PostgreSQL (`api/internal/postgres`, selected by `DATABASE_URL`). The web app (`web/`) has only an Exercise page so far (list by group, create, find by ID). There is no AI coach yet.
 
 ## Layout
 
@@ -10,7 +10,8 @@ A personal-trainer app for the phone: workout log, training programs, calorie ta
 |---|---|---|
 | `api/` | Go API, later with the AI coach (`internal/coach`) | domain + HTTP, in-memory or PostgreSQL data |
 | `web/` | React PWA, offline-first | Vite + React + TypeScript, Exercise page (not a PWA yet) |
-| `lessons/` | The lessons in order (in Thai) | lessons 1-5 |
+| `testdata/` | Test vectors shared by Go and TypeScript | energy formulas |
+| `lessons/` | The lessons in order (in Thai) | lessons 1-6 |
 
 ## Run the tests
 
