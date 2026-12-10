@@ -183,7 +183,7 @@ export const th: Record<MessageKey, string> = {
   "sex.female": "หญิง",
   "sex.unspecified": "ไม่ระบุ",
   "activity.sedentary": "น้อยมาก: นั่งเป็นส่วนใหญ่",
-  "activity.light": "น้อย: ฝึก 1–3 ครั้ง/สัปดาห์",
+  "activity.light": "น้อย: เดินบ้าง/ฝึก 1–3 ครั้ง/สัปดาห์",
   "activity.moderate": "ปานกลาง: ฝึก 3–5 ครั้ง/สัปดาห์",
   "activity.active": "มาก: ฝึกหนักเกือบทุกวัน",
   "activity.very_active": "มากที่สุด: งานใช้แรง + ฝึกหนัก",
