@@ -1,4 +1,3 @@
-import { nameError } from "../exercises/validate";
 import { parseDecimal } from "../profile/parse";
 import type { Target } from "./types";
 
@@ -69,4 +68,4 @@ export function parseWeight(text: string): number {
 }
 
 /** A program name follows the exercise name rules, so it is the same function. */
-export { nameError as programNameError };
+export { nameError as programNameError } from "../exercises/validate";
