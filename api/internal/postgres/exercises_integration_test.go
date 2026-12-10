@@ -131,3 +131,12 @@ func TestCancelDuringQueryKeepsContextError(t *testing.T) {
 		t.Fatal("the query was not stopped by the cancel")
 	}
 }
+
+// TestPendingOnAMigratedDatabase checks that the start-up check passes after Migrate.
+func TestPendingOnAMigratedDatabase(t *testing.T) {
+	pool := newTestPool(t)
+	n, err := Pending(context.Background(), pool)
+	if err != nil || n != 0 {
+		t.Fatalf("want 0 pending, got %d, %v", n, err)
+	}
+}

@@ -128,6 +128,14 @@ Other layers are added with their lessons.
 - The exercise name is copied into entries and program items. Only exercises already saved on the device can be picked.
 - Workouts and programs are personal data: never logged, cleared by "Delete my data" in the same transaction, and `web/src/workouts` must not import `web/src/api` (lint rule). Totals are computed when shown, never stored.
 
+## Deployment (lesson 13)
+- `deploy/compose.yaml` (project `personal-trainer-prod`): `db`, one-shot `migrate`, `api`, `caddy`. Only Caddy publishes ports; it serves the app and strips `/api` for the API, so there is one origin.
+- `X-Forwarded-For` is believed only from `TRUSTED_PROXIES`, read from the right. IPv6 rate-limit keys are the /64.
+- The server refuses to start while a migration is pending.
+- The session cookie is `__Host-session` (`session` when `COOKIE_SECURE=0`).
+- No access log; Caddy's error log drops the request; container logs rotate at 10 MB x 3.
+- Backups are `pg_dump` encrypted with `age`; the private key never goes to the server.
+
 ## Languages
 - The UI is Thai or English (`web/src/i18n`). The API stays English: the UI translates the error `code` and `field`, never the server's `message`.
 - Stored and sent values (muscle group, codes) are the English identifiers; only labels are translated.

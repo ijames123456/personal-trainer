@@ -1,0 +1,7 @@
+# node_modules is built inside the image; the rest must never enter it.
+node_modules
+dist
+.env
+.env.*
+**/[Ii][Nn][Bb][Oo][Dd][Yy]*.[Cc][Ss][Vv]
+**/[Ii][Nn][Bb][Oo][Dd][Yy]*.[Xx][Ll][Ss]*

@@ -11,7 +11,7 @@ A personal-trainer app for the phone: workout log, training programs, calorie ta
 | `api/` | Go API, later with the AI coach (`internal/coach`) | domain + HTTP, in-memory or PostgreSQL data |
 | `web/` | React PWA, offline-first | Vite + React + TypeScript PWA: onboarding, Exercise page (opens offline) |
 | `testdata/` | Test vectors shared by Go and TypeScript | energy formulas |
-| `lessons/` | The lessons in order (in Thai) | lessons 1-12a |
+| `lessons/` | The lessons in order (in Thai) | lessons 1-12a and 13 |
 
 ## Run the tests
 
@@ -77,6 +77,10 @@ scripts/dev.sh     # API on 127.0.0.1:8080, web on http://localhost:5173
 ```
 
 It stops both when one of them exits or when it gets SIGTERM (Ctrl+C is meant to do the same, but it has not been tried in a real terminal yet). It runs `npm ci` if `web/node_modules` is missing, and fails if port 5173 is busy. `DATABASE_URL` empty means the memory store; the script does not start Docker or run migrations. `ADDR` (`host:port`) changes the API address; the web proxy follows it, with an empty or wildcard host (`0.0.0.0`, `[::]`) replaced by `127.0.0.1`. Set `API_TARGET` to point the proxy somewhere else.
+
+## Deploy
+
+`deploy/` runs the whole app behind HTTPS with Docker Compose: copy `deploy/.env.example` to `deploy/.env`, then `docker compose -f deploy/compose.yaml up -d --build`. Server setup, backups and the iPhone checks are in [lesson 13](lessons/13-deploy-https.md).
 
 ## More documents
 

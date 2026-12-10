@@ -27,7 +27,7 @@
 | 11 | Workout log + Program | บันทึกเซ็ต/ครั้ง/น้ำหนัก, แผนฝึก | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 12a | Login + Profile บน server | บัญชี, session, ซอง error หลายฟิลด์, repository + migration + endpoint ของ Profile, ลบบัญชี | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 12b | Sync + conflict | ซิงก์การฝึกและโปรแกรมแบบ offline, รับ ID จากเครื่อง | ร่าง |
-| 13 | Deploy `api/` + HTTPS | ทดสอบ PWA บน iPhone จริง | ร่าง |
+| 13 | Deploy `api/` + HTTPS | Docker Compose + Caddy, backup, ทดสอบ PWA บน iPhone จริง | เขียนแล้ว (ยังไม่ได้ deploy จริงและทดสอบ iPhone) |
 | 14+ | `api/internal/coach` (Go): AI coach | ตอบจากข้อมูลของผู้ใช้ ต้องขอความยินยอมก่อนส่งข้อมูล | ร่าง |
 
 จำนวนบทและลำดับเปลี่ยนได้ ทุกบทมี Exercise + Knowledge Check
