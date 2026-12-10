@@ -29,8 +29,8 @@ export default tseslint.config(
     },
   },
   {
-    // Profile data stays on the device, so this folder may not reach the API.
-    files: ["src/profile/**/*.{ts,tsx}"],
+    // Health data stays on the device, so these folders may not reach the API.
+    files: ["src/profile/**/*.{ts,tsx}", "src/inbody/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": ["error", { patterns: ["**/api/*", "**/api"] }],
       "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "WebSocket", "EventSource"],

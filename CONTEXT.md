@@ -26,8 +26,10 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Draft** | An unfinished onboarding: the page and the raw form text (`web/src/profile`) |
 | **Training preferences** | Optional answers: days per week, minutes, experience, equipment, injury tags |
 | **Saved profile** | The finished onboarding on the device: body data and training preferences, never the estimate |
+| **Measurement** | One InBody scan read from a CSV: time and numbers (`web/src/inbody`); not stored yet |
+| **Import error** | Why a file was refused: code, row, column; never the cell text |
 
-Workout, Set, Program, Measurement and Coach are not in the code yet. Define them when work on them starts.
+Workout, Set, Program and Coach are not in the code yet. Define them when work on them starts.
 
 ## Domain rules
 - Exercise name (pending approval): trimmed, not blank, valid UTF-8, no control characters, at most 100 runes (Unicode code points, not bytes). A Thai vowel or tone mark is its own rune, so "กี่" counts as 3.
@@ -87,6 +89,14 @@ Other layers are added with their lessons.
 - `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint.
 - The estimate is computed when shown, never stored.
 - Metric units only; injuries are tags, no free text. The birth year is the Christian-era year in both languages.
+
+## InBody import (lesson 9)
+- Read in the browser only; nothing is sent or stored. `web/src/inbody` must not import `web/src/api` (lint rule).
+- Columns are found by header name (NFKC, trimmed), never by position. Date and weight are required; unknown columns are skipped.
+- Limits: 1 MiB, 2,000 rows, UTF-8 only. `-` or an empty cell is `null`.
+- Times are `yyyyMMddHHmmss` in Bangkok (+07:00, assumed); accepted from 2000 to one day ahead of now.
+- One bad cell or row refuses the whole file; at most 20 errors are listed, with the total.
+- Disagreeing lean mass and a repeated time are warnings, not errors.
 
 ## Languages
 - The UI is Thai or English (`web/src/i18n`). The API stays English: the UI translates the error `code` and `field`, never the server's `message`.
