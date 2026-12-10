@@ -55,14 +55,16 @@ async function readJSON(res: Response): Promise<unknown> {
 }
 
 /**
- * Chooses the text for an error answer that has no error envelope.
+ * Makes the error for an answer that has no error envelope.
  * @param status - HTTP status of the answer.
- * @returns for 5xx, a note that the server is not available (this is what a
- * proxy sends when the API is down); otherwise a general message.
+ * @returns for 5xx, `unavailable` (this is what a proxy sends when the API is
+ * down); otherwise `bad_response`.
  */
-function noEnvelopeMessage(status: number): string {
-  if (status >= 500) return "The server is not available. Please try again in a moment.";
-  return "unexpected error response";
+function noEnvelopeError(status: number): ApiError {
+  if (status >= 500) {
+    return { code: "unavailable", message: "The server is not available. Please try again in a moment." };
+  }
+  return { code: "bad_response", message: "unexpected error response" };
 }
 
 /**
@@ -73,7 +75,7 @@ function noEnvelopeMessage(status: number): string {
  * @param path - path after the base URL, such as `/exercises`.
  * @param init - fetch options (method, headers, body, signal).
  * @param parse - a type guard-like function; returns undefined for a wrong shape.
- * @returns `{ok:true,data}` or `{ok:false,error}`; `network` and `bad_response` are made here.
+ * @returns `{ok:true,data}` or `{ok:false,error}`; `network`, `unavailable` and `bad_response` are made here.
  */
 export async function request<T>(
   path: string,
@@ -91,7 +93,7 @@ export async function request<T>(
   const body = await readJSON(res);
   if (!res.ok) {
     const envelope = readEnvelope(body);
-    return { ok: false, error: envelope ?? { code: "bad_response", message: noEnvelopeMessage(res.status) } };
+    return { ok: false, error: envelope ?? noEnvelopeError(res.status) };
   }
   const data = parse(body);
   if (data === undefined) {

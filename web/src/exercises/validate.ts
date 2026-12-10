@@ -1,10 +1,11 @@
+import type { MessageKey } from "../i18n/messages";
 import { isMuscleGroup, type ExerciseField, type NewExercise } from "./types";
 
 /** Same limit as Go `maxNameLength`; counted in code points, not UTF-16 units. */
 export const MAX_NAME_LENGTH = 100;
 
-/** Errors per field. A missing key means that field is fine. */
-export type FieldErrors = Partial<Record<ExerciseField, string>>;
+/** Message key per field. A missing key means that field is fine. */
+export type FieldErrors = Partial<Record<ExerciseField, MessageKey>>;
 
 /** Matches Unicode category Cc, the same set as Go `unicode.IsControl`. */
 const CONTROL_CHARS = /\p{Cc}/u;
@@ -52,16 +53,16 @@ export function goTrim(text: string): string {
   return text.slice(start, end);
 }
 /**
- * Checks the name rules and returns a message, or undefined when the name is fine.
+ * Checks the name rules and returns a message key, or undefined when the name is fine.
  * The server stays the authority: this only saves a round trip.
  * @param rawName - the name as typed; it is trimmed here.
- * @returns a message for the user, or undefined when the name is valid.
+ * @returns the message key, or undefined when the name is valid.
  */
-function nameError(rawName: string): string | undefined {
+function nameError(rawName: string): MessageKey | undefined {
   const name = goTrim(rawName);
-  if (name === "") return "must not be blank";
-  if (countRunes(name) > MAX_NAME_LENGTH) return `must be at most ${String(MAX_NAME_LENGTH)} characters`;
-  if (CONTROL_CHARS.test(name)) return "must not contain control characters";
+  if (name === "") return "name.blank";
+  if (countRunes(name) > MAX_NAME_LENGTH) return "name.tooLong";
+  if (CONTROL_CHARS.test(name)) return "name.control";
   return undefined;
 }
 
@@ -81,12 +82,12 @@ export function isExerciseId(id: string): boolean {
  * Validates a new exercise and reports every bad field at once
  * (the server reports only the first one).
  * @param input - the form values.
- * @returns an object with one message per bad field; empty when all is fine.
+ * @returns an object with one message key per bad field; empty when all is fine.
  */
 export function validateNewExercise(input: NewExercise): FieldErrors {
   const errors: FieldErrors = {};
   const name = nameError(input.name);
   if (name !== undefined) errors.name = name;
-  if (!isMuscleGroup(input.group)) errors.group = "must be one of the known muscle groups";
+  if (!isMuscleGroup(input.group)) errors.group = "group.unknown";
   return errors;
 }

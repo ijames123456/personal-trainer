@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n/context";
 import type { Exercise } from "./types";
 
 interface Props {
@@ -11,7 +12,8 @@ interface Props {
  * @returns a list, or a short note when it is empty.
  */
 export function ExerciseList({ items }: Readonly<Props>) {
-  if (items.length === 0) return <p className="mt-3 text-muted">No exercises in this group yet.</p>;
+  const { t } = useI18n();
+  if (items.length === 0) return <p className="mt-3 text-muted">{t("list.empty")}</p>;
   return (
     <ul className="mt-3 divide-y divide-line">
       {items.map((e) => (

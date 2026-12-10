@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 7
+> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: UI สองภาษา ไทย/อังกฤษ
 
 ## Current
 - บทที่ 7: เขียนแล้ว (PR #16; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
@@ -33,6 +33,7 @@
 | 2026-12-10 | UI ของ `web/` ใช้ Tailwind CSS v4 (`@tailwindcss/vite`, ปัก 4.3.5, token ใน `@theme`), มือถือก่อน, ธีมสว่าง/มืดตามระบบ; กติกาอยู่ใน `DESIGN.md` | ผู้เรียนสั่ง | อนุมัติ 2026-12-10 |
 | 2026-12-10 | บทที่ 6: `web/src/energy` + package จริง `api/internal/energy`; vector ร่วมที่ `testdata/energy/`; เพิ่มน้ำหนัก +200/+275/+350; ช่วง TDEE = BMR ±10% × ตัวคูณ ±0.0875; พื้นใช้เฉพาะเป้าลด + คำเตือน 2 ตัว; vector validation เฉพาะตัวเลข + % ไขมัน | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือกค่าแนะนำทั้ง 5 ข้อ) |
 | 2026-12-10 | บทที่ 7: `vite-plugin-pwa` แบบ `injectManifest` + `sw.ts` เขียนเอง; IndexedDB ใช้ API ดิบ; เก็บเฉพาะ list ของ Exercise; อัปเดตแบบถามก่อน; ไม่ cache `/api`; icon สร้างด้วย script ในเครื่อง ไม่ใช้ assets-generator | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "อนุมัติ" ตามค่าแนะนำ; เรื่อง icon Claude เปลี่ยนเองตอนทำ) |
+| 2026-12-10 | UI ของ `web/` สองภาษา ไทย/อังกฤษ: i18n เขียนเอง (ไม่เพิ่ม library), เริ่มตามภาษาเครื่อง + ปุ่มสลับ, API คงเป็นอังกฤษ (client แปลจาก `code`), วันที่ไทยเป็น พ.ศ., manifest คงอังกฤษ; เป็นงานฟีเจอร์ ไม่ใช่บทเรียน ทำก่อนบทที่ 8 | ผู้เรียนสั่ง | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "ทำเลย") |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
@@ -77,6 +78,7 @@
 - 2026-12-10: Opus review PR #16 รอบ 2: ไม่พบบั๊ก, 1 ความเสี่ยง + 3 nit แก้แล้ว (ปิด connection ที่เปิดสำเร็จหลังถูกบล็อก, test ข้อความออฟไลน์, fake timers, ถ้อยคำ "Server not reachable")
 - 2026-12-10: ข้อความ error ตอน API ล่ม (status 5xx ไม่มี envelope) อ่านเข้าใจขึ้นใน `web/src/api/client.ts` (branch `worktree-api-down-message`); รันแล้ว: lint, typecheck, test 63 ผ่าน, build
 - 2026-12-10: PR #15 (ข้อความตอน API ล่ม) ผ่าน Opus review 3 รอบ (ไม่พบบั๊ก แก้เฉพาะ test) ผู้เรียนสั่ง merge และลบ worktree/branch
+- 2026-12-10: UI สองภาษา ไทย/อังกฤษ ใน `web/src/i18n/` (branch `worktree-i18n-th-en`); รันแล้ว: lint, typecheck, `npm test` 91 ผ่าน, build, ภาพ Edge headless ทั้ง `th-TH` และ `en-US` (ธีมมืด); ยังไม่ทำ: ธีมสว่าง, กดปุ่มสลับในเบราว์เซอร์จริง (มี test ใน jsdom), iPhone จริง
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
@@ -133,6 +135,7 @@
 | `lessons/06-energy-formulas.md` | บทที่ 6 |
 | `lessons/07-pwa-offline.md` | บทที่ 7 |
 | `web/src/sw.ts`, `web/src/pwa/`, `web/src/storage/`, `web/public/` | service worker, manifest, IndexedDB, icon |
+| `web/src/i18n/` | ข้อความ UI ไทย/อังกฤษ, `LanguageProvider`, ปุ่มสลับภาษา |
 | `web/src/energy/`, `api/internal/energy/` | สูตร energy (TS / Go) |
 | `testdata/energy/vectors.json` | test vector ร่วม |
 | `web/` | React + TS (`src/exercises/`, `src/api/client.ts`, `vite.config.ts` มี proxy) |

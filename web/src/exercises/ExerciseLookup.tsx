@@ -1,19 +1,22 @@
 import { useState, type SubmitEvent } from "react";
+import { useI18n } from "../i18n/context";
+import { errorKey } from "../i18n/errors";
+import type { MessageKey } from "../i18n/messages";
 import { control, errorText, label, primaryButton } from "../ui/classes";
 import { loadExercise } from "./offline";
 import type { ApiError, Exercise } from "./types";
 import { isExerciseId } from "./validate";
 
 /**
- * Turns an API error into text for this box. `not_found` and `validation`
+ * Chooses the text of an API error for this box. `not_found` and `validation`
  * are different situations for the user, so each has its own wording.
  * @param error - the error from loadExercise.
- * @returns a short message.
+ * @returns the message key.
  */
-function lookupMessage(error: ApiError): string {
-  if (error.code === "not_found") return "No exercise with that ID.";
-  if (error.code === "validation") return "That ID is not valid.";
-  return error.message;
+function lookupMessage(error: ApiError): MessageKey {
+  if (error.code === "not_found") return "lookup.notFound";
+  if (error.code === "validation") return "lookup.invalid";
+  return errorKey(error);
 }
 
 /**
@@ -23,9 +26,10 @@ function lookupMessage(error: ApiError): string {
  * @returns the form.
  */
 export function ExerciseLookup() {
+  const { t } = useI18n();
   const [id, setId] = useState("");
   const [found, setFound] = useState<Exercise | undefined>(undefined);
-  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [message, setMessage] = useState<MessageKey | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -41,7 +45,7 @@ export function ExerciseLookup() {
     setSaved(false);
     const wanted = id.trim();
     if (!isExerciseId(wanted)) {
-      setMessage("That ID is not valid.");
+      setMessage("lookup.invalid");
       return;
     }
     setBusy(true);
@@ -59,7 +63,7 @@ export function ExerciseLookup() {
     <form onSubmit={(e) => void handleSubmit(e)} noValidate className="flex flex-col gap-3">
       <div>
         <label htmlFor="lookup-id" className={label}>
-          Exercise ID
+          {t("lookup.id")}
         </label>
         <input
           id="lookup-id"
@@ -72,15 +76,15 @@ export function ExerciseLookup() {
         />
       </div>
       <button type="submit" disabled={busy} className={primaryButton}>
-        Load exercise
+        {t("lookup.submit")}
       </button>
-      {message !== undefined && <output className={errorText}>{message}</output>}
+      {message !== undefined && <output className={errorText}>{t(message)}</output>}
       {found !== undefined && (
         <p className="wrap-anywhere">
-          {found.name} ({found.group})
+          {found.name} ({t(`group.${found.group}`)})
         </p>
       )}
-      {saved && <output className="block text-sm text-muted">Server not reachable. This is the saved copy.</output>}
+      {saved && <output className="block text-sm text-muted">{t("lookup.offline")}</output>}
     </form>
   );
 }

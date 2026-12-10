@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { isAbortError } from "../api/client";
+import { useI18n } from "../i18n/context";
+import { errorKey } from "../i18n/errors";
+import { dateLocale } from "../i18n/language";
 import { card, control, errorText, heading, label } from "../ui/classes";
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseList } from "./ExerciseList";
 import { ExerciseLookup } from "./ExerciseLookup";
 import { loadList, type ListLoad } from "./offline";
-import { MUSCLE_GROUPS, isMuscleGroup, type Exercise, type MuscleGroup } from "./types";
+import { MUSCLE_GROUPS, isMuscleGroup, type ApiError, type Exercise, type MuscleGroup } from "./types";
 
 /**
  * What the last finished load said, tagged with the group it was for.
@@ -14,16 +17,16 @@ import { MUSCLE_GROUPS, isMuscleGroup, type Exercise, type MuscleGroup } from ".
  */
 type Loaded =
   | { group: MuscleGroup; items: Exercise[]; savedAt: number | undefined; error?: undefined }
-  | { group: MuscleGroup; items?: undefined; savedAt?: undefined; error: string };
+  | { group: MuscleGroup; items?: undefined; savedAt?: undefined; error: ApiError };
 
 /**
  * Turns a list result into the state to keep.
  * @param group - the group the request was made for.
  * @param result - the answer from loadList.
- * @returns a Loaded value holding either the items or the error message.
+ * @returns a Loaded value holding either the items or the error.
  */
 function toLoaded(group: MuscleGroup, result: ListLoad): Loaded {
-  return result.ok ? { group, items: result.data, savedAt: result.savedAt } : { group, error: result.error.message };
+  return result.ok ? { group, items: result.data, savedAt: result.savedAt } : { group, error: result.error };
 }
 
 /**
@@ -34,6 +37,7 @@ function toLoaded(group: MuscleGroup, result: ListLoad): Loaded {
  * @returns the page.
  */
 export function ExercisesPage() {
+  const { language, t } = useI18n();
   const [group, setGroup] = useState<MuscleGroup>("chest");
   const [loaded, setLoaded] = useState<Loaded | undefined>(undefined);
   const [reload, setReload] = useState(0);
@@ -67,10 +71,10 @@ export function ExercisesPage() {
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-4">
-      <h1 className="text-2xl font-bold">Exercises</h1>
+      <h1 className="text-2xl font-bold">{t("page.title")}</h1>
       <section className={card}>
         <label htmlFor="list-group" className={label}>
-          Show group
+          {t("list.group")}
         </label>
         <select
           id="list-group"
@@ -82,24 +86,24 @@ export function ExercisesPage() {
         >
           {MUSCLE_GROUPS.map((g) => (
             <option key={g} value={g}>
-              {g}
+              {t(`group.${g}`)}
             </option>
           ))}
         </select>
-        {current?.error !== undefined && <output className={errorText}>{current.error}</output>}
+        {current?.error !== undefined && <output className={errorText}>{t(errorKey(current.error))}</output>}
         {current?.savedAt !== undefined && (
           <output className="mt-3 block text-sm text-muted">
-            Server not reachable. Saved list from {new Date(current.savedAt).toLocaleString()}.
+            {t("list.offline", { date: new Date(current.savedAt).toLocaleString(dateLocale(language)) })}
           </output>
         )}
         {current?.items !== undefined && <ExerciseList items={current.items} />}
       </section>
       <section className={card}>
-        <h2 className={heading}>Add exercise</h2>
+        <h2 className={heading}>{t("form.heading")}</h2>
         <ExerciseForm onCreated={handleCreated} />
       </section>
       <section className={card}>
-        <h2 className={heading}>Find by ID</h2>
+        <h2 className={heading}>{t("lookup.heading")}</h2>
         <ExerciseLookup />
       </section>
     </main>
