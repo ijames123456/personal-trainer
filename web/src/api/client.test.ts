@@ -53,7 +53,7 @@ describe("api client", () => {
   });
 
   it("keeps the general message for another status without an envelope", async () => {
-    stubFetch(404, "");
+    stubFetch(499, "");
     const result = await listExercises("legs");
     expect(result).toMatchObject({ ok: false, error: { message: "unexpected error response" } });
   });
