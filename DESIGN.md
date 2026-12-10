@@ -76,7 +76,8 @@ Add a component or variant only when a screen needs it.
 ## Language
 The UI is Thai or English. The first visit follows the phone's language; the `ไทย` / `EN` buttons override it and the choice is kept in `localStorage`.
 
-- All UI text lives in `web/src/i18n/messages.ts`; components call `t(key)`. Never write a visible string in a component.
+- All UI text lives in `web/src/i18n/messages.ts`; components call `t(key)`. Never write a visible string in a component; the one exception is the language names on the switch (`ไทย`, `EN`), which are the same in both languages.
+- `index.html` says `lang="en"` until the app has started and sets the chosen language.
 - Keep message keys or error codes in state, not translated text, so switching language updates what is on screen.
 - Exercise names are user data and are not translated. The installed app's name and manifest stay English.
 - Dates use `th-TH` (Buddhist year) or `en-GB`.

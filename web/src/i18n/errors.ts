@@ -7,8 +7,9 @@ const ERROR_KEYS: ReadonlyMap<string, MessageKey> = new Map<string, MessageKey>(
   ["network", "error.network"],
   ["unavailable", "error.unavailable"],
   ["bad_response", "error.badResponse"],
-  ["invalid_json", "error.validation"],
-  ["unsupported_media_type", "error.validation"],
+  // These two mean a bug in this app, not bad input from the user.
+  ["invalid_json", "error.unknown"],
+  ["unsupported_media_type", "error.unknown"],
   ["validation", "error.validation"],
   ["not_found", "error.notFound"],
   ["too_large", "error.tooLarge"],

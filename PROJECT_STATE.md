@@ -78,7 +78,7 @@
 - 2026-12-10: Opus review PR #16 รอบ 2: ไม่พบบั๊ก, 1 ความเสี่ยง + 3 nit แก้แล้ว (ปิด connection ที่เปิดสำเร็จหลังถูกบล็อก, test ข้อความออฟไลน์, fake timers, ถ้อยคำ "Server not reachable")
 - 2026-12-10: ข้อความ error ตอน API ล่ม (status 5xx ไม่มี envelope) อ่านเข้าใจขึ้นใน `web/src/api/client.ts` (branch `worktree-api-down-message`); รันแล้ว: lint, typecheck, test 63 ผ่าน, build
 - 2026-12-10: PR #15 (ข้อความตอน API ล่ม) ผ่าน Opus review 3 รอบ (ไม่พบบั๊ก แก้เฉพาะ test) ผู้เรียนสั่ง merge และลบ worktree/branch
-- 2026-12-10: UI สองภาษา ไทย/อังกฤษ ใน `web/src/i18n/` (branch `worktree-i18n-th-en`); รันแล้ว: lint, typecheck, `npm test` 91 ผ่าน, build, ภาพ Edge headless ทั้ง `th-TH` และ `en-US` (ธีมมืด); ยังไม่ทำ: ธีมสว่าง, กดปุ่มสลับในเบราว์เซอร์จริง (มี test ใน jsdom), iPhone จริง
+- 2026-12-10: UI สองภาษา ไทย/อังกฤษ ใน `web/src/i18n/` (branch `worktree-i18n-th-en`); รันแล้ว: lint, typecheck, `npm test` 92 ผ่าน, build, Opus review PR #18 รอบ 1 (ไม่พบบั๊ก แก้ข้อเล็กน้อยแล้ว), ภาพ Edge headless ทั้ง `th-TH` และ `en-US` (ธีมมืด); ยังไม่ทำ: ธีมสว่าง, กดปุ่มสลับในเบราว์เซอร์จริง (มี test ใน jsdom), iPhone จริง
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check

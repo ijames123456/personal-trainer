@@ -8,6 +8,8 @@ export type Language = (typeof LANGUAGES)[number];
 /** localStorage key. A UI preference, not health data. */
 export const LANGUAGE_KEY = "language";
 
+const KNOWN_LANGUAGES: ReadonlySet<string> = new Set<string>(LANGUAGES);
+
 const DICTIONARIES: Record<Language, Record<MessageKey, string>> = { en, th };
 
 /** Values for the `{name}` marks of a message. */
@@ -17,13 +19,22 @@ export type MessageParams = Readonly<Record<string, string | number>>;
 export type Translate = (key: MessageKey, params?: MessageParams) => string;
 
 /**
+ * Type guard for a stored value.
+ * @param value - any string, or null.
+ * @returns true when value is one of LANGUAGES.
+ */
+function isLanguage(value: string | null): value is Language {
+  return value !== null && KNOWN_LANGUAGES.has(value);
+}
+
+/**
  * Chooses the language to start with: the saved choice, else the phone's.
  * @param saved - what localStorage holds, or null.
  * @param browser - `navigator.language`, such as `th-TH`.
  * @returns `th` or `en`.
  */
 export function detectLanguage(saved: string | null, browser: string): Language {
-  if (saved === "th" || saved === "en") return saved;
+  if (isLanguage(saved)) return saved;
   return browser.toLowerCase().startsWith("th") ? "th" : "en";
 }
 

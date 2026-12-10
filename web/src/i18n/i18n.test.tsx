@@ -5,7 +5,7 @@ import { ExerciseForm } from "../exercises/ExerciseForm";
 import { errorKey } from "./errors";
 import { LanguageProvider } from "./LanguageProvider";
 import { LanguageToggle } from "./LanguageToggle";
-import { LANGUAGE_KEY, detectLanguage, translator } from "./language";
+import { LANGUAGE_KEY, dateLocale, detectLanguage, translator } from "./language";
 import { en, th } from "./messages";
 
 /**
@@ -48,6 +48,14 @@ describe("messages", () => {
 
   it("has a fallback for an unknown error code", () => {
     expect(errorKey({ code: "new_code", message: "x" })).toBe("error.unknown");
+  });
+});
+
+describe("dateLocale", () => {
+  it("shows the Buddhist year in Thai and the common year in English", () => {
+    const date = new Date(2026, 0, 15, 12);
+    expect(date.toLocaleString(dateLocale("th"))).toContain("2569");
+    expect(date.toLocaleString(dateLocale("en"))).toContain("2026");
   });
 });
 
