@@ -56,6 +56,11 @@ System font stack (Tailwind default), so Thai text uses the phone's own font wit
 | Card | `card`, with a `heading` when it needs a title |
 | Text input, select | `control`, full width, `label` above |
 | Primary button | `primaryButton`, full width, one per form |
+| Secondary button | `secondaryButton`: Back, Skip, Cancel, Edit, Not now |
+| Destructive button | `dangerButton`; deleting asks for a second tap in place, no `window.confirm` |
+| Checkbox group | `fieldset` with a `legend`; each row is `checkboxRow` (44px) |
+| Stepper | "Step n of 3", a page heading that takes focus, one primary button per page |
+| Health data note | `muted` `text-sm`: where the data is kept and that it is not encrypted |
 | List | Rows split by `divide-line`; long names wrap (`wrap-anywhere`), never truncate |
 | Error | `errorText` in an `<output>` next to what failed |
 | Offline note | `muted` `text-sm` sentence in an `<output>` next to the saved data |
@@ -81,5 +86,6 @@ The UI is Thai or English. The first visit follows the phone's language; the `เน
 - Keep message keys or error codes in state, not translated text, so switching language updates what is on screen.
 - Exercise names are user data and are not translated. The installed app's name and manifest stay English.
 - Dates use `th-TH` (Buddhist year) or `en-GB`.
+- The birth-year field is a Christian-era year in both languages; the label says so in Thai, and a Buddhist year gets its own message.
 
 Health numbers (later screens) are shown as ranges and as estimates, never as medical advice (see [CONTEXT.md](CONTEXT.md)).

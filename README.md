@@ -9,9 +9,9 @@ A personal-trainer app for the phone: workout log, training programs, calorie ta
 | Folder | Content | State |
 |---|---|---|
 | `api/` | Go API, later with the AI coach (`internal/coach`) | domain + HTTP, in-memory or PostgreSQL data |
-| `web/` | React PWA, offline-first | Vite + React + TypeScript PWA, Exercise page (opens offline) |
+| `web/` | React PWA, offline-first | Vite + React + TypeScript PWA: onboarding, Exercise page (opens offline) |
 | `testdata/` | Test vectors shared by Go and TypeScript | energy formulas |
-| `lessons/` | The lessons in order (in Thai) | lessons 1-7 |
+| `lessons/` | The lessons in order (in Thai) | lessons 1-8 |
 
 ## Run the tests
 

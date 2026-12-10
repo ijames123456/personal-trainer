@@ -1,8 +1,9 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: UI สองภาษา ไทย/อังกฤษ
+> อัปเดตล่าสุด: 10 ธ.ค. 2026 · โดย: บทที่ 8
 
 ## Current
+- บทที่ 8: เขียนแล้ว (PR #17; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - บทที่ 7: เขียนแล้ว (PR #16; ผ่าน Opus review 3 รอบ; CI ผ่านครบ; merge ตามคำสั่งผู้เรียน)
 - Phase: Go backend (บทที่ 3 merge แล้วผ่าน PR #7; บทที่ 4 merge ผ่าน PR #10 แล้ว (ผ่าน Opus review 3 รอบ))
 - บทที่ 6: เขียนแล้ว (PR #13; ผ่าน Opus review 2 รอบ; merge ตามคำสั่งผู้เรียน)
@@ -34,6 +35,7 @@
 | 2026-12-10 | บทที่ 6: `web/src/energy` + package จริง `api/internal/energy`; vector ร่วมที่ `testdata/energy/`; เพิ่มน้ำหนัก +200/+275/+350; ช่วง TDEE = BMR ±10% × ตัวคูณ ±0.0875; พื้นใช้เฉพาะเป้าลด + คำเตือน 2 ตัว; vector validation เฉพาะตัวเลข + % ไขมัน | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนเลือกค่าแนะนำทั้ง 5 ข้อ) |
 | 2026-12-10 | บทที่ 7: `vite-plugin-pwa` แบบ `injectManifest` + `sw.ts` เขียนเอง; IndexedDB ใช้ API ดิบ; เก็บเฉพาะ list ของ Exercise; อัปเดตแบบถามก่อน; ไม่ cache `/api`; icon สร้างด้วย script ในเครื่อง ไม่ใช้ assets-generator | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "อนุมัติ" ตามค่าแนะนำ; เรื่อง icon Claude เปลี่ยนเองตอนทำ) |
 | 2026-12-10 | UI ของ `web/` สองภาษา ไทย/อังกฤษ: i18n เขียนเอง (ไม่เพิ่ม library), เริ่มตามภาษาเครื่อง + ปุ่มสลับ, API คงเป็นอังกฤษ (client แปลจาก `code`), วันที่ไทยเป็น พ.ศ., manifest คงอังกฤษ; เป็นงานฟีเจอร์ ไม่ใช่บทเรียน ทำก่อนบทที่ 8 | ผู้เรียนสั่ง | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "ทำเลย") |
+| 2026-12-10 | บทที่ 8: "Not now" เลื่อน onboarding ได้; หน้า 2 = วันซ้อม/ประสบการณ์/อุปกรณ์ หน้า 3 = % ไขมัน + แท็กอาการบาดเจ็บ (ไม่มีหน่วย, ไม่มีข้อความอิสระ); autosave draft 400 ms; "Delete my data" ลบเฉพาะ draft + profile; ไม่มี router; IndexedDB v3 | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนตอบ "ทำเลย" ตามค่าแนะนำทั้ง 4 ข้อ) |
 
 ## Verified Versions
 | รายการ | เวอร์ชัน | ตรวจเมื่อ | แหล่ง |
@@ -79,6 +81,10 @@
 - 2026-12-10: ข้อความ error ตอน API ล่ม (status 5xx ไม่มี envelope) อ่านเข้าใจขึ้นใน `web/src/api/client.ts` (branch `worktree-api-down-message`); รันแล้ว: lint, typecheck, test 63 ผ่าน, build
 - 2026-12-10: PR #15 (ข้อความตอน API ล่ม) ผ่าน Opus review 3 รอบ (ไม่พบบั๊ก แก้เฉพาะ test) ผู้เรียนสั่ง merge และลบ worktree/branch
 - 2026-12-10: UI สองภาษา ไทย/อังกฤษ ใน `web/src/i18n/` (branch `worktree-i18n-th-en`); รันแล้ว: lint, typecheck, `npm test` 92 ผ่าน, build, Opus review PR #18 2 รอบ (ไม่พบบั๊ก แก้ข้อเล็กน้อยครบ), CI ของ PR ผ่านครบที่ e00a281, ภาพ Edge headless ทั้ง `th-TH` และ `en-US` (ธีมมืด); ยังไม่ทำ: ธีมสว่าง, กดปุ่มสลับในเบราว์เซอร์จริง (มี test ใน jsdom), iPhone จริง
+- 2026-12-10: บทที่ 8 เขียนแล้ว (Exercise "Minutes per session" ทำโดย Claude ตามคำขอผู้เรียน); ใน `web/`: lint, typecheck, build ผ่าน, `npm test` 134 test ผ่าน; mutation 6 จุดทำให้ test ล้มจริง; Edge headless + preview: draft อยู่หลัง reload, ใช้ได้หลังปิด server, Delete แล้ว store ว่าง, ดูธีมสว่าง/มืด; ไม่ได้ทำ: iPhone จริง, คีย์บอร์ดล้วน, CI; ไม่ได้แก้ Go จึงไม่ได้รัน test ของ Go
+- 2026-12-10: PR #17 Opus review รอบ 1: 1 บั๊ก (ลบไม่สำเร็จจากหน้า onboarding แล้วค่าที่กรอกหาย) + เรื่องเล็ก 13 ข้อ แก้แล้ว; `npm test` 142 ผ่าน, lint, typecheck, build ผ่าน
+- 2026-12-10: PR #17 Opus review รอบ 2: ไม่พบบั๊ก, 3 nit (แก้ 2; อีกข้อยอมรับตามข้อจำกัด 400 ms); CI ผ่านครบที่ `63b4881`
+- 2026-12-10: PR #17 หลัง PR #18 เข้า master: แก้ conflict และแปล onboarding/profile เป็นไทย/อังกฤษ (ผู้เรียนเลือก); `npm test` 151 ผ่าน, lint, typecheck, build ผ่าน; Opus review รอบ 3: ไม่พบบั๊ก แก้ถ้อยคำไทย, ข้อความเมื่อกรอกปี พ.ศ., test ภาษา (`npm test` 152 ผ่าน)
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
@@ -93,7 +99,7 @@
 - PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); merge แล้วเป็น `91ab754` (2026-12-10, ผู้เรียนสั่ง) ลบ worktree และ branch ทั้งในเครื่องกับ GitHub แล้ว
 - 2026-12-10: เพิ่ม `scripts/dev.sh` เปิด API + web พร้อมกันตามที่ผู้เรียนขอ (ทดสอบด้วย `ADDR=127.0.0.1:18080`: API ตอบ, proxy `/api` ผ่าน, ส่ง SIGTERM แล้วทั้งสองโปรเซสและโฟลเดอร์ชั่วคราวหายหมด; ยังไม่ได้ลอง Ctrl+C ในเทอร์มินัลจริง เพราะ job เบื้องหลังเพิกเฉย SIGINT) Opus review รอบ 1 แก้แล้ว: `ADDR` แบบ wildcard (`0.0.0.0:18081` ทดสอบ proxy ผ่าน), `ADDR` ไม่มี `:` ออก exit 2, `--strictPort` (พอร์ต 5173 ชน → ออก status 1 พร้อมข้อความและปิด API), trap ตั้งก่อน `mktemp`, เอกสารและสคริปต์ไม่อ้าง Ctrl+C แล้ว; `esbuild.exe` ไม่มีเลยตอนรัน (Vite 8 ไม่ใช้) รอบ 2 แก้แล้ว: handler INT/TERM ต้อง `exit` (เดิม cleanup แล้วสคริปต์รันต่อและพิมพ์ข้อความ "process exited" เท็จ) และตรวจพอร์ตเป็นตัวเลข 1–65535 (ทดสอบ `localhost:`, `x:0`, `x:70000`, `x:80a` → exit 2); ทดสอบ SIGTERM บนไฟล์ที่ push รอบนี้ทั้งตอนรันอยู่ (log ไม่มีข้อความเท็จ, `server.exe`/`node`/โฟลเดอร์ชั่วคราวหมด) และตอน `go build` ยังไม่เสร็จ (ใช้ `go` ปลอมที่หน่วง 4 วินาที: สคริปต์ออก ไม่เปิดเซิร์ฟเวอร์ ไม่มีของค้าง)
 - เสนอ (ยังไม่ตัดสิน): ให้ 5xx ที่ไม่มี envelope (API ล่มหลัง proxy) ใช้สำเนาในเครื่องด้วย
-- บทที่ 8: Onboarding stepper
+- บทที่ 9: อ่าน CSV InBody ในเบราว์เซอร์
 
 ## Open Questions
 - server ควรล้มทันทีถ้า DB ยังไม่ได้ migrate หรือไม่ (ตอนนี้เริ่มได้ แล้วทุก request ได้ 500) ผู้เรียนยังไม่ตัดสิน
@@ -101,8 +107,7 @@
 - Deploy `api/` ที่ไหน
 - HTTPS สำหรับทดสอบ PWA บน iPhone จริง (deploy หรือ tunnel)
 - iOS ลบข้อมูล IndexedDB เมื่อไม่ได้ใช้นานหรือไม่ และจะรับมืออย่างไร
-- ลบโปรไฟล์และข้อมูลวัดทั้งหมดได้หรือไม่ (เสนอ: ต้องมี)
-- อาการบาดเจ็บ: แท็กอย่างเดียว หรือมีข้อความอิสระ (≤ 500 ตัวอักษร)
+- ข้อมูลวัดจาก InBody (บท 9–10) ต้องอยู่ในขอบเขตของ "Delete my data" ด้วย
 - เพดานแคลอรี่และโปรตีนให้ผู้ใช้แก้เองได้หรือไม่
 - ไฟล์ InBody บอกเขตเวลาหรือไม่ (ตอนนี้สันนิษฐาน Asia/Bangkok)
 - ชื่อหัวคอลัมน์ไทยของ InBody รุ่นอื่นต่างกันหรือไม่
@@ -137,6 +142,8 @@
 | `web/src/sw.ts`, `web/src/pwa/`, `web/src/storage/`, `web/public/` | service worker, manifest, IndexedDB, icon |
 | `web/src/i18n/` | ข้อความ UI ไทย/อังกฤษ, `LanguageProvider`, ปุ่มสลับภาษา |
 | `web/src/energy/`, `api/internal/energy/` | สูตร energy (TS / Go) |
+| `lessons/08-onboarding-stepper.md` | บทที่ 8 |
+| `web/src/profile/` | onboarding, profile ในเครื่อง |
 | `testdata/energy/vectors.json` | test vector ร่วม |
 | `web/` | React + TS (`src/exercises/`, `src/api/client.ts`, `vite.config.ts` มี proxy) |
 | `.github/workflows/web-ci.yml` | CI ของ `web/` |
