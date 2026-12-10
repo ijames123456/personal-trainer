@@ -75,6 +75,8 @@
 - 2026-12-10: บทที่ 7 เขียนแล้ว (Exercise: DB v2 + Find by ID ออฟไลน์ ทำโดย Claude ตามคำขอผู้เรียน); ใน `web/`: lint, typecheck, build ผ่าน, `npm test` 77 test ผ่าน; mutation 2 จุดทำให้ test ล้มจริง; Edge headless + preview: ปิด server แล้วยังเปิดได้, banner อัปเดตทำงาน; ไม่ได้ทำ: iPhone จริง, ดูปุ่มติดตั้งด้วยตา, CI; `npm audit` moderate 4 (ใน `workbox-build`)
 - 2026-12-10: Opus review PR #16 รอบ 1: 1 บั๊ก (ข้อความในบทเรื่อง proxy ล่ม) + 4 ความเสี่ยง + 7 nit; แก้แล้ว: timeout 8 วินาทีของการอ่าน, `blocked`/`versionchange` ของ IndexedDB, test หน้าจอของข้อความออฟไลน์, precache ไม่ซ้ำ, nit; ไม่แก้: เช็คเวอร์ชันตอนกลับเข้าแอป (นอกขอบเขตแผน, บันทึกในบท), JSDoc ของ arrow ใน object (โค้ดเดิมก็ไม่ใส่); หลังแก้ `npm test` 82 ผ่าน
 - 2026-12-10: Opus review PR #16 รอบ 2: ไม่พบบั๊ก, 1 ความเสี่ยง + 3 nit แก้แล้ว (ปิด connection ที่เปิดสำเร็จหลังถูกบล็อก, test ข้อความออฟไลน์, fake timers, ถ้อยคำ "Server not reachable")
+- 2026-12-10: ข้อความ error ตอน API ล่ม (status 5xx ไม่มี envelope) อ่านเข้าใจขึ้นใน `web/src/api/client.ts` (branch `worktree-api-down-message`); รันแล้ว: lint, typecheck, test 63 ผ่าน, build
+- 2026-12-10: PR #15 (ข้อความตอน API ล่ม) ผ่าน Opus review 3 รอบ (ไม่พบบั๊ก แก้เฉพาะ test) ผู้เรียนสั่ง merge และลบ worktree/branch
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check

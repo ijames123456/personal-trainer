@@ -17,7 +17,7 @@ last_verified: 2026-12-10
 | ส่วน | สถานะ |
 |---|---|
 | `web/`: lint, typecheck, build | ✅ |
-| `web/`: `npm test` 82 test ใน 13 ไฟล์ | ✅ |
+| `web/`: `npm test` 84 test ใน 13 ไฟล์ | ✅ |
 | mutation: ลบเงื่อนไข `network` และลบ deny list ของ `/api` ทำให้ test ล้ม แล้วคืนค่า | ✅ |
 | Edge headless + `npm run preview`: SW คุมหน้า, ปิด server ทั้งสองตัวแล้ว reload ได้ list และ Find by ID จากเครื่อง, ไม่มี `/api` ใน Cache Storage | ✅ |
 | Edge headless: เปลี่ยน `dist/sw.js` แล้ว banner ขึ้น, กด Reload แล้วหาย | ✅ |
