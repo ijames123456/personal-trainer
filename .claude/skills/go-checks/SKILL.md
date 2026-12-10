@@ -1,6 +1,6 @@
 ---
 name: go-checks
-description: Go checks, CI jobs, race detector and database/integration-test commands for api/. Use before running or reporting any Go test, lint, migration or CI work.
+description: Go checks, CI jobs, race detector and database/integration-test commands for api/. Use before running or reporting any Go test, lint, migration or CI work, or after changing energy formulas or test vectors.
 ---
 
 # Go checks (run in `api/`)

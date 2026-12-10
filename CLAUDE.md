@@ -12,7 +12,7 @@ Read [CONTEXT.md](CONTEXT.md) (names, domain rules, layer boundaries) before pla
 
 ## How to work
 - Reply to the learner and write lessons in Thai. Code and comments are in English.
-- README.md, CONTEXT.md and CLAUDE.md are written in English. ROADMAP.md and PROJECT_STATE.md are in Thai.
+- README.md, CONTEXT.md and CLAUDE.md are written in English. ROADMAP.md, PROJECT_STATE.md and PROJECT_STATE_ARCHIVE.md are in Thai. `web/CLAUDE.md` and `.claude/skills/` are in English.
 - After a new lesson, Claude does its Exercise and Knowledge Check and teaches the learner (standing request, recorded in PROJECT_STATE as "done by Claude on request"). Exercise solutions may therefore be in `api/` and `web/`.
 - Code comments explain "why" for teaching purposes; keep that style.
 - Report faithfully: separate what was run, what was not run, and what was skipped.
@@ -20,10 +20,11 @@ Read [CONTEXT.md](CONTEXT.md) (names, domain rules, layer boundaries) before pla
 ## Privacy
 - The learner's InBody export (`InBody*.csv`/`.xls*`) and any body data are health data. They are gitignored and must never be committed, logged, or sent to an outside service.
 - Tests, lessons and docs use synthetic data only, never values copied from the real file.
+- Health-data handling rules (redaction, logging limits, InBody) are in CONTEXT.md: read it before touching `profile`, `energy`, `inbody` or logs.
 
 ## Commands
 - Commands, CI and machine pitfalls are in skills: `go-checks` (`api/`), `web-checks` (`web/`), `run-dev` (start the app). Load the matching one before running anything.
-- Run npm from inside `web/`.
+- Run npm from inside `web/`, from a path with an upper-case drive letter (`C:\`).
 - Never delete the Docker volume `api_pgdata` (not from this project).
 
 ## Code rules

@@ -37,7 +37,7 @@ Workout, Set, Program and Coach are not in the code yet. Define them when work o
 - The server assigns IDs: `e_` + 32 lower-case hex digits (128 random bits). Callers cannot choose them. A malformed ID passed to `Get` is a validation error, never echoed in a message.
 - `Save` is an upsert.
 
-## Profile rules (lesson 4, pending approval of the log entry in PROJECT_STATE)
+## Profile rules (lesson 4, approved; log entry in PROJECT_STATE_ARCHIVE)
 - Bounds are inclusive: weight 30–300 kg, height 120–230 cm (finite numbers only: NaN and ±Inf are refused), birth year from `now.Year()-100` to `now.Year()-18`, so the age is 18–100 by year only.
 - Sex is `male`, `female` or `unspecified` (case-sensitive; empty is invalid). Activity level is 1–5; 0 means "not set" and is invalid. Goal is `lose`, `maintain` or `gain`.
 - Error field names are snake_case: `weight_kg`, `height_cm`, `birth_year`, `sex`, `activity_level`, `goal`. `profile.New` reports every bad field at once (`errors.Join`).
@@ -103,7 +103,7 @@ Other layers are added with their lessons.
 - Stored and sent values (muscle group, codes) are the English identifiers; only labels are translated.
 - `unavailable` is a client-made code: a 5xx answer without the error envelope.
 
-## Planned direction (not built, pending approval in PROJECT_STATE)
+## Planned direction (not built; decision log in PROJECT_STATE and PROJECT_STATE_ARCHIVE)
 - `web/` is a React PWA that is offline-first: data lives in the browser first, and syncs to the API later.
 - The InBody CSV export is read in the browser, never uploaded. All columns are kept.
 - Calorie and protein numbers are estimates and are shown as ranges. The app gives no medical advice.

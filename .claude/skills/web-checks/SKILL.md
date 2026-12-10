@@ -1,6 +1,6 @@
 ---
 name: web-checks
-description: npm lint, typecheck, test, build commands, web CI jobs and Vitest pitfalls for web/. Use before running or reporting any web test, lint, build, dependency or CI work.
+description: npm lint, typecheck, test, build commands, web CI jobs and Vitest pitfalls for web/. Use before running or reporting any web test, lint, build, dependency or CI work, or after changing energy formulas or test vectors.
 ---
 
 # Web checks (run in `web/`)
