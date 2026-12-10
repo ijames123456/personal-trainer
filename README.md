@@ -83,3 +83,5 @@ It stops both when one of them exits or when it gets SIGTERM (Ctrl+C is meant to
 - [CONTEXT.md](CONTEXT.md): vocabulary, domain rules and package boundaries
 - [PROJECT_STATE.md](PROJECT_STATE.md): progress, decisions and open questions (in Thai)
 - [lessons/](lessons/): the lessons in order (in Thai)
+- [PROJECT_STATE_ARCHIVE.md](PROJECT_STATE_ARCHIVE.md): finished work and older decisions (in Thai)
+- [DESIGN.md](DESIGN.md): look and shared components of `web/`
