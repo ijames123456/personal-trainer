@@ -13,9 +13,9 @@ const NAME_KEYS: Readonly<Record<Theme, MessageKey>> = {
 
 /** Whole class names, so Tailwind can find them. */
 const SWATCHES: Readonly<Record<Theme, string>> = {
-  ember: "size-4 rounded-full bg-swatch-ember",
-  volt: "size-4 rounded-full bg-swatch-volt",
-  electric: "size-4 rounded-full bg-swatch-electric",
+  ember: "bg-swatch-ember",
+  volt: "bg-swatch-volt",
+  electric: "bg-swatch-electric",
 };
 
 /**
@@ -53,7 +53,10 @@ export function ThemePicker() {
             choose(option);
           }}
         >
-          <span aria-hidden="true" className={SWATCHES[option]} />
+          {/* The tick marks the choice without relying on the border colour. */}
+          <span aria-hidden="true" className={`flex size-5 items-center justify-center rounded-full text-xs text-white ${SWATCHES[option]}`}>
+            {option === theme && "✓"}
+          </span>
           {t(NAME_KEYS[option])}
         </button>
       ))}

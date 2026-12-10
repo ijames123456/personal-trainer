@@ -68,6 +68,9 @@ export function applyTheme(theme: Theme): void {
   }
 }
 
+/** The pending end of a CSS fade. */
+let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+
 /**
  * For browsers without View Transitions: switches colour transitions on only
  * while the theme changes, so hover and focus are not slowed down afterwards.
@@ -79,7 +82,9 @@ function fadeWithCss(update: () => void): void {
   // Reading a layout value makes the browser register the transition first.
   root.getBoundingClientRect();
   update();
-  setTimeout(() => {
+  // A second change restarts the clock, so its fade is not cut short.
+  clearTimeout(fadeTimer);
+  fadeTimer = setTimeout(() => {
     root.classList.remove("theme-fading");
   }, FADE_MS);
 }
@@ -90,7 +95,7 @@ function fadeWithCss(update: () => void): void {
  */
 export function withFade(update: () => void): void {
   // `matchMedia` is missing in jsdom, although the DOM types say it exists.
-  if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     update();
     return;
   }

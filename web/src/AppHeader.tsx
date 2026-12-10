@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useI18n } from "./i18n/context";
 import { LanguageToggle } from "./i18n/LanguageToggle";
 import { ThemePicker } from "./theme/ThemePicker";
@@ -12,6 +12,7 @@ import { card, headerButton } from "./ui/classes";
 export function AppHeader() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   return (
     <header>
       <div className="bg-bar text-on-bar">
@@ -23,6 +24,7 @@ export function AppHeader() {
               type="button"
               aria-label={t("theme.settings")}
               aria-expanded={open}
+              aria-controls={panelId}
               className={headerButton}
               onClick={() => {
                 setOpen(!open);
@@ -33,13 +35,12 @@ export function AppHeader() {
           </div>
         </div>
       </div>
-      {open && (
-        <div className="mx-auto max-w-md px-4 pt-4">
-          <div className={card}>
-            <ThemePicker />
-          </div>
+      {/* Hidden, not removed: aria-controls must always point at an element. */}
+      <div id={panelId} hidden={!open} className="mx-auto max-w-md px-4 pt-4">
+        <div className={card}>
+          <ThemePicker />
         </div>
-      )}
+      </div>
     </header>
   );
 }

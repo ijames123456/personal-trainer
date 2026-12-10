@@ -54,13 +54,13 @@ export const errorText = "mt-1 block text-sm text-danger";
 const barFocusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-bar";
 
 /** A button on the header bar. 44px for a thumb. */
-export const headerButton = "h-11 min-w-11 rounded-full px-3 text-sm font-medium " + barFocusRing;
+export const headerButton = "h-11 min-w-11 rounded-full px-3 text-sm font-semibold " + barFocusRing;
 
 /** One choice of a switch on the header bar; the pressed one is filled. */
 export const toggleButton = headerButton + " aria-pressed:bg-on-bar aria-pressed:text-bar";
 
 /** One theme in the settings panel. The pressed one has a thick accent border. */
 export const themeOption =
-  "flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-line bg-surface font-medium " +
+  "flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-line bg-surface font-semibold " +
   focusRing +
   " aria-pressed:border-accent";

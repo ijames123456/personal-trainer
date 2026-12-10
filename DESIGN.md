@@ -78,7 +78,7 @@ Anuphan for body text (`font-sans`), Kanit for headings and buttons (`font-displ
 | Offline note | `muted` `text-sm` sentence in an `<output>` next to the saved data |
 | Header | `AppHeader`: solid `bar`, app name, language switch, settings button |
 | Language switch | `toggleButton`, in the header; the current one has `aria-pressed` |
-| Theme picker | `themeOption` per theme, a colour dot and the name; `aria-pressed` on the current one |
+| Theme picker | `themeOption` per theme, a colour dot and the name; the current one has `aria-pressed` and a tick in its dot |
 | Update banner | `card` above the page, with a `primaryButton` "Reload"; never reload by itself |
 
 Add a component or variant only when a screen needs it.

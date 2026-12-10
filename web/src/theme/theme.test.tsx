@@ -4,12 +4,23 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { AppHeader } from "../AppHeader";
-import { BAR_COLOURS, THEMES, THEME_KEY, applyTheme, readTheme } from "./theme";
+import { BAR_COLOURS, THEMES, THEME_KEY, applyTheme, readTheme, type Theme } from "./theme";
 
 afterEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset["theme"];
+  document.documentElement.classList.remove("theme-fading");
 });
+
+/**
+ * @param css - one half of index.css: the light or the dark part.
+ * @param theme - the theme to look up; ember lives in the unnamed rule.
+ * @returns the `--color-bar` value of that theme's rule, or undefined.
+ */
+function barOf(css: string, theme: Theme): string | undefined {
+  const selector = theme === "ember" ? "(?:@theme|:root) \\{" : `:root\\[data-theme="${theme}"\\] \\{`;
+  return new RegExp(`${selector}[^}]*?--color-bar: (#\\w+);`).exec(css)?.[1];
+}
 
 describe("theme", () => {
   it("starts with ember, also when the saved value is unknown", () => {
@@ -43,9 +54,11 @@ describe("theme", () => {
 
   it("keeps the bar colours in step with index.css", () => {
     const css = readFileSync(join(process.cwd(), "src", "index.css"), "utf8");
+    const [light = "", dark = ""] = css.split("@media (prefers-color-scheme: dark)");
     for (const theme of THEMES) {
-      expect(css).toContain(`--color-bar: ${BAR_COLOURS[theme].light};`);
-      expect(css).toContain(`--color-bar: ${BAR_COLOURS[theme].dark};`);
+      expect(barOf(light, theme)).toBe(BAR_COLOURS[theme].light);
+      // A theme without its own dark value keeps the light one.
+      expect(barOf(dark, theme) ?? barOf(light, theme)).toBe(BAR_COLOURS[theme].dark);
     }
   });
 });
