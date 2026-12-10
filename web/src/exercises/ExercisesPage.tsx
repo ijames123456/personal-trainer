@@ -1,27 +1,29 @@
 import { useEffect, useState } from "react";
 import { isAbortError } from "../api/client";
 import { card, control, errorText, heading, label } from "../ui/classes";
-import { listExercises } from "./api";
 import { ExerciseForm } from "./ExerciseForm";
 import { ExerciseList } from "./ExerciseList";
 import { ExerciseLookup } from "./ExerciseLookup";
-import { MUSCLE_GROUPS, isMuscleGroup, type ApiResult, type Exercise, type MuscleGroup } from "./types";
+import { loadList, type ListLoad } from "./offline";
+import { MUSCLE_GROUPS, isMuscleGroup, type Exercise, type MuscleGroup } from "./types";
 
 /**
  * What the last finished load said, tagged with the group it was for.
  * The tag lets the page ignore an answer that belongs to another group, so
  * the old list or error never shows under a newly chosen group.
  */
-type Loaded = { group: MuscleGroup; items: Exercise[]; error?: undefined } | { group: MuscleGroup; items?: undefined; error: string };
+type Loaded =
+  | { group: MuscleGroup; items: Exercise[]; savedAt: number | undefined; error?: undefined }
+  | { group: MuscleGroup; items?: undefined; savedAt?: undefined; error: string };
 
 /**
  * Turns a list result into the state to keep.
  * @param group - the group the request was made for.
- * @param result - the answer from listExercises.
+ * @param result - the answer from loadList.
  * @returns a Loaded value holding either the items or the error message.
  */
-function toLoaded(group: MuscleGroup, result: ApiResult<Exercise[]>): Loaded {
-  return result.ok ? { group, items: result.data } : { group, error: result.error.message };
+function toLoaded(group: MuscleGroup, result: ListLoad): Loaded {
+  return result.ok ? { group, items: result.data, savedAt: result.savedAt } : { group, error: result.error.message };
 }
 
 /**
@@ -38,7 +40,7 @@ export function ExercisesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    listExercises(group, controller.signal)
+    loadList(group, controller.signal)
       .then((result) => {
         // Belt and braces: even if an answer slips past the abort, drop it.
         if (controller.signal.aborted) return;
@@ -85,6 +87,11 @@ export function ExercisesPage() {
           ))}
         </select>
         {current?.error !== undefined && <output className={errorText}>{current.error}</output>}
+        {current?.savedAt !== undefined && (
+          <output className="mt-3 block text-sm text-muted">
+            Offline. Saved list from {new Date(current.savedAt).toLocaleString()}.
+          </output>
+        )}
         {current?.items !== undefined && <ExerciseList items={current.items} />}
       </section>
       <section className={card}>

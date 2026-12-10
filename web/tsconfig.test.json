@@ -2,8 +2,9 @@
   "extends": "./tsconfig.app.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
-    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom", "node"]
+    "types": ["vite/client", "vite-plugin-pwa/react", "vitest/globals", "@testing-library/jest-dom", "node"]
   },
   "include": ["src"],
-  "exclude": []
+  // sw.ts has its own config: it runs with worker types, not DOM types.
+  "exclude": ["src/sw.ts"]
 }

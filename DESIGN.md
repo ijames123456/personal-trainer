@@ -58,6 +58,8 @@ System font stack (Tailwind default), so Thai text uses the phone's own font wit
 | Primary button | `primaryButton`, full width, one per form |
 | List | Rows split by `divide-line`; long names wrap (`wrap-anywhere`), never truncate |
 | Error | `errorText` in an `<output>` next to what failed |
+| Offline note | `muted` `text-sm` sentence in an `<output>` next to the saved data |
+| Update banner | `card` above the page, with a `primaryButton` "Reload"; never reload by itself |
 
 Add a component or variant only when a screen needs it.
 

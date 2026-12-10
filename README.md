@@ -9,9 +9,9 @@ A personal-trainer app for the phone: workout log, training programs, calorie ta
 | Folder | Content | State |
 |---|---|---|
 | `api/` | Go API, later with the AI coach (`internal/coach`) | domain + HTTP, in-memory or PostgreSQL data |
-| `web/` | React PWA, offline-first | Vite + React + TypeScript, Exercise page (not a PWA yet) |
+| `web/` | React PWA, offline-first | Vite + React + TypeScript PWA, Exercise page (opens offline) |
 | `testdata/` | Test vectors shared by Go and TypeScript | energy formulas |
-| `lessons/` | The lessons in order (in Thai) | lessons 1-6 |
+| `lessons/` | The lessons in order (in Thai) | lessons 1-7 |
 
 ## Run the tests
 
@@ -58,6 +58,15 @@ npm ci
 npm run dev        # http://localhost:5173
 npm run lint && npm run typecheck && npm test && npm run build
 ```
+
+The dev server runs **without** a service worker. To try offline mode and installing, use the built app, then stop the API and the preview server and reload:
+
+```bash
+cd web
+npm run build && npm run preview   # http://localhost:4173
+```
+
+Service workers need `https://` or `localhost`, so a phone on `http://<LAN-IP>` gets none.
 
 ## Run both (API + web)
 

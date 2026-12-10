@@ -20,7 +20,7 @@
 | 4 | Profile domain (Go) | `internal/profile` (domain อย่างเดียว): น้ำหนัก ส่วนสูง ปีเกิด เพศสำหรับสูตร กิจกรรม เป้าหมาย + validation | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 5 | TypeScript + React เบื้องต้น (เทียบ C#/JS) | `web/` เริ่มต้น: หน้า Exercise (list ตามกลุ่ม, สร้าง, ค้นด้วย ID) ผ่าน Vite proxy | ทำแล้ว (รอผู้เรียนอ่าน) |
 | 6 | สูตร energy ใน TS | BMR (Mifflin-St Jeor, Katch-McArdle), TDEE, โปรตีน, ช่วงความไม่แน่นอน + test vector JSON ที่ Go ใช้ตรวจซ้ำ | ทำแล้ว (รอผู้เรียนอ่าน) |
-| 7 | PWA: manifest, service worker, IndexedDB | เปิดออฟไลน์ได้ ติดตั้งลงหน้าจอ iPhone | ร่าง |
+| 7 | PWA: manifest, service worker, IndexedDB | เปิดออฟไลน์ได้ ติดตั้งลงหน้าจอ iPhone | ทำแล้ว (รอผู้เรียนอ่าน; ทดสอบบน iPhone จริงรอบท 13) |
 | 8 | Onboarding stepper | 3 หน้าจอ ข้ามได้ แก้ทีหลังได้ draft เก็บในเครื่อง | ร่าง |
 | 9 | อ่าน CSV InBody ในเบราว์เซอร์ | ตัด BOM, จับคอลัมน์ด้วยหัวไทย, `-` = ไม่มีค่า, วันที่ `yyyyMMddHHmmss` | ร่าง |
 | 10 | เก็บ ~50 คอลัมน์ + หน้านำเข้า | ดูตัวอย่างก่อนบันทึก, นำเข้าซ้ำได้ผลเดิม (dedupe ด้วยเวลาวัด) | ร่าง |
