@@ -23,7 +23,7 @@ last_verified: 2026-12-10
 | `api/`: `gofmt -l .`, `go vet`, golangci-lint, `go test`, `go mod tidy -diff` | ✅ (integration Postgres ถูก skip) |
 | mutation: `0.0875` → `0.08` (ทำแยกใน TS และ Go) และ `<` → `<=` ของ BMI (Go) ทำให้ test ล้ม แล้วคืนค่า | ✅ |
 | ตรวจสูตรและค่าคงที่กับเอกสารต้นฉบับ | ⏭️ **ยังไม่ได้ตรวจ** |
-| `go test -race`, CI บน GitHub | ⏭️ ยังไม่ได้รัน |
+| CI บน GitHub (PR #13) รวม `go test -race` บน runner Linux | ✅ (`-race` ไม่ได้รันบนเครื่องผู้เรียน) |
 | ข้อมูลทดสอบเป็นค่าสังเคราะห์ทั้งหมด | ✅ |
 
 ## 1. Learning Objectives
