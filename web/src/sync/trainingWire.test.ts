@@ -56,7 +56,7 @@ describe("training wire", () => {
 
   it("reads back what it wrote", () => {
     const sent = { ...workout(5), programId: programId(1), programName: "A" };
-    expect(parseWorkouts({ items: [workoutToWire(sent)] })).toEqual([sent]);
+    expect(parseWorkouts({ items: [workoutToWire(sent)] })).toEqual({ items: [sent], refused: [] });
     expect(parseProgram({ id: programId(1), ...programToWire(program(3)) })).toEqual({
       kind: "live",
       program: program(3),
@@ -69,8 +69,12 @@ describe("training wire", () => {
   });
 
   it("refuses a wrong shape", () => {
-    expect(parseWorkouts({ items: [{ ...workoutToWire(workout(5)), id: "w_1" }] })).toBeUndefined();
-    expect(parseWorkouts({ items: [{ ...workoutToWire(workout(5)), finished_at: null }] })).toBeUndefined();
+    const unfinished = { ...workoutToWire(workout(5)), finished_at: null };
+    expect(parseWorkouts({ items: [{ ...unfinished, id: "w_1" }, unfinished, workoutToWire(workout(6))] })).toEqual({
+      items: [workout(6)],
+      refused: ["w_1", workoutId(5)],
+    });
+    expect(parseWorkouts({})).toBeUndefined();
     expect(parseUploadResults({ results: [] }, 1)).toBeUndefined();
     expect(parseUploadResults({ results: [{ id: "", status: "lost" }] }, 1)).toBeUndefined();
   });

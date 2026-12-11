@@ -28,8 +28,13 @@ export interface UploadResult {
   /** Empty when the sent ID was malformed. */
   id: string;
   status: UploadStatus;
-  /** The first broken field of an `invalid` workout, such as `started_at`. */
-  field?: string;
+}
+
+/** A list of the server: what this version can read, and the IDs of the rest. */
+export interface Readable<T> {
+  items: T[];
+  /** Empty text for an item without a usable ID. */
+  refused: string[];
 }
 
 /** A program as the server holds it: its content, or the mark that it was deleted. */
@@ -129,6 +134,25 @@ function parseList<T>(json: unknown, key: string, parse: (item: unknown) => T | 
 }
 
 /**
+ * One bad record must not stop the sync of all the others for ever.
+ * @param json - parsed JSON of an answer.
+ * @param parse - checks one item of `items`.
+ * @returns the readable items, or undefined when there is no list at all.
+ */
+function parseReadable<T>(json: unknown, parse: (item: unknown) => T | undefined): Readable<T> | undefined {
+  const list = asRecord(json)["items"];
+  if (!Array.isArray(list)) return undefined;
+  const found: Readable<T> = { items: [], refused: [] };
+  for (const value of list as unknown[]) {
+    const item = parse(value);
+    const id = asRecord(value)["id"];
+    if (item === undefined) found.refused.push(typeof id === "string" ? id : "");
+    else found.items.push(item);
+  }
+  return found;
+}
+
+/**
  * @param value - one ID.
  * @returns it, or undefined when it is not a workout ID.
  */
@@ -196,8 +220,8 @@ function parseWorkout(value: unknown): FinishedWorkout | undefined {
  * @param json - `{"items":[...]}`.
  * @returns the workouts, or undefined.
  */
-export function parseWorkouts(json: unknown): FinishedWorkout[] | undefined {
-  return parseList(json, "items", parseWorkout);
+export function parseWorkouts(json: unknown): Readable<FinishedWorkout> | undefined {
+  return parseReadable(json, parseWorkout);
 }
 
 /**
@@ -205,10 +229,9 @@ export function parseWorkouts(json: unknown): FinishedWorkout[] | undefined {
  * @returns the result, or undefined.
  */
 function parseUploadResult(value: unknown): UploadResult | undefined {
-  const { id, status, fields } = asRecord(value);
+  const { id, status } = asRecord(value);
   if (typeof id !== "string" || typeof status !== "string" || !STATUSES.has(status)) return undefined;
-  const first = Array.isArray(fields) ? asRecord((fields as unknown[])[0])["field"] : undefined;
-  return { id, status: status as UploadStatus, ...(typeof first === "string" ? { field: first } : {}) };
+  return { id, status: status as UploadStatus };
 }
 
 /**
@@ -237,8 +260,8 @@ export function parseProgram(value: unknown): RemoteProgram | undefined {
  * @param json - `{"items":[...]}`.
  * @returns the programs and tombstones, or undefined.
  */
-export function parsePrograms(json: unknown): RemoteProgram[] | undefined {
-  return parseList(json, "items", parseProgram);
+export function parsePrograms(json: unknown): Readable<RemoteProgram> | undefined {
+  return parseReadable(json, parseProgram);
 }
 
 /**

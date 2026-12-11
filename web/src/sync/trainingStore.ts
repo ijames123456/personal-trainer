@@ -32,6 +32,8 @@ export interface TrainingSnapshot {
 
 /** The device, so a test can use a fake. */
 export interface TrainingStore {
+  /** @param userId - the account. @returns true while it may still be sent training data. */
+  allowed(userId: string): Promise<boolean>;
   /** @returns the workouts, programs and tombstones of the device. */
   snapshot(): Promise<TrainingSnapshot>;
   /** @param userId - the account. @param list - downloaded. @returns how many were new; none overwrites. */
@@ -51,13 +53,29 @@ function all(db: IDBDatabase, name: string): Promise<unknown[]> {
 
 /**
  * @param tx - a transaction over the workouts store.
- * @returns the newest workout by start time, or undefined. The one in progress
- *   is always the newest.
+ * @returns the newest readable workout by start time, or undefined. The screen
+ *   takes the same one for the workout in progress.
  */
 async function newestWorkout(tx: IDBTransaction): Promise<Workout | undefined> {
-  const index = tx.objectStore(WORKOUTS_STORE).index("startedAt");
-  const cursor = await requestResult(index.openCursor(null, "prev"));
-  return parseWorkoutRecord(cursor?.value);
+  const request = tx.objectStore(WORKOUTS_STORE).index("startedAt").openCursor(null, "prev");
+  let cursor = await requestResult(request);
+  while (cursor !== null) {
+    const workout = parseWorkoutRecord(cursor.value);
+    if (workout !== undefined) return workout;
+    cursor.continue();
+    cursor = await requestResult(request);
+  }
+  return undefined;
+}
+
+/**
+ * @param record - the stored owner.
+ * @param userId - the account.
+ * @returns true when that account agreed to the training sync.
+ */
+function mayTrain(record: unknown, userId: string): boolean {
+  const link = parseLink(record);
+  return link?.userId === userId && link.training;
 }
 
 /**
@@ -105,8 +123,8 @@ async function guarded<T>(
 ): Promise<{ result: WriteResult; value?: T }> {
   const tx = db.transaction([SYNC_STORE, WORKOUTS_STORE, PROGRAMS_STORE, DELETED_PROGRAMS_STORE], "readwrite");
   const done = transactionDone(tx);
-  const link = parseLink(await requestResult<unknown>(tx.objectStore(SYNC_STORE).get(OWNER_KEY)));
-  if (link?.userId !== userId || !link.training) {
+  const record = await requestResult<unknown>(tx.objectStore(SYNC_STORE).get(OWNER_KEY));
+  if (!mayTrain(record, userId)) {
     await done;
     return { result: "blocked" };
   }
@@ -181,6 +199,11 @@ export function indexedDbTrainingStore(factory: IDBFactory): TrainingStore {
   const queue = queueOf(factory);
   const run = <T>(work: (db: IDBDatabase) => Promise<T>) => queue(() => withDb(factory, work));
   return {
+    allowed: (userId) =>
+      run(async (db) => {
+        const store = db.transaction(SYNC_STORE).objectStore(SYNC_STORE);
+        return mayTrain(await requestResult<unknown>(store.get(OWNER_KEY)), userId);
+      }),
     snapshot: () => run(readSnapshot),
     addWorkouts: (userId, list) =>
       run(async (db) => {

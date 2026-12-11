@@ -12,6 +12,7 @@ import {
   tombstoneToWire,
   workoutToWire,
   type FinishedWorkout,
+  type Readable,
   type RemoteProgram,
   type UploadResult,
 } from "./trainingWire";
@@ -24,11 +25,11 @@ export interface TrainingApi {
   /** @param signal - cancels the request. @returns the IDs the account holds. */
   workoutIds(signal: AbortSignal): Promise<ApiResult<string[]>>;
   /** @param ids - at most 20. @param signal - cancels. @returns those workouts. */
-  workouts(ids: readonly string[], signal: AbortSignal): Promise<ApiResult<FinishedWorkout[]>>;
+  workouts(ids: readonly string[], signal: AbortSignal): Promise<ApiResult<Readable<FinishedWorkout>>>;
   /** @param batch - at most 20. @param signal - cancels. @returns one result each, in order. */
   upload(batch: readonly FinishedWorkout[], signal: AbortSignal): Promise<ApiResult<UploadResult[]>>;
   /** @param signal - cancels. @returns the programs and tombstones of the account. */
-  programs(signal: AbortSignal): Promise<ApiResult<RemoteProgram[]>>;
+  programs(signal: AbortSignal): Promise<ApiResult<Readable<RemoteProgram>>>;
   /** @param local - what to store. @param signal - cancels. @returns the copy that won. */
   putProgram(local: LocalProgram, signal: AbortSignal): Promise<ApiResult<RemoteProgram>>;
 }

@@ -40,11 +40,13 @@ function fail<T>(code: string): Promise<ApiResult<T>> {
 function fakeApi(ids: string[] = [], programs: RemoteProgram[] = []) {
   return {
     workoutIds: vi.fn<TrainingApi["workoutIds"]>(() => ok(ids)),
-    workouts: vi.fn<TrainingApi["workouts"]>((wanted) => ok(wanted.map((id) => workout(Number(`0x${id.slice(2)}`))))),
+    workouts: vi.fn<TrainingApi["workouts"]>((wanted) =>
+      ok({ items: wanted.map((id) => workout(Number(`0x${id.slice(2)}`))), refused: [] }),
+    ),
     upload: vi.fn<TrainingApi["upload"]>((batch) =>
       ok(batch.map(({ id }): UploadResult => ({ id, status: "created" }))),
     ),
-    programs: vi.fn<TrainingApi["programs"]>(() => ok(programs)),
+    programs: vi.fn<TrainingApi["programs"]>(() => ok({ items: programs, refused: [] })),
     putProgram: vi.fn<TrainingApi["putProgram"]>((local) =>
       ok<RemoteProgram>(
         local.kind === "live"
@@ -112,11 +114,11 @@ describe("training sync: workouts", () => {
       ok<UploadResult[]>([
         { id: "", status: "exists" },
         { id: "", status: "conflict" },
-        { id: "", status: "invalid", field: "started_at" },
-        { id: "", status: "invalid", field: "entries" },
+        { id: "", status: "invalid" },
+        { id: "", status: "invalid" },
       ]),
     );
-    expect(await sync(factory, api)).toMatchObject({ uploaded: 1, conflicts: 1, waiting: 2, rejected: 1 });
+    expect(await sync(factory, api)).toMatchObject({ uploaded: 1, conflicts: 1, waiting: 1, rejected: 2 });
     expect(api.upload.mock.calls[0]?.[0]).toHaveLength(4);
   });
 
@@ -124,7 +126,7 @@ describe("training sync: workouts", () => {
     const { factory } = await device();
     const ids = Array.from({ length: 21 }, (_, index) => workoutId(index + 1));
     const api = fakeApi([...ids, workoutId(NOW + 1)]);
-    expect(await sync(factory, api)).toMatchObject({ downloaded: 21 });
+    expect(await sync(factory, api)).toMatchObject({ downloaded: 21, waiting: 1 });
     expect(api.workouts.mock.calls.map(([group]) => group.length)).toEqual([20, 2]);
   });
 
@@ -142,7 +144,7 @@ describe("training sync: workouts", () => {
     const api = fakeApi([workoutId(1)]);
     api.workouts.mockImplementation(async () => {
       await indexedDbProfileStore(factory).deleteAll();
-      return { ok: true, data: [workout(1)] };
+      return { ok: true, data: { items: [workout(1)], refused: [] } };
     });
     expect(await sync(factory, api)).toEqual({ kind: "stopped" });
     expect(await count(factory, WORKOUTS_STORE)).toBe(0);
@@ -153,10 +155,24 @@ describe("training sync: workouts", () => {
     const api = fakeApi([workoutId(1)]);
     api.workouts.mockImplementation(async () => {
       await indexedDbOwnerStore(factory).withdraw("training");
-      return { ok: true, data: [workout(1)] };
+      return { ok: true, data: { items: [workout(1)], refused: [] } };
     });
     expect(await sync(factory, api)).toEqual({ kind: "stopped" });
     expect(await count(factory, WORKOUTS_STORE)).toBe(0);
+  });
+
+  it("sends nothing after the consent is withdrawn", async () => {
+    const { factory, local } = await device();
+    await local.saveWorkout(workout(1));
+    await local.saveProgram(program(5));
+    const api = fakeApi();
+    api.workoutIds.mockImplementation(async () => {
+      await indexedDbOwnerStore(factory).withdraw("training");
+      return { ok: true, data: [] };
+    });
+    expect(await sync(factory, api)).toEqual({ kind: "stopped" });
+    expect(api.upload).not.toHaveBeenCalled();
+    expect(api.putProgram).not.toHaveBeenCalled();
   });
 
   it("writes nothing when a workout was started during the download", async () => {
@@ -164,7 +180,7 @@ describe("training sync: workouts", () => {
     const api = fakeApi([workoutId(1)]);
     api.workouts.mockImplementation(async () => {
       await local.saveWorkout(inProgress(2));
-      return { ok: true, data: [workout(1)] };
+      return { ok: true, data: { items: [workout(1)], refused: [] } };
     });
     expect(await sync(factory, api)).toEqual({ kind: "busy" });
     expect(await count(factory, WORKOUTS_STORE)).toBe(1);
@@ -230,6 +246,15 @@ describe("training sync: programs", () => {
     await second.local.saveProgram(program(5));
     await sync(second.factory, fakeApi([], [{ kind: "deleted", id: programId(1), updatedAt: 7 }]));
     expect(await count(second.factory, PROGRAMS_STORE)).toBe(0);
+  });
+
+  it("leaves a program alone when the account's copy cannot be read", async () => {
+    const { factory, local } = await device();
+    await local.saveProgram(program(5));
+    const api = fakeApi();
+    api.programs.mockImplementation(() => ok({ items: [], refused: [programId(1)] }));
+    expect(await sync(factory, api)).toMatchObject({ kind: "done", rejected: 1 });
+    expect(api.putProgram).not.toHaveBeenCalled();
   });
 
   it("goes on after the server refuses one program", async () => {

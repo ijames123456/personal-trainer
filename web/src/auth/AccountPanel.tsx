@@ -51,6 +51,7 @@ function counted(count: number, key: MessageKey): Note[] {
 function trainingNotes(outcome: TrainingOutcome): Note[] {
   if (outcome.kind === "failed") return [{ key: errorKey(outcome.error) }];
   if (outcome.kind === "busy") return [{ key: "sync.busy" }];
+  if (outcome.kind === "notAllowed") return [{ key: "sync.notAllowed" }];
   if (outcome.kind !== "done") return [];
   return [
     { key: "sync.trainingDone", values: { up: outcome.uploaded, down: outcome.downloaded } },
@@ -152,8 +153,12 @@ export function AccountPanel({ services, onDeviceChanged, onTrainingChanged }: R
       if (link.profile) next = await syncOwnProfile(next);
       if (link.training) next = await syncOwnTraining(next);
     }
+    // The consents may have changed while the sync ran: show them as they are now.
+    const latest = await services.owner.read();
     // A sign-out or a delete during the sync has already drawn another screen.
-    setState((shown) => (shown.kind === "signedIn" && shown.user.id === current.user.id ? next : shown));
+    setState((shown) =>
+      shown.kind === "signedIn" && shown.user.id === current.user.id ? { ...next, link: latest } : shown,
+    );
   }
 
   /**
@@ -173,6 +178,8 @@ export function AccountPanel({ services, onDeviceChanged, onTrainingChanged }: R
   async function withdrawTraining(current: SignedIn) {
     services.training.cancel();
     await services.owner.withdraw("training");
+    // Again: a save may have started a pass while the consent was being stored.
+    services.training.cancel();
     const link = await services.owner.read();
     setState({ kind: "signedIn", user: current.user, link });
   }

@@ -23,12 +23,13 @@ function deps(link: Link | undefined, user: User = { id: "u_1", username: "ann" 
   const auth = { me: vi.fn<AuthApi["me"]>(() => ok(user)) } as unknown as AuthApi;
   const api = {
     workoutIds: vi.fn(() => ok<string[]>([])),
-    workouts: vi.fn(() => ok([])),
+    workouts: vi.fn(() => ok({ items: [], refused: [] })),
     upload: vi.fn(() => ok([])),
-    programs: vi.fn(() => ok([])),
+    programs: vi.fn(() => ok({ items: [], refused: [] })),
     putProgram: vi.fn(),
   };
   const store: TrainingStore = {
+    allowed: () => Promise.resolve(true),
     snapshot: () => Promise.resolve(EMPTY),
     addWorkouts: () => Promise.resolve({ result: "ok", added: 0 }),
     applyProgram: () => Promise.resolve({ result: "ok", changed: false }),
@@ -57,6 +58,17 @@ describe("training runner", () => {
     const all = await Promise.all([runner.run(), runner.run(), runner.run()]);
     expect(all.map((outcome) => outcome.kind)).toEqual(["done", "done", "done"]);
     expect(fake.api.workoutIds).toHaveBeenCalledTimes(2);
+  });
+
+  it("runs the extra pass also when the first one found a workout in progress", async () => {
+    const fake = deps(AGREED);
+    const snapshot = vi.fn<TrainingStore["snapshot"]>(() => Promise.resolve(EMPTY));
+    snapshot.mockResolvedValueOnce({ ...EMPTY, inProgress: true });
+    fake.ports.store.snapshot = snapshot;
+    const runner = createTrainingRunner(fake);
+    const [first] = await Promise.all([runner.run(), runner.run()]);
+    expect(first.kind).toBe("done");
+    expect(snapshot).toHaveBeenCalledTimes(2);
   });
 
   it("stops when cancelled, and can run again", async () => {

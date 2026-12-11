@@ -18,6 +18,8 @@ export interface RunnerDeps {
   ports: TrainingPorts;
 }
 
+type Done = Extract<TrainingOutcome, { kind: "done" }>;
+
 /** One run in flight. `again` asks for one more pass after the current one. */
 interface Flight {
   controller: AbortController;
@@ -46,17 +48,30 @@ async function checkedPass({ owner, auth, ports }: RunnerDeps, signal: AbortSign
  * @returns the last outcome, with what every pass changed on the device.
  */
 async function passes(deps: RunnerDeps, flight: Flight): Promise<TrainingOutcome> {
-  let changed = false;
-  let downloaded = 0;
+  let done: Done | undefined;
   for (;;) {
     flight.again = false;
     const outcome = await checkedPass(deps, flight.controller.signal);
-    if (outcome.kind !== "done") return outcome;
-    // An earlier pass may have changed the device: the screens must hear of it.
-    changed ||= outcome.programsChanged;
-    downloaded += outcome.downloaded;
-    if (!askedAgain(flight)) return { ...outcome, programsChanged: changed, downloaded };
+    // `busy` may be old news: the workout can have finished during the pass.
+    if (outcome.kind !== "done" && outcome.kind !== "busy") return outcome;
+    if (outcome.kind === "done") done = joined(done, outcome);
+    if (!askedAgain(flight)) return done ?? outcome;
   }
+}
+
+/**
+ * An earlier pass may have changed the device: the screens must hear of it.
+ * @param earlier - the outcome so far.
+ * @param latest - the pass that just ended.
+ * @returns the latest counts, with every change to the device.
+ */
+function joined(earlier: Done | undefined, latest: Done): Done {
+  if (earlier === undefined) return latest;
+  return {
+    ...latest,
+    programsChanged: earlier.programsChanged || latest.programsChanged,
+    downloaded: earlier.downloaded + latest.downloaded,
+  };
 }
 
 /**

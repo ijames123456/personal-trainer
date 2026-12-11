@@ -76,14 +76,24 @@ function checkWrite(result: WriteResult) {
 }
 
 /**
+ * Checked before every request that sends data: the consent may have been
+ * withdrawn, or the data deleted, since the pass started.
+ * @param pass - the pass.
+ */
+async function checkMaySend(pass: Pass) {
+  const allowed = await pass.store.allowed(pass.userId);
+  pass.signal.throwIfAborted();
+  if (!allowed) throw new Halt({ kind: "stopped" });
+}
+
+/**
  * @param counts - the counts to add to.
  * @param result - the server's answer for one workout.
  */
-function tally(counts: TrainingCounts, { status, field }: UploadResult) {
+function tally(counts: TrainingCounts, { status }: UploadResult) {
   if (status === "created" || status === "exists") counts.uploaded += 1;
   else if (status === "conflict") counts.conflicts += 1;
-  // A time field: the device clock is ahead, so a later pass will do.
-  else if (field?.endsWith("_at") === true) counts.waiting += 1;
+  // Future dates were filtered out before sending, so this is a broken rule.
   else counts.rejected += 1;
 }
 
@@ -92,7 +102,7 @@ function tally(counts: TrainingCounts, { status, field }: UploadResult) {
  * @param batch - at most 20 workouts.
  */
 async function uploadBatch(pass: Pass, batch: FinishedWorkout[]) {
-  pass.signal.throwIfAborted();
+  await checkMaySend(pass);
   const results = unwrap(await pass.api.upload(batch, pass.signal));
   for (const result of results) tally(pass.counts, result);
 }
@@ -119,7 +129,10 @@ async function downloadGroup(pass: Pass, ids: string[]) {
   const found = unwrap(await pass.api.workouts(ids, pass.signal));
   // One that starts in the future waits: the next workout started here must be
   // the newest, which is how the screen finds the one in progress.
-  const usable = found.filter((workout) => wanted.has(workout.id) && workout.startedAt <= pass.now());
+  const asked = found.items.filter((workout) => wanted.has(workout.id));
+  const usable = asked.filter((workout) => workout.startedAt <= pass.now());
+  pass.counts.waiting += asked.length - usable.length;
+  pass.counts.rejected += found.refused.length;
   pass.signal.throwIfAborted();
   const { result, added } = await pass.store.addWorkouts(pass.userId, usable);
   checkWrite(result);
@@ -186,7 +199,7 @@ async function sendProgram(pass: Pass, local: LocalProgram) {
     pass.counts.waiting += 1;
     return;
   }
-  pass.signal.throwIfAborted();
+  await checkMaySend(pass);
   const answer = await pass.api.putProgram(local, pass.signal);
   // One refused program must not stop the others.
   if (!answer.ok && answer.error.code === "validation") {
@@ -204,7 +217,8 @@ async function sendProgram(pass: Pass, local: LocalProgram) {
  */
 async function mergeProgram(pass: Pass, local: LocalProgram | undefined, remote: RemoteProgram | undefined) {
   if (local === undefined) {
-    if (remote !== undefined) await takeProgram(pass, remote);
+    // A deletion of something this device never had needs no write.
+    if (remote?.kind === "live") await takeProgram(pass, remote);
     return;
   }
   if (remote === undefined || localTime(local) > remoteTime(remote)) {
@@ -238,8 +252,11 @@ function localPrograms({ programs, tombstones }: TrainingSnapshot): Map<string, 
 async function syncPrograms(pass: Pass, snapshot: TrainingSnapshot) {
   pass.signal.throwIfAborted();
   const remote = unwrap(await pass.api.programs(pass.signal));
-  const there = new Map(remote.map((copy) => [copy.kind === "live" ? copy.program.id : copy.id, copy]));
+  const there = new Map(remote.items.map((copy) => [copy.kind === "live" ? copy.program.id : copy.id, copy]));
   const here = localPrograms(snapshot);
+  // Leave a program alone when the account's copy cannot be read.
+  pass.counts.rejected += remote.refused.length;
+  for (const id of remote.refused) here.delete(id);
   for (const id of new Set([...here.keys(), ...there.keys()])) {
     await mergeProgram(pass, here.get(id), there.get(id));
   }

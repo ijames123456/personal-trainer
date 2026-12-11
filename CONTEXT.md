@@ -103,6 +103,7 @@ Other layers are added with their lessons.
 
 ## Training sync on the device (lesson 12c)
 - Runs after a workout is finished, after a program is saved or deleted (both quiet), and on "Sync now". Never while a workout is in progress.
+- Every upload and program `PUT` re-checks owner and consent first.
 - Every write of downloaded data re-checks owner, consent and "no workout in progress" inside its own transaction.
 - A program edit gets `max(now, previous + 1)`; a deletion leaves a tombstone in `deleted_programs` until the server has it.
 - A workout dated more than a day ahead is not sent and is not changed; one that starts in the future is not downloaded yet.

@@ -142,9 +142,24 @@ describe("AccountPanel", () => {
 
     await user.click(await screen.findByRole("button", { name: "Stop syncing training" }));
     expect(services.owner.withdraw).toHaveBeenCalledWith("training");
-    expect(services.training.cancel).toHaveBeenCalledTimes(1);
+    expect(services.training.cancel).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(services.training.cancel).toHaveBeenCalledTimes(2);
+    expect(services.training.cancel).toHaveBeenCalledTimes(3);
+  });
+
+  it("shows the consent as it is when a sync ends, not as it was when it began", async () => {
+    const services = fakeServices(SIGNED_IN);
+    await services.owner.agree("u_ann", "training");
+    services.training.run.mockImplementation(async () => {
+      await services.owner.withdraw("training");
+      return { kind: "stopped" };
+    });
+    const user = userEvent.setup();
+    render(<AccountPanel services={services} onDeviceChanged={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "Sync now" }));
+
+    expect(await screen.findByRole("button", { name: /keep my training/ })).toBeInTheDocument();
   });
 });
