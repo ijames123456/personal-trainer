@@ -122,6 +122,20 @@ describe("training sync: workouts", () => {
     expect(api.upload.mock.calls[0]?.[0]).toHaveLength(4);
   });
 
+  it("is not blocked by an old unfinished workout under a newer finished one", async () => {
+    const { factory, local } = await device();
+    await local.saveWorkout(inProgress(1));
+    await local.saveWorkout(workout(2));
+    expect(await sync(factory, fakeApi())).toMatchObject({ kind: "done", uploaded: 1 });
+  });
+
+  it("says that the device changed when a later step fails", async () => {
+    const { factory } = await device();
+    const api = fakeApi([workoutId(1)]);
+    api.programs.mockImplementation(() => fail("internal"));
+    expect(await sync(factory, api)).toMatchObject({ kind: "failed", changed: true });
+  });
+
   it("downloads in groups of 20 and leaves one that starts in the future", async () => {
     const { factory } = await device();
     const ids = Array.from({ length: 21 }, (_, index) => workoutId(index + 1));

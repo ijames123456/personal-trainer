@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 11 ธ.ค. 2026 · โดย: บทที่ 12c
 
 ## Current
-- บทที่ 12c: เขียนแล้วใน branch `worktree-lesson-12c-training-sync` (เปิด PR แล้ว; รอ review)
+- บทที่ 12c: เขียนแล้วใน branch `worktree-lesson-12c-training-sync` ; PR #28; Opus review รอบ 1: พบบั๊ก 3 (ถอนความยินยอมแล้วยังอัปโหลด, รอบ busy ทิ้งรอบเพิ่ม, การ์ดบัญชีแสดงความยินยอมเก่า) กับ risk/nit แก้แล้ว; รอบ 2: ไม่พบบั๊ก, risk 2 และ nit แก้แล้ว (คงไว้: โปรแกรมที่เวอร์ชันนี้อ่านไม่ได้ไม่ถูกลบ); รอ merge
 - บทที่ 12b: เขียนแล้วใน branch `worktree-lesson-12b-training-api`; PR #27; Opus review รอบ 1: ไม่พบบั๊ก, risk 3 และ nit 7 แก้แล้ว (เรื่องเวลาล้ำหน้าบันทึกเป็นข้อจำกัดให้ 12c); รอบ 2: ไม่พบบั๊ก, risk 1 และ nit แก้แล้ว; merge ตามคำสั่งผู้เรียน
 - บทที่ 13: เขียนแล้วใน branch `worktree-lesson-13-deploy` ; PR #26; Opus review 1 รอบ: ไม่พบบั๊ก blocking, แก้ risk เรื่อง IPv6 และ nit แล้ว (คงไว้: Caddy รันเป็น root, backup เก็บ 7 วันตามที่อนุมัติ); CI ผ่านครบ; merge แล้ว; VPS จริงและ iPhone รอผู้เรียนทำ
 - บทที่ 12a: เขียนแล้วใน branch `worktree-lesson-12a-auth-profile`; PR #24; Opus review รอบ 1 พบบั๊ก 1 (การ์ดบัญชีค้างหลังลบข้อมูล) กับ risk/nit: แก้แล้ว ยกเว้นการ scan map ของตัวจำกัด และ draft ที่พิมพ์ไม่ถึง 400 ms ก่อน sync; merge แล้ว (`191069a`)
@@ -60,7 +60,7 @@
 
 - 2026-12-10: บทที่ 13 เขียนแล้ว (Exercise สถานะ storage + backup/restore ทำโดย Claude ตามคำขอผู้เรียน); Go: gofmt, vet, golangci-lint, govulncheck, test, `-race`, integration ผ่าน; web: lint, typecheck, build, `npm test` 269 ผ่าน; mutation 5 จุดถูกจับ; stack ในเครื่องผ่าน HTTPS ด้วยข้อมูลสังเคราะห์ (header, cookie, 429, DB ไม่ migrate, backup/restore); ไม่ได้ทำ: VPS, certificate จริง, iPhone, Safari (CI ผ่านหลังเปิด PR)
 - 2026-12-10: บทที่ 12b เขียนแล้ว (Exercise ห้าม key ซ้ำ ทำโดย Claude ตามคำขอผู้เรียน); `api/`: gofmt, vet, golangci-lint, govulncheck, `go mod tidy -diff`, test, integration (Postgres 17 container ชั่วคราว), `-race` (ข้าม integration) ผ่าน; mutation 12 จุดถูกจับ; ไม่ได้ทำ: curl กับ server จริง, CI, Opus review; ไม่ได้แก้ `web/`
-- 2026-12-11: บทที่ 12c เขียนแล้ว (Exercise ถอนความยินยอมการฝึก ทำโดย Claude ตามคำขอผู้เรียน); `web/`: lint, typecheck, build ผ่าน, `npm test` 301 ผ่าน, mutation 11 จุดถูกจับ; ไม่ได้ทำ: เบราว์เซอร์จริง, iPhone, CI, Opus review; ไม่ได้แก้ `api/`
+- 2026-12-11: บทที่ 12c เขียนแล้ว (Exercise ถอนความยินยอมการฝึก ทำโดย Claude ตามคำขอผู้เรียน); `web/`: lint, typecheck, build ผ่าน, `npm test` 307 ผ่าน (หลังแก้ review), mutation 11 จุดถูกจับ (ก่อนแก้ review); ไม่ได้ทำ: เบราว์เซอร์จริง, iPhone; ไม่ได้แก้ `api/`
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check

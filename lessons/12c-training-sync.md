@@ -18,7 +18,7 @@ last_verified: 2026-12-11
 
 | ส่วน | สถานะ |
 |---|---|
-| `web/`: lint, typecheck, `npm test` (306), build | ✅ |
+| `web/`: lint, typecheck, `npm test` (307), build | ✅ |
 | mutation 11 จุด (ข้อ 6) ทำให้ test ล้ม แล้วคืนค่า | ✅ |
 | เบราว์เซอร์จริงสองโปรไฟล์กับ server จริง (ข้อ 5) | ⏭️ ยังไม่ได้ทำ |
 | iPhone, Safari | ⏭️ ยังไม่ได้ทำ |

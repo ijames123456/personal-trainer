@@ -7,6 +7,7 @@ import { syncProfile } from "./profileSync";
 import { createTrainingRunner, type TrainingRunner } from "./runner";
 import { trainingApi } from "./trainingApi";
 import { indexedDbTrainingStore } from "./trainingStore";
+import { changedDevice } from "./trainingSync";
 
 /** The device and the server. */
 export interface AccountServices {
@@ -55,6 +56,5 @@ export async function syncAfterSave(services: AccountServices): Promise<boolean>
  * @returns true when the device changed.
  */
 export async function syncTrainingAfterSave(services: AccountServices): Promise<boolean> {
-  const outcome = await services.training.run();
-  return outcome.kind === "done" && (outcome.programsChanged || outcome.downloaded > 0);
+  return changedDevice(await services.training.run());
 }

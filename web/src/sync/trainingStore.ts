@@ -98,10 +98,15 @@ async function readSnapshot(db: IDBDatabase): Promise<TrainingSnapshot> {
     all(db, DELETED_PROGRAMS_STORE),
     requestResult(db.transaction(WORKOUTS_STORE).objectStore(WORKOUTS_STORE).getAllKeys()),
   ]);
-  const workouts = workoutRecords.map(parseWorkoutRecord).filter((workout) => workout !== undefined);
+  const workouts = workoutRecords
+    .map(parseWorkoutRecord)
+    .filter((workout) => workout !== undefined)
+    .sort((a, b) => a.startedAt - b.startedAt);
   return {
-    inProgress: workouts.some((workout) => !isFinished(workout)),
-    finished: workouts.filter(isFinished).sort((a, b) => a.startedAt - b.startedAt),
+    // Only the newest, as the screen and `guarded` see it: an older unfinished
+    // one (two tabs) must not block the sync for ever.
+    inProgress: workouts.at(-1)?.finishedAt === null,
+    finished: workouts.filter(isFinished),
     workoutIds: ids.filter((id) => typeof id === "string"),
     programs: programRecords.map(parseProgramRecord).filter((program) => program !== undefined),
     tombstones: tombstoneRecords.map(parseTombstone).filter((tombstone) => tombstone !== undefined),

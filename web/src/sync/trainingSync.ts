@@ -26,12 +26,31 @@ export interface TrainingCounts {
   conflicts: number;
 }
 
+/** `changed`: the device was written to before the sync ended early. */
 export type TrainingOutcome =
   | ({ kind: "done" } & TrainingCounts)
-  | { kind: "busy" }
-  | { kind: "notAllowed" }
-  | { kind: "stopped" }
-  | { kind: "failed"; error: ApiError };
+  | { kind: "busy"; changed?: true }
+  | { kind: "notAllowed"; changed?: true }
+  | { kind: "stopped"; changed?: true }
+  | { kind: "failed"; error: ApiError; changed?: true };
+
+/**
+ * @param outcome - how a sync ended.
+ * @returns true when the screens have to read the device again.
+ */
+export function changedDevice(outcome: TrainingOutcome): boolean {
+  if (outcome.kind !== "done") return outcome.changed === true;
+  return outcome.programsChanged || outcome.downloaded > 0;
+}
+
+/**
+ * @param outcome - a pass that ended early.
+ * @param changed - whether the device was written to.
+ * @returns the outcome that says so.
+ */
+export function endedEarly(outcome: TrainingOutcome, changed: boolean): TrainingOutcome {
+  return outcome.kind === "done" || !changed ? outcome : { ...outcome, changed };
+}
 
 /** What a sync works on. `now` is the device clock. */
 export interface TrainingPorts {
@@ -93,7 +112,8 @@ async function checkMaySend(pass: Pass) {
 function tally(counts: TrainingCounts, { status }: UploadResult) {
   if (status === "created" || status === "exists") counts.uploaded += 1;
   else if (status === "conflict") counts.conflicts += 1;
-  // Future dates were filtered out before sending, so this is a broken rule.
+  // Mostly a broken rule. A date that the server's clock still sees as too far
+  // ahead also lands here; it is sent again on the next pass.
   else counts.rejected += 1;
 }
 
@@ -217,7 +237,8 @@ async function sendProgram(pass: Pass, local: LocalProgram) {
  */
 async function mergeProgram(pass: Pass, local: LocalProgram | undefined, remote: RemoteProgram | undefined) {
   if (local === undefined) {
-    // A deletion of something this device never had needs no write.
+    // A deletion of something this device cannot show needs no write. A record
+    // this version cannot read is kept on purpose.
     if (remote?.kind === "live") await takeProgram(pass, remote);
     return;
   }
@@ -290,7 +311,9 @@ export async function syncTraining(ports: TrainingPorts, userId: string, signal:
   try {
     return await runPass({ ...ports, userId, signal, counts });
   } catch (cause) {
-    if (cause instanceof Halt) return cause.outcome;
+    if (cause instanceof Halt) {
+      return endedEarly(cause.outcome, counts.programsChanged || counts.downloaded > 0);
+    }
     throw cause;
   }
 }

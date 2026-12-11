@@ -2,7 +2,13 @@
 import { isAbortError } from "../api/client";
 import type { AuthApi } from "../auth/api";
 import type { OwnerStore } from "./owner";
-import { syncTraining, type TrainingOutcome, type TrainingPorts } from "./trainingSync";
+import {
+  changedDevice,
+  endedEarly,
+  syncTraining,
+  type TrainingOutcome,
+  type TrainingPorts,
+} from "./trainingSync";
 
 export interface TrainingRunner {
   /** @returns the outcome; while a pass runs, joins it and asks for one more after it. */
@@ -53,7 +59,9 @@ async function passes(deps: RunnerDeps, flight: Flight): Promise<TrainingOutcome
     flight.again = false;
     const outcome = await checkedPass(deps, flight.controller.signal);
     // `busy` may be old news: the workout can have finished during the pass.
-    if (outcome.kind !== "done" && outcome.kind !== "busy") return outcome;
+    if (outcome.kind !== "done" && outcome.kind !== "busy") {
+      return endedEarly(outcome, done !== undefined && changedDevice(done));
+    }
     if (outcome.kind === "done") done = joined(done, outcome);
     if (!askedAgain(flight)) return done ?? outcome;
   }

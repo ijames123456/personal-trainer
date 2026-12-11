@@ -6,7 +6,7 @@ import type { MessageKey } from "../i18n/messages";
 import { syncProfile, type SyncOutcome } from "../sync/profileSync";
 import type { Consent, Link } from "../sync/owner";
 import type { AccountServices } from "../sync/services";
-import type { TrainingOutcome } from "../sync/trainingSync";
+import { changedDevice, type TrainingOutcome } from "../sync/trainingSync";
 import { card, errorText, heading, primaryButton, secondaryButton } from "../ui/classes";
 import type { User } from "./api";
 import { DeleteAccount } from "./DeleteAccount";
@@ -136,8 +136,10 @@ export function AccountPanel({ services, onDeviceChanged, onTrainingChanged }: R
    */
   async function syncOwnTraining(current: SignedIn): Promise<SignedIn> {
     const outcome = await services.training.run();
-    if (outcome.kind === "done" && (outcome.programsChanged || outcome.downloaded > 0)) onTrainingChanged?.();
-    return { ...current, notes: trainingNotes(outcome) };
+    if (changedDevice(outcome)) onTrainingChanged?.();
+    // Consent withdrawn meanwhile is not a matter of signing in.
+    const withdrawn = outcome.kind === "notAllowed" && (await services.owner.read())?.training !== true;
+    return { ...current, notes: withdrawn ? [] : trainingNotes(outcome) };
   }
 
   /**
