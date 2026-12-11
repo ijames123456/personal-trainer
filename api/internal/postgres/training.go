@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -75,7 +76,7 @@ func (r *TrainingRepository) CreateWorkout(ctx context.Context, userID string, w
 		return workout.Workout{}, false, err
 	}
 	if len(stored) == 0 {
-		return workout.Workout{}, false, errRowGone
+		return workout.Workout{}, false, fmt.Errorf("create workout: %w", errRowGone)
 	}
 	return stored[0], false, nil
 }
@@ -99,7 +100,7 @@ func (r *TrainingRepository) PutProgramIfNewer(ctx context.Context, userID strin
 	var stored workout.Program
 	err := r.pool.QueryRow(ctx, read, userID, p.ID).Scan(&stored)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return workout.Program{}, errRowGone
+		return workout.Program{}, fmt.Errorf("save program: %w", errRowGone)
 	}
 	if err != nil {
 		return workout.Program{}, privateError("save program", err)

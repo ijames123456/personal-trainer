@@ -22,7 +22,7 @@ last_verified: 2026-12-10
 | integration test บน Postgres 17 (container ชั่วคราว) | ✅ |
 | `go test -race` ใน Docker `golang:1.27` (ข้าม integration) | ✅ |
 | mutation 12 จุด (ข้อ 6) ทำให้ test ล้ม แล้วคืนค่า | ✅ |
-| Opus review รอบ 1 (PR #27): ไม่พบบั๊ก, แก้ risk และ nit แล้ว | ✅ |
+| Opus review 2 รอบ (PR #27): ไม่พบบั๊ก, แก้ risk และ nit แล้ว | ✅ |
 | `curl` กับ server ที่รันจริง, เบราว์เซอร์ | ⏭️ ยังไม่ได้ทำ |
 
 ## 1. Learning Objectives

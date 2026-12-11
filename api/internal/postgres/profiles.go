@@ -85,7 +85,8 @@ func privateError(op string, err error) error {
 	if errors.As(err, &pgErr) {
 		return fmt.Errorf("%s: database error %s", op, pgErr.Code)
 	}
-	// A decoder error quotes the stored value, so it is replaced as well.
+	// A decoder error quotes the stored value, so it is replaced as well. The
+	// syntax case is defence in depth: jsonb is already valid JSON.
 	var typeErr *json.UnmarshalTypeError
 	var syntaxErr *json.SyntaxError
 	if errors.As(err, &typeErr) || errors.As(err, &syntaxErr) {
