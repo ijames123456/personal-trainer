@@ -1,0 +1,50 @@
+# One origin for the app and the API: the session cookie and the CSRF check
+# depend on it. Caddy gets and renews the TLS certificate for DOMAIN itself.
+{
+	# Caddy's error log would include the client's address and the URL.
+	log default {
+		format filter {
+			wrap console
+			request delete
+		}
+	}
+}
+
+{$DOMAIN} {
+	# No `log` directive here: there is no access log.
+	encode gzip
+
+	# HTTPS only for this long. Start short: a browser cannot be told to forget
+	# it early once the certificate breaks.
+	header Strict-Transport-Security "max-age={$HSTS_MAX_AGE:86400}"
+
+	# /api/me on the outside is /me inside, as the Vite proxy does in development.
+	# Caddy keeps Host and replaces an X-Forwarded-For sent by the client.
+	handle_path /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+
+		# Files under /assets have a content hash in the name, so a name never
+		# changes its content. `file` keeps a missing one from being cached.
+		@hashed {
+			path /assets/*
+			file
+		}
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		# Everything else (index.html, sw.js, the manifest) must be asked for
+		# again, or a phone keeps running the old version.
+		@fresh not path /assets/*
+		header @fresh Cache-Control no-cache
+
+		# A page address gets the app; a missing asset stays a 404.
+		@missingPage {
+			not path /assets/*
+			not file
+		}
+		rewrite @missingPage /index.html
+		file_server
+	}
+}

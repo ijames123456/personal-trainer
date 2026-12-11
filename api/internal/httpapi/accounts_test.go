@@ -59,7 +59,7 @@ func signUp(t *testing.T, h http.Handler, name string) *http.Cookie {
 func TestSessionCookie(t *testing.T) {
 	h, _ := newTestHandler(t, nil)
 	c := signUp(t, h, "ann")
-	if c.Name != sessionCookie || !c.HttpOnly || !c.Secure || c.SameSite != http.SameSiteLaxMode || c.Path != "/" || c.MaxAge != 30*24*3600 {
+	if c.Name != "__Host-session" || !c.HttpOnly || !c.Secure || c.SameSite != http.SameSiteLaxMode || c.Path != "/" || c.MaxAge != 30*24*3600 {
 		t.Fatalf("unsafe cookie %+v", c)
 	}
 }

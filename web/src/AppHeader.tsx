@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n/context";
 import { LanguageToggle } from "./i18n/LanguageToggle";
+import { StorageStatus } from "./storage/StorageStatus";
 import { ThemePicker } from "./theme/ThemePicker";
 import { card, headerButton } from "./ui/classes";
 
@@ -42,6 +43,7 @@ export function AppHeader({ children }: Readonly<{ children?: ReactNode }>) {
         <div className={card}>
           <ThemePicker />
         </div>
+        {open && <StorageStatus />}
         {open && children}
       </div>
     </header>

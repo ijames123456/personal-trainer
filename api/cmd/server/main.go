@@ -10,10 +10,14 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"personaltrainer/api/internal/auth"
 	"personaltrainer/api/internal/httpapi"
@@ -55,6 +59,12 @@ func listenAndRun(log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
+	// Settings are read before the database, so a typing mistake fails at once.
+	proxies, err := parseProxies(os.Getenv("TRUSTED_PROXIES"))
+	if err != nil {
+		_ = ln.Close()
+		return err
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	repos, closeRepos, err := newRepositories(ctx, os.Getenv("DATABASE_URL"), log)
@@ -64,7 +74,9 @@ func listenAndRun(log *slog.Logger) error {
 	}
 	defer closeRepos()
 	log.Info("listening", "addr", ln.Addr().String())
-	handler := httpapi.NewHandler(newDeps(repos, os.Getenv, log), log)
+	deps := newDeps(repos, os.Getenv, log)
+	deps.TrustedProxies = proxies
+	handler := httpapi.NewHandler(deps, log)
 	return run(ctx, ln, handler)
 }
 
@@ -89,6 +101,25 @@ func newDeps(repos repositories, getenv func(string) string, log *slog.Logger) h
 		AllowSignup:  allowSignup,
 		SecureCookie: secureCookie,
 	}
+}
+
+// parseProxies reads TRUSTED_PROXIES: networks such as "172.30.0.0/24",
+// separated by commas. list is the setting. An empty list returns nil. A bad
+// entry is an error, so a typing mistake cannot silently put every user in the
+// proxy's rate limit. The error does not repeat the value.
+func parseProxies(list string) ([]netip.Prefix, error) {
+	if list == "" {
+		return nil, nil
+	}
+	var out []netip.Prefix
+	for item := range strings.SplitSeq(list, ",") {
+		prefix, err := netip.ParsePrefix(strings.TrimSpace(item))
+		if err != nil {
+			return nil, errors.New("TRUSTED_PROXIES must be a comma-separated list of CIDR networks")
+		}
+		out = append(out, prefix)
+	}
+	return out, nil
 }
 
 // repositories is the storage of every domain.
@@ -120,6 +151,10 @@ func newRepositories(ctx context.Context, dsn string, log *slog.Logger) (reposit
 	if err != nil {
 		return repositories{}, nil, fmt.Errorf("open database: %w", err)
 	}
+	if err := requireMigrated(connectCtx, pool); err != nil {
+		pool.Close()
+		return repositories{}, nil, err
+	}
 	log.Info("storage", "kind", "postgres")
 	return repositories{
 		exercises: postgres.NewExerciseRepository(pool),
@@ -127,6 +162,20 @@ func newRepositories(ctx context.Context, dsn string, log *slog.Logger) (reposit
 		profiles:  postgres.NewProfileRepository(pool),
 		training:  postgres.NewTrainingRepository(pool),
 	}, pool.Close, nil
+}
+
+// requireMigrated returns an error unless every embedded migration is applied
+// on pool. Without it the server would start and answer 500 to every request.
+// ctx bounds the check.
+func requireMigrated(ctx context.Context, pool *pgxpool.Pool) error {
+	pending, err := postgres.Pending(ctx, pool)
+	if err != nil {
+		return err // Pending already says what failed
+	}
+	if pending > 0 {
+		return fmt.Errorf("database is not migrated (%d pending); run cmd/migrate", pending)
+	}
+	return nil
 }
 
 // run serves the API on ln until ctx is done, then shuts down gracefully:

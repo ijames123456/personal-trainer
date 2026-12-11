@@ -5,6 +5,7 @@ package httpapi
 import (
 	"log/slog"
 	"net/http"
+	"net/netip"
 
 	"personaltrainer/api/internal/auth"
 	"personaltrainer/api/internal/profile"
@@ -25,6 +26,9 @@ type Deps struct {
 	// SecureCookie marks the session cookie Secure (HTTPS only). Turn it off
 	// only for development on http://localhost.
 	SecureCookie bool
+	// TrustedProxies are the networks of our own reverse proxies. Only their
+	// X-Forwarded-For is believed. Empty means the server is reached directly.
+	TrustedProxies []netip.Prefix
 }
 
 // NewHandler builds the routes of the API and wraps them in middleware.
