@@ -84,7 +84,7 @@ export function ProgramPage(props: Readonly<Props>) {
   const [store] = useState(() => props.store ?? indexedDbWorkoutStore(indexedDB));
   const [loadExercises] = useState(() => props.loadExercises ?? (() => readAllExercises(indexedDB)));
   // A test that fakes the device must not reach the network.
-  const [refresh] = useState(() => (props.loadExercises === undefined ? () => loadAllGroups() : undefined));
+  const [refresh] = useState(() => (props.loadExercises === undefined ? (signal: AbortSignal) => loadAllGroups(signal) : undefined));
   const exercises = useExercises(loadExercises, refresh);
   const [programs, setPrograms] = useState<Program[]>();
   const [error, setError] = useState<MessageKey>();

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { AppHeader } from "./AppHeader";
 import { AccountPanel } from "./auth/AccountPanel";
 import { ProfileGate } from "./profile/ProfileGate";
@@ -25,11 +25,11 @@ export function App() {
 
   const [openRequest, setOpenRequest] = useState(0);
 
-  /** Shows the account card, which asks the server again: a session may have ended. */
-  function openAccount() {
-    setAccountVersion((version) => version + 1);
+  // An open card is not remounted: that would lose a sign-out or sync in flight.
+  /** Shows the account card. */
+  const openAccount = useCallback(() => {
     setOpenRequest((request) => request + 1);
-  }
+  }, []);
 
   /** A sync changed workouts or programs on the device. */
   function reloadTraining() {

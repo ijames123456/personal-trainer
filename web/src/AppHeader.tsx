@@ -10,7 +10,7 @@ import { card, headerButton } from "./ui/classes";
  * button that opens the settings.
  * @param props - children are shown in the open panel only, so they load nothing
  * until the user asks for the settings. A new `openRequest` number opens the
- * panel from elsewhere and moves the focus to it.
+ * panel from elsewhere and moves the focus to the children.
  * @returns the bar, with the settings panel below it when open.
  */
 export function AppHeader({
@@ -54,12 +54,17 @@ export function AppHeader({
         </div>
       </div>
       {/* Hidden, not removed: aria-controls must always point at an element. */}
-      <div id={panelId} ref={panel} tabIndex={-1} hidden={!open} className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
+      <div id={panelId} hidden={!open} className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
         <div className={card}>
           <ThemePicker />
         </div>
         {open && <StorageStatus />}
-        {open && children}
+        {/* Focus lands here, past the theme card, so a phone scrolls to it. */}
+        {open && (
+          <div ref={panel} tabIndex={-1}>
+            {children}
+          </div>
+        )}
       </div>
     </header>
   );

@@ -31,6 +31,7 @@ describe("loadAllGroups", () => {
   it("asks for and saves every group, also ones that were never opened", async () => {
     const saved: string[] = [];
     const all = await loadAllGroups(
+      undefined,
       deps((group) => Promise.resolve({ ok: true, data: group === "legs" ? [SQUAT] : [] }), saved),
     );
     expect(all).toEqual([SQUAT]);
@@ -39,6 +40,7 @@ describe("loadAllGroups", () => {
 
   it("keeps the groups that loaded when another one fails", async () => {
     const all = await loadAllGroups(
+      undefined,
       deps((group) => Promise.resolve(group === "legs" ? { ok: true, data: [SQUAT] } : FAILED)),
     );
     expect(all).toEqual([SQUAT]);
