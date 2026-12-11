@@ -3,7 +3,7 @@
 > อัปเดตล่าสุด: 11 ธ.ค. 2026 · โดย: บทที่ 12b
 
 ## Current
-- บทที่ 12b: เขียนแล้วใน branch `worktree-lesson-12b-training-api`; PR #27; Opus review รอบ 1: ไม่พบบั๊ก, risk 3 และ nit 7 แก้แล้ว (เรื่องเวลาล้ำหน้าบันทึกเป็นข้อจำกัดให้ 12c); รอบ 2: ไม่พบบั๊ก, risk 1 และ nit แก้แล้ว; ยังไม่ merge
+- บทที่ 12b: เขียนแล้วใน branch `worktree-lesson-12b-training-api`; PR #27; Opus review รอบ 1: ไม่พบบั๊ก, risk 3 และ nit 7 แก้แล้ว (เรื่องเวลาล้ำหน้าบันทึกเป็นข้อจำกัดให้ 12c); รอบ 2: ไม่พบบั๊ก, risk 1 และ nit แก้แล้ว; merge ตามคำสั่งผู้เรียน
 - บทที่ 13: เขียนแล้วใน branch `worktree-lesson-13-deploy` ; PR #26; Opus review 1 รอบ: ไม่พบบั๊ก blocking, แก้ risk เรื่อง IPv6 และ nit แล้ว (คงไว้: Caddy รันเป็น root, backup เก็บ 7 วันตามที่อนุมัติ); CI ผ่านครบ; merge แล้ว; VPS จริงและ iPhone รอผู้เรียนทำ
 - บทที่ 12a: เขียนแล้วใน branch `worktree-lesson-12a-auth-profile`; PR #24; Opus review รอบ 1 พบบั๊ก 1 (การ์ดบัญชีค้างหลังลบข้อมูล) กับ risk/nit: แก้แล้ว ยกเว้นการ scan map ของตัวจำกัด และ draft ที่พิมพ์ไม่ถึง 400 ms ก่อน sync; merge แล้ว (`191069a`)
 - Redesign ของ `web/`: font Anuphan + Kanit, 3 ธีมสี (ember/volt/electric) พร้อมหน้าตั้งค่า อยู่ใน branch `worktree-web-redesign-themes` (PR #23; Opus review 2 รอบ: แก้บั๊ก accessibility 1 ข้อและ nit แล้ว; merge ตามคำสั่งผู้เรียน; `npm test` 209 ผ่าน, contrast 40 คู่ผ่าน; ยังไม่ได้ลอง iPhone, จอนำเข้า, ความลื่นของการ fade)
