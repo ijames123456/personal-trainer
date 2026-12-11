@@ -119,7 +119,7 @@ Other layers are added with their lessons.
 ## Offline (lesson 7)
 - The service worker (`web/src/sw.ts`) caches build files only. It has no route for `/api`, so API answers never enter Cache Storage.
 - Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `sync_meta` store (version 6) holds the account that may sync and its consents; `deleted_programs` (version 7) holds tombstones. The `profile` store (draft and saved profile) and the `inbody_measurements` store (version 4, keyed by measuring time) hold health data; the `workouts` and `programs` stores (version 5) hold personal data; the other stores hold exercise names.
-- Network first: the device copy is used only for the `network` error. Any other error is shown.
+- Network first: the device copy is used only for the `network` error. Any other error is shown. The exercise picker is the exception: it shows the device copy first, then the lists from the API.
 - A new version waits for the user to press Reload.
 
 ## Onboarding (lesson 8)
@@ -145,8 +145,8 @@ Other layers are added with their lessons.
 - A program name follows the Exercise name rules.
 - IDs are made on the device (`w_`, `p_`, `k_` + 32 hex digits), so lesson 12 must accept client IDs.
 - At most one workout is in progress, and it is the newest one. It is saved after every change. A workout without a set cannot be finished, only discarded; finishing drops entries without a set. Finished workouts are read-only.
-- The exercise name is copied into entries and program items. Only exercises already saved on the device can be picked.
-- Workouts and programs are personal data: never logged, cleared by "Delete my data" in the same transaction, and `web/src/workouts` must not import `web/src/api` (lint rule). Totals are computed when shown, never stored.
+- The exercise name is copied into entries and program items. The picker shows the exercises saved on the device at once and adds every muscle group's list from the API when it answers; the server's copy wins.
+- Workouts and programs are personal data: never logged, cleared by "Delete my data" in the same transaction, and `web/src/workouts` must not import `web/src/api` (lint rule); it may read the exercise lists through `web/src/exercises`, which sends no personal data. Totals are computed when shown, never stored.
 
 ## Deployment (lesson 13)
 - `deploy/compose.yaml` (project `personal-trainer-prod`): `db`, one-shot `migrate`, `api`, `caddy`. Only Caddy publishes ports; it serves the app and strips `/api` for the API, so there is one origin.

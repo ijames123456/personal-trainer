@@ -1,8 +1,9 @@
-import { useState, type SubmitEvent } from "react";
+import { useContext, useState, type SubmitEvent } from "react";
 import { useI18n } from "../i18n/context";
 import { errorKey } from "../i18n/errors";
 import type { MessageKey } from "../i18n/messages";
-import { control, errorText, label, primaryButton } from "../ui/classes";
+import { control, errorText, label, primaryButton, secondaryButton } from "../ui/classes";
+import { OpenAccountContext } from "../ui/openAccount";
 import { newId } from "../workouts/ids";
 import { createExercise } from "./api";
 import { MUSCLE_GROUPS, type Exercise } from "./types";
@@ -26,6 +27,7 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<MessageKey | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const openAccount = useContext(OpenAccountContext);
   // One ID for one content: a retry after a lost answer is then the same
   // exercise, while a changed name or group is a new one.
   const [id, setId] = useState(() => newId("e"));
@@ -62,7 +64,8 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
       setFormError("form.idConflict");
       return;
     }
-    setFormError(errorKey(result.error));
+    // "Sign in again" would be wrong for someone who never had an account.
+    setFormError(result.error.code === "unauthorized" ? "form.needAccount" : errorKey(result.error));
   }
 
   return (
@@ -120,6 +123,11 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
         {t("form.submit")}
       </button>
       {formError !== undefined && <output className={errorText}>{t(formError)}</output>}
+      {formError === "form.needAccount" && openAccount !== undefined && (
+        <button type="button" className={secondaryButton} onClick={openAccount}>
+          {t("form.openAccount")}
+        </button>
+      )}
     </form>
   );
 }

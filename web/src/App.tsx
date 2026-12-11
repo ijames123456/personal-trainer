@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { AppHeader } from "./AppHeader";
 import { AccountPanel } from "./auth/AccountPanel";
 import { ProfileGate } from "./profile/ProfileGate";
 import { Screens } from "./Screens";
 import { PwaUpdate } from "./pwa/PwaUpdate";
 import { accountServices, syncAfterSave, syncTrainingAfterSave } from "./sync/services";
+import { OpenAccountContext } from "./ui/openAccount";
 
 /**
  * Root component. It also connects the account to the profile, because the
@@ -21,6 +22,14 @@ export function App() {
 
   // A new number makes the programs screen read the device again.
   const [trainingVersion, setTrainingVersion] = useState(0);
+
+  const [openRequest, setOpenRequest] = useState(0);
+
+  // An open card is not remounted: that would lose a sign-out or sync in flight.
+  /** Shows the account card. */
+  const openAccount = useCallback(() => {
+    setOpenRequest((request) => request + 1);
+  }, []);
 
   /** A sync changed workouts or programs on the device. */
   function reloadTraining() {
@@ -66,7 +75,7 @@ export function App() {
   return (
     <>
       <PwaUpdate />
-      <AppHeader>
+      <AppHeader openRequest={openRequest}>
         <AccountPanel
           key={accountVersion}
           services={services}
@@ -74,9 +83,11 @@ export function App() {
           onTrainingChanged={reloadTraining}
         />
       </AppHeader>
-      <ProfileGate key={deviceVersion} onSaved={handleSaved} onDeleted={handleDeleted}>
-        <Screens onTrainingSaved={handleTrainingSaved} trainingVersion={trainingVersion} />
-      </ProfileGate>
+      <OpenAccountContext value={openAccount}>
+        <ProfileGate key={deviceVersion} onSaved={handleSaved} onDeleted={handleDeleted}>
+          <Screens onTrainingSaved={handleTrainingSaved} trainingVersion={trainingVersion} />
+        </ProfileGate>
+      </OpenAccountContext>
     </>
   );
 }

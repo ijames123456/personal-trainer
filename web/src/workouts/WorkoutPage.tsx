@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { loadAllGroups } from "../exercises/allGroups";
 import { readAllExercises } from "../exercises/savedLists";
 import { useI18n } from "../i18n/context";
 import { errorText, secondaryButton } from "../ui/classes";
@@ -30,7 +31,9 @@ export function WorkoutPage(props: Readonly<Props>) {
   const { t } = useI18n();
   const [store] = useState(() => props.store ?? indexedDbWorkoutStore(indexedDB));
   const [loadExercises] = useState(() => props.loadExercises ?? (() => readAllExercises(indexedDB)));
-  const exercises = useExercises(loadExercises);
+  // A test that fakes the device must not reach the network.
+  const [refresh] = useState(() => (props.loadExercises === undefined ? (signal: AbortSignal) => loadAllGroups(signal) : undefined));
+  const exercises = useExercises(loadExercises, refresh);
   const state = useWorkout(store, props.startWith, props.onFinished);
   const { data } = state;
   const title = useRef<HTMLHeadingElement>(null);
