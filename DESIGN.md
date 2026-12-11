@@ -17,7 +17,7 @@ Tailwind CSS v4 through `@tailwindcss/vite`. There is no `tailwind.config.js`: t
 - Use token colours (`bg-surface`), not palette colours (`bg-slate-100`) or raw hex values.
 
 ## Colour
-Light and dark follow the system setting (`prefers-color-scheme`). The user also picks a colour theme (gear button in the header): `ember` (default), `volt` or `electric`, kept in `localStorage`. Both swap token values only, so components need no `dark:` variants. No gradients.
+Light and dark follow the system setting (`prefers-color-scheme`). The user also picks a colour theme (gear button in the header, named "Settings and account"): `ember` (default), `volt` or `electric`, kept in `localStorage`. Both swap token values only, so components need no `dark:` variants. No gradients.
 
 | Token | Use | Light | Dark |
 |---|---|---|---|
@@ -76,7 +76,8 @@ Anuphan for body text (`font-sans`), Kanit for headings and buttons (`font-displ
 | List | Rows split by `divide-line`; long names wrap (`wrap-anywhere`), never truncate |
 | Error | `errorText` in an `<output>` next to what failed |
 | Offline note | `muted` `text-sm` sentence in an `<output>` next to the saved data |
-| Header | `AppHeader`: solid `bar`, app name, language switch, settings button |
+| Header | `AppHeader`: solid `bar`, app name, language switch, settings and account button |
+| Account line | `AccountBar` with `statusBar`, under the header on every screen: signed in or not, sync on or not; opens the account card. A server that does not answer is not shown as signed out |
 | Language switch | `toggleButton`, in the header; the current one has `aria-pressed` |
 | Theme picker | `themeOption` per theme, a colour dot and the name; the current one has `aria-pressed` and a tick in its dot |
 | Update banner | `card` above the page, with a `primaryButton` "Reload"; never reload by itself |

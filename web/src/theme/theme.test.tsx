@@ -34,7 +34,7 @@ describe("theme", () => {
     render(<AppHeader />);
     expect(screen.queryByRole("button", { name: "Volt" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Theme settings" }));
+    await user.click(screen.getByRole("button", { name: "Settings and account" }));
     await user.click(screen.getByRole("button", { name: "Volt" }));
 
     expect(document.documentElement.dataset["theme"]).toBe("volt");

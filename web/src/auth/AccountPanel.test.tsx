@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ApiResult } from "../exercises/types";
@@ -82,6 +82,49 @@ describe("AccountPanel", () => {
     expect(services.owner.agree).toHaveBeenCalledWith("u_ann", "profile");
     expect(services.training.run).not.toHaveBeenCalled();
     expect(services.api.put).toHaveBeenCalledOnce();
+  });
+
+  it("reports what it shows, for the line under the header", async () => {
+    const services = fakeServices(SIGNED_IN);
+    const onStatus = vi.fn();
+    const user = userEvent.setup();
+    render(<AccountPanel services={services} onDeviceChanged={vi.fn()} onStatus={onStatus} />);
+
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+
+    await screen.findByLabelText("Username");
+    expect(onStatus).toHaveBeenLastCalledWith({ kind: "signedOut" });
+  });
+
+  it("reports a sign-out that ends after the card was closed", async () => {
+    const services = fakeServices(SIGNED_IN);
+    let finish: (result: ApiResult<true>) => void = () => undefined;
+    services.auth.signOut.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const onStatus = vi.fn();
+    const user = userEvent.setup();
+    const { unmount } = render(<AccountPanel services={services} onDeviceChanged={vi.fn()} onStatus={onStatus} />);
+
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+    unmount();
+    finish({ ok: true, data: true });
+
+    await waitFor(() => {
+      expect(onStatus).toHaveBeenLastCalledWith({ kind: "signedOut" });
+    });
+  });
+
+  it("does not report signed out when the device cannot be read", async () => {
+    const services = fakeServices(SIGNED_IN);
+    services.owner.read.mockRejectedValue(new Error("synthetic"));
+    const onStatus = vi.fn();
+    render(<AccountPanel services={services} onDeviceChanged={vi.fn()} onStatus={onStatus} />);
+
+    await screen.findByLabelText("Username");
+    expect(onStatus.mock.calls).toEqual([[{ kind: "unknown" }]]);
   });
 
   it("never offers to upload another account's data", async () => {

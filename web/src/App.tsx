@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import { AppHeader } from "./AppHeader";
+import { AccountBar } from "./auth/AccountBar";
 import { AccountPanel } from "./auth/AccountPanel";
+import { useAccountStatus } from "./auth/status";
 import { ProfileGate } from "./profile/ProfileGate";
 import { Screens } from "./Screens";
 import { PwaUpdate } from "./pwa/PwaUpdate";
@@ -22,6 +24,8 @@ export function App() {
 
   // A new number makes the programs screen read the device again.
   const [trainingVersion, setTrainingVersion] = useState(0);
+
+  const account = useAccountStatus(services, accountVersion);
 
   const [openRequest, setOpenRequest] = useState(0);
 
@@ -75,12 +79,18 @@ export function App() {
   return (
     <>
       <PwaUpdate />
-      <AppHeader openRequest={openRequest}>
+      <AppHeader
+        openRequest={openRequest}
+        status={<AccountBar status={account.status} onOpen={openAccount} />}
+        // The card may have gone before it could report a sign-in or sign-out.
+        onClose={account.refresh}
+      >
         <AccountPanel
           key={accountVersion}
           services={services}
           onDeviceChanged={reloadDevice}
           onTrainingChanged={reloadTraining}
+          onStatus={account.report}
         />
       </AppHeader>
       <OpenAccountContext value={openAccount}>
