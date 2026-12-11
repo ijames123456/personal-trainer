@@ -55,6 +55,7 @@ describe("account status", () => {
     await user.click(screen.getByRole("button", { name: text }));
 
     expect(open).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button")).toHaveAccessibleDescription("Open account");
   });
 
   it("shows nothing while loading", () => {
@@ -97,7 +98,8 @@ describe("account status", () => {
     });
     await act(async () => {
       answer({ ok: true, data: ANN });
-      await Promise.resolve();
+      // A macrotask: the answer passes several awaits before it is shown.
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
     expect(result.current.status).toEqual({ kind: "signedOut" });

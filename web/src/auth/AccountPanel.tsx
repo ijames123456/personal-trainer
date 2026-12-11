@@ -25,8 +25,8 @@ interface Note {
  */
 type State =
   | { kind: "loading" }
-  | { kind: "signedOut"; error?: ApiError | undefined; message?: MessageKey }
-  | { kind: "signedIn"; user: User; link: Link | undefined; message?: MessageKey; notes?: Note[] };
+  | { kind: "signedOut"; error?: ApiError | undefined; message?: MessageKey; unread?: boolean }
+  | { kind: "signedIn"; user: User; link: Link | undefined; message?: MessageKey; notes?: Note[]; unread?: boolean };
 
 type SignedIn = Extract<State, { kind: "signedIn" }>;
 
@@ -77,6 +77,8 @@ interface Props {
  * @returns the same, in the words of the line under the header.
  */
 function statusOf(state: Exclude<State, { kind: "loading" }>): AccountStatus {
+  // `unread`: the device or the server could not say, so neither can the line.
+  if (state.unread === true) return { kind: "unknown" };
   if (state.kind === "signedIn") return signedInStatus(state.user, state.link);
   return { kind: state.error === undefined ? "signedOut" : "unknown" };
 }
@@ -100,8 +102,10 @@ export function AccountPanel({
     async (user: User) => {
       const link = await services.owner.read();
       setState({ kind: "signedIn", user, link });
+      // Told directly too: the card may be closed by now, and then no effect runs.
+      onStatus?.(signedInStatus(user, link));
     },
-    [services],
+    [services, onStatus],
   );
 
   useEffect(() => {
@@ -118,7 +122,7 @@ export function AccountPanel({
       setState({ kind: "signedOut", error });
     }
     load().catch(() => {
-      if (!ignore) setState({ kind: "signedOut" });
+      if (!ignore) setState({ kind: "signedOut", unread: true });
     });
     return () => {
       ignore = true;
@@ -191,6 +195,7 @@ export function AccountPanel({
    */
   async function agree(current: SignedIn, consent: Consent) {
     await services.owner.agree(current.user.id, consent);
+    onStatus?.(signedInStatus(current.user, await services.owner.read()));
     await sync(current);
   }
 
@@ -205,6 +210,7 @@ export function AccountPanel({
     services.training.cancel();
     const link = await services.owner.read();
     setState({ kind: "signedIn", user: current.user, link });
+    onStatus?.(signedInStatus(current.user, link));
   }
 
   /**
@@ -217,6 +223,7 @@ export function AccountPanel({
     const result = await ending;
     if (result.ok) {
       setState({ kind: "signedOut" });
+      onStatus?.({ kind: "signedOut" });
       return;
     }
     setState({ ...current, message: errorKey(result.error) });
@@ -236,6 +243,7 @@ export function AccountPanel({
     }
     // The account is gone now, whatever happens to the device.
     setState({ kind: "signedOut" });
+    onStatus?.({ kind: "signedOut" });
     // Another account's data stays. Data not linked to any account goes too.
     if (current.link !== undefined && current.link.userId !== current.user.id) return;
     try {
@@ -365,7 +373,7 @@ export function AccountPanel({
             auth={services.auth}
             onSignedIn={(user) => {
               enter(user).catch(() => {
-                setState({ kind: "signedIn", user, link: undefined, message: "account.cannotStore" });
+                setState({ kind: "signedIn", user, link: undefined, message: "account.cannotStore", unread: true });
               });
             }}
           />
