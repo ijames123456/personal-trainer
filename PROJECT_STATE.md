@@ -1,8 +1,9 @@
 # PROJECT_STATE
 
-> อัปเดตล่าสุด: 11 ธ.ค. 2026 · โดย: บทที่ 12b
+> อัปเดตล่าสุด: 11 ธ.ค. 2026 · โดย: บทที่ 12c
 
 ## Current
+- บทที่ 12c: เขียนแล้วใน branch `worktree-lesson-12c-training-sync` ; PR #28; Opus review รอบ 1: พบบั๊ก 3 (ถอนความยินยอมแล้วยังอัปโหลด, รอบ busy ทิ้งรอบเพิ่ม, การ์ดบัญชีแสดงความยินยอมเก่า) กับ risk/nit แก้แล้ว; รอบ 2: ไม่พบบั๊ก, risk 2 และ nit แก้แล้ว (คงไว้: โปรแกรมที่เวอร์ชันนี้อ่านไม่ได้ไม่ถูกลบ); CI ผ่านครบ; merge ตามคำสั่งผู้เรียน
 - บทที่ 12b: เขียนแล้วใน branch `worktree-lesson-12b-training-api`; PR #27; Opus review รอบ 1: ไม่พบบั๊ก, risk 3 และ nit 7 แก้แล้ว (เรื่องเวลาล้ำหน้าบันทึกเป็นข้อจำกัดให้ 12c); รอบ 2: ไม่พบบั๊ก, risk 1 และ nit แก้แล้ว; merge ตามคำสั่งผู้เรียน
 - บทที่ 13: เขียนแล้วใน branch `worktree-lesson-13-deploy` ; PR #26; Opus review 1 รอบ: ไม่พบบั๊ก blocking, แก้ risk เรื่อง IPv6 และ nit แล้ว (คงไว้: Caddy รันเป็น root, backup เก็บ 7 วันตามที่อนุมัติ); CI ผ่านครบ; merge แล้ว; VPS จริงและ iPhone รอผู้เรียนทำ
 - บทที่ 12a: เขียนแล้วใน branch `worktree-lesson-12a-auth-profile`; PR #24; Opus review รอบ 1 พบบั๊ก 1 (การ์ดบัญชีค้างหลังลบข้อมูล) กับ risk/nit: แก้แล้ว ยกเว้นการ scan map ของตัวจำกัด และ draft ที่พิมพ์ไม่ถึง 400 ms ก่อน sync; merge แล้ว (`191069a`)
@@ -30,6 +31,7 @@
 | 2026-12-10 | บทที่ 12 แยกเป็น 12a (บัญชี + โปรไฟล์บน server) และ 12b (sync); username + password (argon2id, เพิ่ม `golang.org/x/crypto`); สมัครได้เมื่อ `ALLOW_SIGNUP=1`; session cookie 30 วัน; web กับ API origin เดียวกัน; ส่งเฉพาะโปรไฟล์ 6 ฟิลด์หลังยินยอม; ลบในเครื่องกับลบบัญชีแยกกัน; ห้ามอัปโหลดข้อมูลของบัญชีอื่น | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติค่าแนะนำข้อ 1–8) |
 | 2026-12-10 | บทที่ 13: VPS + Docker Compose + Caddy; domain เอง (หรือ DuckDNS); `TRUSTED_PROXIES` อ่านจากขวา, IPv6 /64; cookie `__Host-session`; HSTS 1 วันก่อนแล้ว 1 ปี; ไม่ migrate แล้วล้มทันที; `/healthz` เป็นแบบฝึกของผู้เรียน; build บน VPS, CI แค่ build; สิงคโปร์หรือยุโรป; ไม่มี access log; backup `age` ทุกคืน เก็บ 7 วัน; `ALLOW_SIGNUP=0`; iOS แค่ทดสอบ; บทเดียว | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติค่าแนะนำทั้ง 14 ข้อ) |
 | 2026-12-10 | บทที่ 12b แบ่งเป็น 12b (server) และ 12c (web): ความยินยอมแยกสำหรับการฝึก; โปรแกรมใหม่กว่าชนะ + tombstone; workout จบแล้วเท่านั้นและเขียนครั้งเดียว; ไม่ sync/ดาวน์โหลดระหว่างฝึก; `jsonb` หนึ่งแถวต่อรายการ; ท่าใช้ร่วมกัน, `POST /exercises` ต้อง login และเพิ่มอย่างเดียว; ฟอร์มสร้าง ID ครั้งเดียว; ปุ่ม Sync + sync เงียบหลังบันทึก | แผน Opus | อนุมัติ 2026-12-10 (ผู้เรียนอนุมัติค่าแนะนำทั้ง 9 ข้อ) |
+| 2026-12-11 | บทที่ 12c: ความยินยอมการฝึกแยกอิสระจากโปรไฟล์; workout ที่เวลาล้ำหน้าเกิน 24 ชม. ไม่แก้ แสดงว่ารออยู่; sync เงียบเฉพาะหลังจบ workout และหลังบันทึก/ลบโปรแกรม; ยอมรับช่องสลับบัญชีจากแท็บอื่นเป็นข้อจำกัด | แผน Opus | อนุมัติ 2026-12-11 (ผู้เรียนอนุมัติค่าแนะนำทั้ง 4 ข้อ) |
 
 แถวที่อนุมัติแล้วก่อนหน้านี้อยู่ใน [PROJECT_STATE_ARCHIVE.md](PROJECT_STATE_ARCHIVE.md)
 
@@ -58,6 +60,7 @@
 
 - 2026-12-10: บทที่ 13 เขียนแล้ว (Exercise สถานะ storage + backup/restore ทำโดย Claude ตามคำขอผู้เรียน); Go: gofmt, vet, golangci-lint, govulncheck, test, `-race`, integration ผ่าน; web: lint, typecheck, build, `npm test` 269 ผ่าน; mutation 5 จุดถูกจับ; stack ในเครื่องผ่าน HTTPS ด้วยข้อมูลสังเคราะห์ (header, cookie, 429, DB ไม่ migrate, backup/restore); ไม่ได้ทำ: VPS, certificate จริง, iPhone, Safari (CI ผ่านหลังเปิด PR)
 - 2026-12-10: บทที่ 12b เขียนแล้ว (Exercise ห้าม key ซ้ำ ทำโดย Claude ตามคำขอผู้เรียน); `api/`: gofmt, vet, golangci-lint, govulncheck, `go mod tidy -diff`, test, integration (Postgres 17 container ชั่วคราว), `-race` (ข้าม integration) ผ่าน; mutation 12 จุดถูกจับ; ไม่ได้ทำ: curl กับ server จริง, CI, Opus review; ไม่ได้แก้ `web/`
+- 2026-12-11: บทที่ 12c เขียนแล้ว (Exercise ถอนความยินยอมการฝึก ทำโดย Claude ตามคำขอผู้เรียน); `web/`: lint, typecheck, build ผ่าน, `npm test` 307 ผ่าน (หลังแก้ review), mutation 11 จุดถูกจับ (ก่อนแก้ review); ไม่ได้ทำ: เบราว์เซอร์จริง, iPhone; ไม่ได้แก้ `api/`
 
 ## In Progress
 - บทที่ 1–5: ผู้เรียนอ่านบทและตอบ Knowledge Check
@@ -72,7 +75,7 @@
 - PR #11: CI ผ่านครบที่ `10e6595` (รวม `web` และ CodeQL) และตั้ง `web` เป็น required check บน `master` แล้ว (2026-12-10, ตรวจจากผลตอบกลับของ API: lint, test, vulncheck, integration, web); merge แล้วเป็น `91ab754` (2026-12-10, ผู้เรียนสั่ง) ลบ worktree และ branch ทั้งในเครื่องกับ GitHub แล้ว
 - 2026-12-10: เพิ่ม `scripts/dev.sh` เปิด API + web พร้อมกันตามที่ผู้เรียนขอ (ทดสอบด้วย `ADDR=127.0.0.1:18080`: API ตอบ, proxy `/api` ผ่าน, ส่ง SIGTERM แล้วทั้งสองโปรเซสและโฟลเดอร์ชั่วคราวหายหมด; ยังไม่ได้ลอง Ctrl+C ในเทอร์มินัลจริง เพราะ job เบื้องหลังเพิกเฉย SIGINT) Opus review รอบ 1 แก้แล้ว: `ADDR` แบบ wildcard (`0.0.0.0:18081` ทดสอบ proxy ผ่าน), `ADDR` ไม่มี `:` ออก exit 2, `--strictPort` (พอร์ต 5173 ชน → ออก status 1 พร้อมข้อความและปิด API), trap ตั้งก่อน `mktemp`, เอกสารและสคริปต์ไม่อ้าง Ctrl+C แล้ว; `esbuild.exe` ไม่มีเลยตอนรัน (Vite 8 ไม่ใช้) รอบ 2 แก้แล้ว: handler INT/TERM ต้อง `exit` (เดิม cleanup แล้วสคริปต์รันต่อและพิมพ์ข้อความ "process exited" เท็จ) และตรวจพอร์ตเป็นตัวเลข 1–65535 (ทดสอบ `localhost:`, `x:0`, `x:70000`, `x:80a` → exit 2); ทดสอบ SIGTERM บนไฟล์ที่ push รอบนี้ทั้งตอนรันอยู่ (log ไม่มีข้อความเท็จ, `server.exe`/`node`/โฟลเดอร์ชั่วคราวหมด) และตอน `go build` ยังไม่เสร็จ (ใช้ `go` ปลอมที่หน่วง 4 วินาที: สคริปต์ออก ไม่เปิดเซิร์ฟเวอร์ ไม่มีของค้าง)
 - เสนอ (ยังไม่ตัดสิน): ให้ 5xx ที่ไม่มี envelope (API ล่มหลัง proxy) ใช้สำเนาในเครื่องด้วย
-- บทที่ 12c: sync ฝั่ง web (ความยินยอมแยกใน `sync_meta`, IndexedDB v7 `deleted_programs`, `toWire` ทีละฟิลด์, ข้ามการดาวน์โหลดระหว่างฝึก, ฟอร์มท่าส่ง `id`, จัดการ workout ที่เวลาล้ำหน้าเกิน 24 ชม. ซึ่ง server ตอบ `invalid`, body ของ `PUT` โปรแกรมไม่มี `id`)
+- บทที่ 12c: ผู้เรียนอ่านบท ลองสองเบราว์เซอร์ตามข้อ 5 และตัดสินใจเรื่อง commit/PR
 - บทที่ 13 (ผู้เรียนทำ): เช่า VPS, domain, ทำตามข้อ 5.2 และทดสอบ iPhone ตามข้อ 5.4 ของบท
 
 ## Open Questions
@@ -127,7 +130,8 @@
 | `api/internal/auth/` | บัญชี รหัสผ่าน session |
 | `lessons/13-deploy-https.md` | บทที่ 13 |
 | `deploy/`, `api/Dockerfile`, `web/Dockerfile` | compose, Caddyfile, backup |
-| `web/src/auth/`, `web/src/sync/` | หน้าบัญชี และ sync โปรไฟล์ |
+| `web/src/auth/`, `web/src/sync/` | หน้าบัญชี และ sync โปรไฟล์กับการฝึก |
+| `lessons/12c-training-sync.md` | บทที่ 12c |
 | `web/src/workouts/` | บันทึกการฝึกและโปรแกรม |
 | `web/src/Screens.tsx` | สลับจอ (หลัก, ฝึก, โปรแกรม, นำเข้า) |
 | `testdata/energy/vectors.json` | test vector ร่วม |

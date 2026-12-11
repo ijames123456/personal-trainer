@@ -1,6 +1,13 @@
 // The device copy of workouts and programs. Personal data: never log it.
 // IndexedDB is not encrypted by the app.
-import { PROGRAMS_STORE, requestResult, transactionDone, WORKOUTS_STORE, withDb } from "../storage/db";
+import {
+  DELETED_PROGRAMS_STORE,
+  PROGRAMS_STORE,
+  requestResult,
+  transactionDone,
+  WORKOUTS_STORE,
+  withDb,
+} from "../storage/db";
 import { queueOf } from "../storage/queue";
 import { parseProgramRecord, parseWorkoutRecord } from "./records";
 import type { Program, Workout, WorkSet } from "./types";
@@ -19,8 +26,8 @@ export interface WorkoutStore {
   programs(): Promise<Program[]>;
   /** @param program - adds or replaces by ID. @returns when it is stored. */
   saveProgram(program: Program): Promise<void>;
-  /** @param id - the program. @returns when it is gone. */
-  deleteProgram(id: string): Promise<void>;
+  /** @param id - the program. @param now - the time of deleting. @returns when it is gone. */
+  deleteProgram(id: string, now: number): Promise<void>;
 }
 
 /**
@@ -110,6 +117,25 @@ function write(db: IDBDatabase, name: string, work: (store: IDBObjectStore) => v
 }
 
 /**
+ * Deletes a program and leaves a tombstone, in one transaction: without it the
+ * next sync would bring the program back from the account.
+ * @param db - the open database.
+ * @param id - the program.
+ * @param now - the time of deleting.
+ * @returns when the transaction is committed.
+ */
+async function removeProgram(db: IDBDatabase, id: string, now: number): Promise<void> {
+  const tx = db.transaction([PROGRAMS_STORE, DELETED_PROGRAMS_STORE], "readwrite");
+  const done = transactionDone(tx);
+  const programs = tx.objectStore(PROGRAMS_STORE);
+  const old = parseProgramRecord(await requestResult<unknown>(programs.get(id)));
+  programs.delete(id);
+  // Later than the copy it deletes, even when the device clock went back.
+  tx.objectStore(DELETED_PROGRAMS_STORE).put({ id, updatedAt: Math.max(now, (old?.updatedAt ?? 0) + 1) });
+  await done;
+}
+
+/**
  * @param factory - `indexedDB` in the browser; a fake one in tests.
  * @returns the store kept in IndexedDB.
  */
@@ -138,11 +164,6 @@ export function indexedDbWorkoutStore(factory: IDBFactory): WorkoutStore {
           store.put(program);
         }),
       ),
-    deleteProgram: (id) =>
-      run((db) =>
-        write(db, PROGRAMS_STORE, (store) => {
-          store.delete(id);
-        }),
-      ),
+    deleteProgram: (id, now) => run((db) => removeProgram(db, id, now)),
   };
 }

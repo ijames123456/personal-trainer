@@ -3,6 +3,7 @@ import { useI18n } from "../i18n/context";
 import { errorKey } from "../i18n/errors";
 import type { MessageKey } from "../i18n/messages";
 import { control, errorText, label, primaryButton } from "../ui/classes";
+import { newId } from "../workouts/ids";
 import { createExercise } from "./api";
 import { MUSCLE_GROUPS, type Exercise } from "./types";
 import { MAX_NAME_LENGTH, goTrim, validateNewExercise, type FieldErrors } from "./validate";
@@ -25,6 +26,9 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<MessageKey | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  // One ID for one content: a retry after a lost answer is then the same
+  // exercise, while a changed name or group is a new one.
+  const [id, setId] = useState(() => newId("e"));
 
   /**
    * Validates locally, then posts. A local error means no request is sent.
@@ -40,15 +44,22 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
     if (Object.keys(found).length > 0) return;
 
     setBusy(true);
-    const result = await createExercise({ name: goTrim(name), group });
+    const result = await createExercise({ id, name: goTrim(name), group });
     setBusy(false);
     if (result.ok) {
       setName("");
+      setId(newId("e"));
       onCreated(result.data);
       return;
     }
     if (result.error.code === "validation" && (result.error.field === "name" || result.error.field === "group")) {
       setErrors({ [result.error.field]: result.error.field === "name" ? "name.rejected" : "group.unknown" });
+      return;
+    }
+    // The generic text of `conflict` is about usernames.
+    if (result.error.code === "conflict") {
+      setId(newId("e"));
+      setFormError("form.idConflict");
       return;
     }
     setFormError(errorKey(result.error));
@@ -66,6 +77,7 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
           value={name}
           onChange={(e) => {
             setName(e.target.value);
+            setId(newId("e"));
           }}
           aria-invalid={errors.name !== undefined}
           aria-describedby={errors.name === undefined ? undefined : "exercise-name-error"}
@@ -86,6 +98,7 @@ export function ExerciseForm({ onCreated }: Readonly<Props>) {
           value={group}
           onChange={(e) => {
             setGroup(e.target.value);
+            setId(newId("e"));
           }}
           aria-invalid={errors.group !== undefined}
           aria-describedby={errors.group === undefined ? undefined : "exercise-group-error"}

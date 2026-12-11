@@ -112,8 +112,8 @@ describe("owner", () => {
   it("is forgotten when the user deletes the data", async () => {
     const factory = new IDBFactory();
     const owner = indexedDbOwnerStore(factory);
-    await owner.write("u_1");
-    expect(await owner.read()).toBe("u_1");
+    await owner.agree("u_1", "profile");
+    expect(await owner.read()).toEqual({ userId: "u_1", profile: true, training: false });
     await indexedDbProfileStore(factory).deleteAll();
     expect(await owner.read()).toBeUndefined();
   });

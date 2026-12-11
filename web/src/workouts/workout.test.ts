@@ -148,3 +148,11 @@ describe("queue", () => {
     expect(order).toEqual(["first", "second"]);
   });
 });
+
+describe("buildProgram time", () => {
+  it("is always later than the copy that was edited", () => {
+    const row = { key: "k_1", exerciseId: "e_1", exerciseName: "Squat", sets: "3", repsMin: "5", repsMax: "8" };
+    expect(buildProgram("p_1", "A", [row], 10, 50)?.updatedAt).toBe(51);
+    expect(buildProgram("p_1", "A", [row], 60, 50)?.updatedAt).toBe(60);
+  });
+});

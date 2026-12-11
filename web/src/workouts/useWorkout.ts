@@ -55,20 +55,23 @@ function newWorkout(data: Loaded, program: Program | undefined): Workout {
  * Every change is shown at once and written at once, so a reload loses nothing.
  * @param store - the device; it keeps the writes in order.
  * @param startWith - a program to start as soon as nothing is in progress.
+ * @param onFinished - called after a finished workout is stored.
  * @returns the state and the actions.
  */
-export function useWorkout(store: WorkoutStore, startWith?: Program): WorkoutState {
+export function useWorkout(store: WorkoutStore, startWith?: Program, onFinished?: () => void): WorkoutState {
   const [data, setData] = useState<Loaded | "failed">();
   const [saveFailed, setSaveFailed] = useState(false);
   const [refused, setRefused] = useState(false);
 
   /**
    * @param write - the storage work of one change.
+   * @param stored - called when it succeeded.
    */
-  function persist(write: Promise<void>) {
+  function persist(write: Promise<void>, stored?: () => void) {
     write.then(
       () => {
         setSaveFailed(false);
+        stored?.();
       },
       () => {
         setSaveFailed(true);
@@ -127,7 +130,7 @@ export function useWorkout(store: WorkoutStore, startWith?: Program): WorkoutSta
       if (done === undefined) return;
       setRefused(false);
       setData({ ...loaded, current: undefined, history: [done, ...loaded.history].slice(0, SHOWN) });
-      persist(store.saveWorkout(done));
+      persist(store.saveWorkout(done), onFinished);
     },
     discard: () => {
       if (loaded?.current === undefined) return;

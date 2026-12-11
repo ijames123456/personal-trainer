@@ -51,3 +51,9 @@ export interface Program {
   items: PlannedExercise[];
   updatedAt: number;
 }
+
+/** A program deleted here. The account is told, so another device deletes it too. */
+export interface DeletedProgram {
+  id: string;
+  updatedAt: number;
+}

@@ -116,7 +116,7 @@ describe("workout store", () => {
     await store.saveProgram(PROGRAM);
     await store.saveProgram({ ...PROGRAM, id: "p_2", name: "0" });
     expect((await store.programs()).map((program) => program.name)).toEqual(["0", "A"]);
-    await store.deleteProgram("p_2");
+    await store.deleteProgram("p_2", 5);
     expect(await store.programs()).toEqual([PROGRAM]);
   });
 
