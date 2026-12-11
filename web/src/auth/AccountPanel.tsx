@@ -22,6 +22,7 @@ interface Note {
 /**
  * Who is signed in, and what this device may send to that account. `link` is
  * undefined while nothing was agreed; another account's link blocks everything.
+ * `unread` stays until a step reads the link or the server again.
  */
 type State =
   | { kind: "loading" }
@@ -195,7 +196,6 @@ export function AccountPanel({
    */
   async function agree(current: SignedIn, consent: Consent) {
     await services.owner.agree(current.user.id, consent);
-    onStatus?.(signedInStatus(current.user, await services.owner.read()));
     await sync(current);
   }
 
@@ -210,7 +210,6 @@ export function AccountPanel({
     services.training.cancel();
     const link = await services.owner.read();
     setState({ kind: "signedIn", user: current.user, link });
-    onStatus?.(signedInStatus(current.user, link));
   }
 
   /**

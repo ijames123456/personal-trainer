@@ -39,7 +39,7 @@ export function AccountBar({ status, onOpen }: Readonly<Props>) {
       </button>
       {/* The name stays the visible text; a screen reader also hears what it does. */}
       <span id={hintId} hidden>
-        {t("form.openAccount")}
+        {t("status.open")}
       </span>
     </>
   );
