@@ -63,6 +63,10 @@ function ProgramList({ programs, onStart, onEdit, onDelete }: Readonly<ListProps
 interface Props {
   onBack: () => void;
   onStart: (program: Program) => void;
+  /** Called after a program was saved or deleted on the device. */
+  onChanged?: (() => void) | undefined;
+  /** A new number means something outside changed the programs. */
+  version?: number | undefined;
   /** Replaced in tests. */
   store?: WorkoutStore;
   /** Replaced in tests. */
@@ -103,7 +107,7 @@ export function ProgramPage(props: Readonly<Props>) {
     return () => {
       ignore = true;
     };
-  }, [store]);
+  }, [store, props.version]);
 
   /**
    * Reads again after a write. A failed write leaves the screen as it was.
@@ -117,6 +121,7 @@ export function ProgramPage(props: Readonly<Props>) {
           setPrograms(all);
           setError(undefined);
           setEditing(undefined);
+          props.onChanged?.();
         },
         () => {
           setError("workout.cannotSave");
@@ -150,7 +155,7 @@ export function ProgramPage(props: Readonly<Props>) {
               onStart={props.onStart}
               onEdit={setEditing}
               onDelete={(program) => {
-                apply(store.deleteProgram(program.id));
+                apply(store.deleteProgram(program.id, Date.now()));
               }}
             />
           )}

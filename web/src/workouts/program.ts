@@ -54,6 +54,7 @@ export function fromDraft(draft: ItemDraft): PlannedExercise | undefined {
  * @param name - the name as typed.
  * @param drafts - the rows.
  * @param now - the time of saving.
+ * @param previous - the update time of the copy being edited, if any.
  * @returns the program, or undefined when something is refused.
  */
 export function buildProgram(
@@ -61,11 +62,14 @@ export function buildProgram(
   name: string,
   drafts: readonly ItemDraft[],
   now: number,
+  previous = 0,
 ): Program | undefined {
   const items = drafts.map(fromDraft).filter((item) => item !== undefined);
   if (programNameError(name) !== undefined) return undefined;
   if (items.length !== drafts.length || items.length === 0 || items.length > MAX_ITEMS) return undefined;
-  return { id: id ?? newId("p"), name: goTrim(name), items, updatedAt: now };
+  // An edit must beat the copy it was made from, even when this clock is behind
+  // the one of the device that saved it.
+  return { id: id ?? newId("p"), name: goTrim(name), items, updatedAt: Math.max(now, previous + 1) };
 }
 
 /**

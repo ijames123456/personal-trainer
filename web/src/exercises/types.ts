@@ -26,8 +26,10 @@ export interface Exercise {
   group: MuscleGroup;
 }
 
-/** The body of POST /exercises. The client never sends an ID. */
+/** The body of POST /exercises. */
 export interface NewExercise {
+  /** Made by the client, so sending the same exercise again creates nothing new. */
+  id?: string;
   name: string;
   group: string;
 }

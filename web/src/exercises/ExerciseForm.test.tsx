@@ -67,3 +67,55 @@ describe("ExerciseForm", () => {
     expect(await screen.findByText("could not reach the server")).toBeInTheDocument();
   });
 });
+
+/**
+ * @param fake - the stubbed fetch.
+ * @returns the ID of every request body, in order.
+ */
+function sentIds(fake: { mock: { calls: unknown[][] } }): string[] {
+  return fake.mock.calls.map((call) => {
+    const init = call[1] as RequestInit;
+    return (JSON.parse(init.body as string) as { id: string }).id;
+  });
+}
+
+describe("ExerciseForm ID", () => {
+  it("keeps one ID for one content, so a retry creates nothing new", async () => {
+    const fake = vi.fn<typeof fetch>(() => Promise.reject(new TypeError("Failed to fetch")));
+    vi.stubGlobal("fetch", fake);
+    const user = userEvent.setup();
+    render(<ExerciseForm onCreated={() => undefined} />);
+    const submit = screen.getByRole("button", { name: "Add exercise" });
+
+    await user.type(screen.getByLabelText("Name"), "Squat");
+    await user.selectOptions(screen.getByLabelText("Group"), "legs");
+    await user.click(submit);
+    await user.click(submit);
+    await user.type(screen.getByLabelText("Name"), "s");
+    await user.click(submit);
+
+    const [first, retry, changed] = sentIds(fake);
+    expect(first).toMatch(/^e_[0-9a-f]{32}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+  });
+
+  it("takes a new ID after a conflict, and does not talk about usernames", async () => {
+    const fake = vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response('{"error":{"code":"conflict","message":"taken"}}', { status: 409 })),
+    );
+    vi.stubGlobal("fetch", fake);
+    const user = userEvent.setup();
+    render(<ExerciseForm onCreated={() => undefined} />);
+    const submit = screen.getByRole("button", { name: "Add exercise" });
+
+    await user.type(screen.getByLabelText("Name"), "Squat");
+    await user.selectOptions(screen.getByLabelText("Group"), "legs");
+    await user.click(submit);
+    expect(await screen.findByText("Could not add the exercise. Try again.")).toBeInTheDocument();
+    await user.click(submit);
+
+    const [first, second] = sentIds(fake);
+    expect(second).not.toBe(first);
+  });
+});

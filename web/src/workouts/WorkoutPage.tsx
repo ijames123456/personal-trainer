@@ -11,6 +11,8 @@ import { useWorkout } from "./useWorkout";
 
 interface Props {
   onBack: () => void;
+  /** Called after a finished workout is stored. */
+  onFinished?: (() => void) | undefined;
   /** Start this program at once, from the programs screen. */
   startWith?: Program | undefined;
   /** Replaced in tests. */
@@ -29,7 +31,7 @@ export function WorkoutPage(props: Readonly<Props>) {
   const [store] = useState(() => props.store ?? indexedDbWorkoutStore(indexedDB));
   const [loadExercises] = useState(() => props.loadExercises ?? (() => readAllExercises(indexedDB)));
   const exercises = useExercises(loadExercises);
-  const state = useWorkout(store, props.startWith);
+  const state = useWorkout(store, props.startWith, props.onFinished);
   const { data } = state;
   const title = useRef<HTMLHeadingElement>(null);
 

@@ -2,6 +2,7 @@
 // IndexedDB is not encrypted by the app.
 import { isActivityLevel, isGoal, isSex, type EnergyInput } from "../energy/types";
 import {
+  DELETED_PROGRAMS_STORE,
   MEASUREMENTS_STORE,
   PROFILE_STORE,
   PROGRAMS_STORE,
@@ -264,7 +265,14 @@ async function adopt(db: IDBDatabase, body: EnergyInput, savedAt: number): Promi
  * @returns when the transaction is committed.
  */
 function clearHealthData(db: IDBDatabase): Promise<void> {
-  const names = [PROFILE_STORE, MEASUREMENTS_STORE, WORKOUTS_STORE, PROGRAMS_STORE, SYNC_STORE];
+  const names = [
+    PROFILE_STORE,
+    MEASUREMENTS_STORE,
+    WORKOUTS_STORE,
+    PROGRAMS_STORE,
+    DELETED_PROGRAMS_STORE,
+    SYNC_STORE,
+  ];
   const tx = db.transaction(names, "readwrite");
   for (const name of names) tx.objectStore(name).clear();
   return transactionDone(tx);

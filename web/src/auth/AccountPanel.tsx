@@ -4,20 +4,28 @@ import { useI18n } from "../i18n/context";
 import { errorKey } from "../i18n/errors";
 import type { MessageKey } from "../i18n/messages";
 import { syncProfile, type SyncOutcome } from "../sync/profileSync";
+import type { Consent, Link } from "../sync/owner";
 import type { AccountServices } from "../sync/services";
+import type { TrainingOutcome } from "../sync/trainingSync";
 import { card, errorText, heading, primaryButton, secondaryButton } from "../ui/classes";
 import type { User } from "./api";
 import { DeleteAccount } from "./DeleteAccount";
 import { SignInForm } from "./SignInForm";
 
+/** A line of the sync report. */
+interface Note {
+  key: MessageKey;
+  values?: Record<string, number>;
+}
+
 /**
- * Who is signed in, and whether this device's data may go to that account:
- * `ask` = not agreed yet, `mine` = agreed, `other` = another account's data.
+ * Who is signed in, and what this device may send to that account. `link` is
+ * undefined while nothing was agreed; another account's link blocks everything.
  */
 type State =
   | { kind: "loading" }
   | { kind: "signedOut"; error?: ApiError | undefined; message?: MessageKey }
-  | { kind: "signedIn"; user: User; link: "ask" | "mine" | "other"; message?: MessageKey };
+  | { kind: "signedIn"; user: User; link: Link | undefined; message?: MessageKey; notes?: Note[] };
 
 type SignedIn = Extract<State, { kind: "signedIn" }>;
 
@@ -28,19 +36,36 @@ const OUTCOME_MESSAGES = {
 } as const satisfies Record<Exclude<SyncOutcome["kind"], "failed">, MessageKey>;
 
 /**
- * @param owner - the account that agreed before, if any.
- * @param user - the signed-in account.
- * @returns how this device relates to the account.
+ * @param count - how many.
+ * @param key - the message.
+ * @returns the line, or nothing for zero.
  */
-function linkOf(owner: string | undefined, user: User): SignedIn["link"] {
-  if (owner === undefined) return "ask";
-  return owner === user.id ? "mine" : "other";
+function counted(count: number, key: MessageKey): Note[] {
+  return count === 0 ? [] : [{ key, values: { count } }];
+}
+
+/**
+ * @param outcome - what the training sync did.
+ * @returns the lines to show.
+ */
+function trainingNotes(outcome: TrainingOutcome): Note[] {
+  if (outcome.kind === "failed") return [{ key: errorKey(outcome.error) }];
+  if (outcome.kind === "busy") return [{ key: "sync.busy" }];
+  if (outcome.kind !== "done") return [];
+  return [
+    { key: "sync.trainingDone", values: { up: outcome.uploaded, down: outcome.downloaded } },
+    ...counted(outcome.waiting, "sync.waiting"),
+    ...counted(outcome.rejected, "sync.rejected"),
+    ...counted(outcome.conflicts, "sync.conflicts"),
+  ];
 }
 
 interface Props {
   services: AccountServices;
   /** Called when the data on the device was changed or removed. */
   onDeviceChanged: () => void;
+  /** Called when a sync changed workouts or programs. */
+  onTrainingChanged?: () => void;
 }
 
 /**
@@ -48,15 +73,15 @@ interface Props {
  * @param props - see Props.
  * @returns the account card.
  */
-export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
+export function AccountPanel({ services, onDeviceChanged, onTrainingChanged }: Readonly<Props>) {
   const { t } = useI18n();
   const [state, setState] = useState<State>({ kind: "loading" });
 
   /** Shows the account of `user`, reading what the device agreed to before. */
   const enter = useCallback(
     async (user: User) => {
-      const owner = await services.owner.read();
-      setState({ kind: "signedIn", user, link: linkOf(owner, user) });
+      const link = await services.owner.read();
+      setState({ kind: "signedIn", user, link });
     },
     [services],
   );
@@ -95,31 +120,61 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
 
   /**
    * @param current - the signed-in screen.
-   * @returns when the sync is done and shown.
+   * @returns the screen after the profile was synced.
    */
-  async function sync(current: SignedIn) {
-    // "Delete my data" may have removed the agreement since this card was drawn.
-    const owner = await services.owner.read();
-    if (owner !== current.user.id) {
-      setState({ kind: "signedIn", user: current.user, link: linkOf(owner, current.user) });
-      return;
-    }
+  async function syncOwnProfile(current: SignedIn): Promise<SignedIn> {
     const outcome = await syncProfile(services);
-    if (outcome.kind === "failed") {
-      setState({ ...current, link: "mine", message: errorKey(outcome.error) });
-      return;
-    }
-    setState({ ...current, link: "mine", message: OUTCOME_MESSAGES[outcome.kind] });
+    if (outcome.kind === "failed") return { ...current, message: errorKey(outcome.error) };
     if (outcome.kind === "synced" && outcome.changedDevice) onDeviceChanged();
+    return { ...current, message: OUTCOME_MESSAGES[outcome.kind] };
   }
 
   /**
    * @param current - the signed-in screen.
+   * @returns the screen after the training log was synced.
+   */
+  async function syncOwnTraining(current: SignedIn): Promise<SignedIn> {
+    const outcome = await services.training.run();
+    if (outcome.kind === "done" && (outcome.programsChanged || outcome.downloaded > 0)) onTrainingChanged?.();
+    return { ...current, notes: trainingNotes(outcome) };
+  }
+
+  /**
+   * Syncs what the account agreed to.
+   * @param current - the signed-in screen.
+   * @returns when the sync is done and shown.
+   */
+  async function sync(current: SignedIn) {
+    // "Delete my data" may have removed the agreement since this card was drawn.
+    const link = await services.owner.read();
+    let next: SignedIn = { kind: "signedIn", user: current.user, link };
+    if (link?.userId === current.user.id) {
+      if (link.profile) next = await syncOwnProfile(next);
+      if (link.training) next = await syncOwnTraining(next);
+    }
+    // A sign-out or a delete during the sync has already drawn another screen.
+    setState((shown) => (shown.kind === "signedIn" && shown.user.id === current.user.id ? next : shown));
+  }
+
+  /**
+   * @param current - the signed-in screen.
+   * @param consent - what the user agrees to.
    * @returns when the consent is stored and the first sync is done.
    */
-  async function agree(current: SignedIn) {
-    await services.owner.write(current.user.id);
+  async function agree(current: SignedIn, consent: Consent) {
+    await services.owner.agree(current.user.id, consent);
     await sync(current);
+  }
+
+  /**
+   * @param current - the signed-in screen.
+   * @returns when the training consent is taken back; a running sync stops.
+   */
+  async function withdrawTraining(current: SignedIn) {
+    services.training.cancel();
+    await services.owner.withdraw("training");
+    const link = await services.owner.read();
+    setState({ kind: "signedIn", user: current.user, link });
   }
 
   /**
@@ -128,6 +183,7 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
    * @returns when the answer is shown.
    */
   async function leave(current: SignedIn, ending: Promise<ApiResult<true>>) {
+    services.training.cancel();
     const result = await ending;
     if (result.ok) {
       setState({ kind: "signedOut" });
@@ -142,6 +198,7 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
    * @returns when the account and the device data are gone, or the error is shown.
    */
   async function remove(current: SignedIn, password: string) {
+    services.training.cancel();
     const result = await services.auth.deleteAccount(password);
     if (!result.ok) {
       setState({ ...current, message: errorKey(result.error) });
@@ -150,7 +207,7 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
     // The account is gone now, whatever happens to the device.
     setState({ kind: "signedOut" });
     // Another account's data stays. Data not linked to any account goes too.
-    if (current.link === "other") return;
+    if (current.link !== undefined && current.link.userId !== current.user.id) return;
     try {
       await services.store.deleteAll();
     } catch {
@@ -162,28 +219,39 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
 
   /**
    * @param current - the signed-in screen.
-   * @returns the buttons of a signed-in user.
+   * @param consent - what to ask for.
+   * @returns the question and its button.
    */
-  function signedIn(current: SignedIn) {
-    const { user, link, message } = current;
+  function question(current: SignedIn, consent: Consent) {
+    const profile = consent === "profile";
     return (
-      <div className="flex flex-col gap-3">
-        <p>{t("account.signedInAs", { name: user.username })}</p>
-        {link === "ask" && (
-          <>
-            <p className="text-sm text-muted">{t("account.consent", { name: user.username })}</p>
-            <button
-              type="button"
-              className={primaryButton}
-              onClick={() => {
-                attempt(current, () => agree(current));
-              }}
-            >
-              {t("account.consentYes")}
-            </button>
-          </>
-        )}
-        {link === "mine" && (
+      <>
+        <p className="text-sm text-muted">
+          {t(profile ? "account.consent" : "account.trainingConsent", { name: current.user.username })}
+        </p>
+        <button
+          type="button"
+          className={secondaryButton}
+          onClick={() => {
+            attempt(current, () => agree(current, consent));
+          }}
+        >
+          {t(profile ? "account.consentYes" : "account.trainingConsentYes")}
+        </button>
+      </>
+    );
+  }
+
+  /**
+   * @param current - a screen of the account that may use this device.
+   * @returns the sync button and the questions not yet answered.
+   */
+  function syncing(current: SignedIn) {
+    const { link } = current;
+    const training = link?.training === true;
+    return (
+      <>
+        {link !== undefined && (link.profile || training) && (
           <button
             type="button"
             className={primaryButton}
@@ -194,8 +262,40 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
             {t("account.sync")}
           </button>
         )}
-        {link === "other" && <p className="text-sm text-danger">{t("account.otherOwner")}</p>}
+        {link?.profile !== true && question(current, "profile")}
+        {!training && question(current, "training")}
+        {training && (
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() => {
+              attempt(current, () => withdrawTraining(current));
+            }}
+          >
+            {t("account.trainingWithdraw")}
+          </button>
+        )}
+      </>
+    );
+  }
+
+  /**
+   * @param current - the signed-in screen.
+   * @returns the buttons of a signed-in user.
+   */
+  function signedIn(current: SignedIn) {
+    const { user, link, message, notes = [] } = current;
+    const other = link !== undefined && link.userId !== user.id;
+    return (
+      <div className="flex flex-col gap-3">
+        <p>{t("account.signedInAs", { name: user.username })}</p>
+        {other ? <p className="text-sm text-danger">{t("account.otherOwner")}</p> : syncing(current)}
         {message !== undefined && <output className={errorText}>{t(message)}</output>}
+        {notes.map((note) => (
+          <output key={note.key} className={errorText}>
+            {t(note.key, note.values)}
+          </output>
+        ))}
         <button
           type="button"
           className={secondaryButton}
@@ -235,7 +335,7 @@ export function AccountPanel({ services, onDeviceChanged }: Readonly<Props>) {
             auth={services.auth}
             onSignedIn={(user) => {
               enter(user).catch(() => {
-                setState({ kind: "signedIn", user, link: "ask", message: "account.cannotStore" });
+                setState({ kind: "signedIn", user, link: undefined, message: "account.cannotStore" });
               });
             }}
           />

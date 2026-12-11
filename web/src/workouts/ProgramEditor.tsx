@@ -124,7 +124,7 @@ export function ProgramEditor({ program, exercises, onSave, onCancel }: Readonly
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setTried(true);
-    const built = buildProgram(programId, name, items, Date.now());
+    const built = buildProgram(programId, name, items, Date.now(), program?.updatedAt);
     if (built !== undefined) onSave(built);
   }
 

@@ -17,12 +17,20 @@ const NAV: readonly (readonly [Opened, MessageKey])[] = [
   ["inbody", "nav.inbody"],
 ];
 
+interface Props {
+  /** A workout was finished, or a program saved or deleted. */
+  onTrainingSaved?: () => void;
+  /** A new number means a sync changed the programs. */
+  trainingVersion?: number;
+}
+
 /**
  * Switches between the screens. There is no router yet, so there is no URL and
  * the browser's Back button does not return from a screen.
+ * @param props - see Props.
  * @returns the main screen or the open one.
  */
-export function Screens() {
+export function Screens({ onTrainingSaved, trainingVersion }: Readonly<Props>) {
   const { t } = useI18n();
   const [screen, setScreen] = useState<Screen>({ kind: "main" });
   const buttons = useRef(new Map<Opened, HTMLButtonElement>());
@@ -43,11 +51,13 @@ export function Screens() {
   }
 
   if (screen.kind === "inbody") return <InBodyImport onBack={back} />;
-  if (screen.kind === "workout") return <WorkoutPage onBack={back} startWith={screen.startWith} />;
+  if (screen.kind === "workout") return <WorkoutPage onBack={back} startWith={screen.startWith} onFinished={onTrainingSaved} />;
   if (screen.kind === "programs") {
     return (
       <ProgramPage
         onBack={back}
+        onChanged={onTrainingSaved}
+        version={trainingVersion}
         onStart={(startWith) => {
           setScreen({ kind: "workout", startWith });
         }}

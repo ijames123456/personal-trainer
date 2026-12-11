@@ -37,8 +37,10 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **User** | An account: ID `u_` + 32 hex, username, password hash (`auth.User`) |
 | **Session** | One signed-in browser: a cookie token; the server keeps its SHA-256 |
 | **Program** | A named template of planned exercises, each with a target. A weekly split is several programs |
+| **Training consent** | The user's agreement to send finished workouts and programs to one account; separate from the profile consent |
+| **Tombstone** | `{id, updatedAt}` of a deleted program, so another device deletes it too |
 
-Coach is not in the code yet. Define it when work on it starts. `api/internal/workout` holds exercises, and the finished workouts and programs the server stores (lesson 12b); the web app does not send them until lesson 12c.
+Coach is not in the code yet. Define it when work on it starts. `api/internal/workout` holds exercises, and the finished workouts and programs the server stores (lesson 12b); the web app syncs them (lesson 12c, `web/src/sync`).
 
 ## Domain rules
 - Exercise name (pending approval): trimmed, not blank, valid UTF-8, no control characters, at most 100 runes (Unicode code points, not bytes). A Thai vowel or tone mark is its own rune, so "กี่" counts as 3.
@@ -88,7 +90,7 @@ Other layers are added with their lessons.
 - Session: random token in an `HttpOnly`, `SameSite=Lax` cookie, 30 days, extended by use. CSRF: `http.CrossOriginProtection`. The web app and `/api` must share one origin.
 - The server holds only the six profile fields and `saved_at` (milliseconds) of the profile. Body fat, injuries, training answers and InBody stay on the device. Workouts and programs have their own API (below) and need their own consent in the web app.
 - Conflict: the newer `saved_at` wins, a tie keeps the server copy, and a time more than one day ahead is refused.
-- The device uploads only after the user agrees, and only to the account recorded in `sync_meta`. "Delete my data" clears that record and signs out; "Delete account" also removes the server data.
+- The device uploads only after the user agrees, and only to the account recorded in `sync_meta` (`{userId, profile, training}`; a record with only `userId` means profile). "Delete my data" clears that record and signs out; "Delete account" also removes the server data.
 
 ## Training log on the server (lesson 12b)
 - `GET /me/workouts/ids`, `GET /me/workouts?id=` (at most 20), `POST /me/workouts` `{items}` (at most 20, 2 MiB; one result each: `created`, `exists`, `conflict`, `invalid`), `GET /me/programs`, `PUT /me/programs/{id}` (body `{name, items, updated_at, deleted}`, no `id`; 64 KiB; 200 with the winning copy).
@@ -99,6 +101,14 @@ Other layers are added with their lessons.
 - The domain types carry the `json` tags: the stored `jsonb` document and the wire shape are one. Renaming a tag breaks stored data.
 - These are personal data: never logged; `postgres` keeps only the SQLSTATE of a database error. Account deletion removes them.
 
+## Training sync on the device (lesson 12c)
+- Runs after a workout is finished, after a program is saved or deleted (both quiet), and on "Sync now". Never while a workout is in progress.
+- Every write of downloaded data re-checks owner, consent and "no workout in progress" inside its own transaction.
+- A program edit gets `max(now, previous + 1)`; a deletion leaves a tombstone in `deleted_programs` until the server has it.
+- A workout dated more than a day ahead is not sent and is not changed; one that starts in the future is not downloaded yet.
+- Sign-out, account deletion, "Delete my data" and withdrawing the consent cancel a running sync.
+- Known limit: another tab signing in as another account between `GET /me` and an upload is not detected.
+
 ## Storage (lesson 3)
 - `DATABASE_URL` empty: the server uses memory. Set: PostgreSQL. The server never migrates; `go run ./cmd/migrate` does.
 - Migrations are embedded `internal/postgres/migrations/*.sql`, forward-only. A recorded SHA-256 makes an edited, already-applied file an error.
@@ -107,14 +117,14 @@ Other layers are added with their lessons.
 
 ## Offline (lesson 7)
 - The service worker (`web/src/sw.ts`) caches build files only. It has no route for `/api`, so API answers never enter Cache Storage.
-- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `sync_meta` store (version 6) holds the ID of the account that may sync. The `profile` store (draft and saved profile) and the `inbody_measurements` store (version 4, keyed by measuring time) hold health data; the `workouts` and `programs` stores (version 5) hold personal data; the other stores hold exercise names.
+- Data kept on the device goes to IndexedDB (`web/src/storage/db.ts`); upgrade steps are forward-only. It is not encrypted by the app. The `sync_meta` store (version 6) holds the account that may sync and its consents; `deleted_programs` (version 7) holds tombstones. The `profile` store (draft and saved profile) and the `inbody_measurements` store (version 4, keyed by measuring time) hold health data; the `workouts` and `programs` stores (version 5) hold personal data; the other stores hold exercise names.
 - Network first: the device copy is used only for the `network` error. Any other error is shown.
 - A new version waits for the user to press Reload.
 
 ## Onboarding (lesson 8)
 - Page 1 is required, pages 2 and 3 can be skipped; "Not now" postpones the whole onboarding.
-- The draft is saved 400 ms after a change. "Delete my data" removes the draft, the profile, the measurements, workouts and programs in one transaction, not the exercise lists.
-- `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint. Only `web/src/sync` sends profile data, field by field (`sync/profileApi.ts`).
+- The draft is saved 400 ms after a change. "Delete my data" removes the draft, the profile, the measurements, workouts, programs and tombstones in one transaction, not the exercise lists.
+- `web/src/profile` must not import `web/src/api` (lint rule), and `console` is forbidden by lint. Only `web/src/sync` sends profile and training data, field by field (`sync/profileApi.ts`, `sync/trainingWire.ts`).
 - The estimate is computed when shown, never stored.
 - Metric units only; injuries are tags, no free text. The birth year is the Christian-era year in both languages.
 

@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ApiResult } from "../exercises/types";
 import { PROFILE, fakeStore } from "../profile/testData";
-import type { OwnerStore } from "../sync/owner";
+import type { Link, OwnerStore } from "../sync/owner";
 import type { ProfileApi, RemoteProfile } from "../sync/profileApi";
+import type { TrainingRunner } from "../sync/runner";
 import { AccountPanel } from "./AccountPanel";
 import type { AuthApi, User } from "./api";
 
@@ -15,11 +16,15 @@ const ANN: User = { id: "u_ann", username: "ann" };
  * @returns a fake that remembers what was written, as the real store does.
  */
 function fakeOwner(initial: string | undefined) {
-  let owner = initial;
+  let link: Link | undefined = initial === undefined ? undefined : { userId: initial, profile: true, training: false };
   return {
-    read: vi.fn<OwnerStore["read"]>(() => Promise.resolve(owner)),
-    write: vi.fn<OwnerStore["write"]>((userId) => {
-      owner = userId;
+    read: vi.fn<OwnerStore["read"]>(() => Promise.resolve(link)),
+    agree: vi.fn<OwnerStore["agree"]>((userId, consent) => {
+      link = { ...(link ?? { userId, profile: false, training: false }), [consent]: true };
+      return Promise.resolve();
+    }),
+    withdraw: vi.fn<OwnerStore["withdraw"]>((consent) => {
+      if (link !== undefined) link = { ...link, [consent]: false };
       return Promise.resolve();
     }),
   };
@@ -50,6 +55,10 @@ function fakeServices(me: ApiResult<User>, owner?: string) {
     },
     store: fakeStore({ profile: PROFILE }),
     owner: fakeOwner(owner),
+    training: {
+      run: vi.fn<TrainingRunner["run"]>(() => Promise.resolve({ kind: "busy" })),
+      cancel: vi.fn<TrainingRunner["cancel"]>(),
+    },
   };
 }
 
@@ -70,7 +79,8 @@ describe("AccountPanel", () => {
     expect(services.api.put).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Yes, keep my profile in this account" }));
     expect(await screen.findByText("The profile is up to date.")).toBeInTheDocument();
-    expect(services.owner.write).toHaveBeenCalledWith("u_ann");
+    expect(services.owner.agree).toHaveBeenCalledWith("u_ann", "profile");
+    expect(services.training.run).not.toHaveBeenCalled();
     expect(services.api.put).toHaveBeenCalledOnce();
   });
 
@@ -86,7 +96,7 @@ describe("AccountPanel", () => {
     const services = fakeServices(SIGNED_IN, "u_ann");
     const user = userEvent.setup();
     render(<AccountPanel services={services} onDeviceChanged={vi.fn()} />);
-    const sync = await screen.findByRole("button", { name: "Sync profile now" });
+    const sync = await screen.findByRole("button", { name: "Sync now" });
 
     services.owner.read.mockResolvedValue(undefined);
     await user.click(sync);
@@ -109,5 +119,32 @@ describe("AccountPanel", () => {
     expect(services.auth.deleteAccount).toHaveBeenCalledWith("synthetic password");
     expect(services.store.deleteAll).toHaveBeenCalledOnce();
     expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it("asks for the training consent on its own, and sends no profile with it", async () => {
+    const services = fakeServices(SIGNED_IN);
+    const user = userEvent.setup();
+    render(<AccountPanel services={services} onDeviceChanged={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "Yes, keep my training in this account" }));
+
+    expect(await screen.findByText(/A workout is in progress/)).toBeInTheDocument();
+    expect(services.owner.agree).toHaveBeenCalledWith("u_ann", "training");
+    expect(services.api.put).not.toHaveBeenCalled();
+    expect(services.training.run).toHaveBeenCalledOnce();
+  });
+
+  it("stops the running sync when the consent is withdrawn or the user signs out", async () => {
+    const services = fakeServices(SIGNED_IN);
+    await services.owner.agree("u_ann", "training");
+    const user = userEvent.setup();
+    render(<AccountPanel services={services} onDeviceChanged={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "Stop syncing training" }));
+    expect(services.owner.withdraw).toHaveBeenCalledWith("training");
+    expect(services.training.cancel).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(services.training.cancel).toHaveBeenCalledTimes(2);
   });
 });
