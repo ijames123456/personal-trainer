@@ -7,16 +7,19 @@ import { card, headerButton } from "./ui/classes";
 
 /**
  * The coloured bar on top of every screen: app name, language switch and the
- * button that opens the settings.
+ * button that opens the settings and the account.
  * @param props - children are shown in the open panel only, so they load nothing
  * until the user asks for the settings. A new `openRequest` number opens the
- * panel from elsewhere and moves the focus to the children.
+ * panel from elsewhere and moves the focus to the children. `status` is always
+ * shown under the bar. `onClose` is called when the gear button closes the panel.
  * @returns the bar, with the settings panel below it when open.
  */
 export function AppHeader({
   children,
   openRequest = 0,
-}: Readonly<{ children?: ReactNode; openRequest?: number }>) {
+  status,
+  onClose,
+}: Readonly<{ children?: ReactNode; openRequest?: number; status?: ReactNode; onClose?: () => void }>) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -40,12 +43,13 @@ export function AppHeader({
             <LanguageToggle />
             <button
               type="button"
-              aria-label={t("theme.settings")}
+              aria-label={t("header.settings")}
               aria-expanded={open}
               aria-controls={panelId}
               className={headerButton}
               onClick={() => {
                 setOpen(!open);
+                if (open) onClose?.();
               }}
             >
               <span aria-hidden="true">⚙</span>
@@ -53,6 +57,7 @@ export function AppHeader({
           </div>
         </div>
       </div>
+      {status}
       {/* Hidden, not removed: aria-controls must always point at an element. */}
       <div id={panelId} hidden={!open} className="mx-auto flex max-w-md flex-col gap-4 px-4 pt-4">
         <div className={card}>

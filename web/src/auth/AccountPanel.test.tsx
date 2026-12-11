@@ -84,6 +84,21 @@ describe("AccountPanel", () => {
     expect(services.api.put).toHaveBeenCalledOnce();
   });
 
+  it("reports what it shows, for the line under the header", async () => {
+    const services = fakeServices(SIGNED_IN);
+    const onStatus = vi.fn();
+    const user = userEvent.setup();
+    render(<AccountPanel services={services} onDeviceChanged={vi.fn()} onStatus={onStatus} />);
+
+    await user.click(await screen.findByRole("button", { name: "Sign out" }));
+
+    await screen.findByLabelText("Username");
+    expect(onStatus.mock.calls).toEqual([
+      [{ kind: "signedIn", username: "ann", sync: "off" }],
+      [{ kind: "signedOut" }],
+    ]);
+  });
+
   it("never offers to upload another account's data", async () => {
     const services = fakeServices(SIGNED_IN, "u_bob");
     render(<AccountPanel services={services} onDeviceChanged={vi.fn()} />);

@@ -59,6 +59,10 @@ export const headerButton = "h-11 min-w-11 rounded-full px-3 text-sm font-semibo
 /** One choice of a switch on the header bar; the pressed one is filled. */
 export const toggleButton = headerButton + " aria-pressed:bg-on-bar aria-pressed:text-bar";
 
+/** The account line under the header: the whole row opens the account. */
+export const statusBar =
+  "block min-h-11 w-full border-b border-line bg-surface px-4 py-2 text-sm font-semibold wrap-anywhere " + focusRing;
+
 /** One theme in the settings panel. The pressed one has a thick accent border. */
 export const themeOption =
   "flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-line bg-surface font-semibold " +

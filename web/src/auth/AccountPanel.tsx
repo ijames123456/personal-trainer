@@ -11,6 +11,7 @@ import { card, errorText, heading, primaryButton, secondaryButton } from "../ui/
 import type { User } from "./api";
 import { DeleteAccount } from "./DeleteAccount";
 import { SignInForm } from "./SignInForm";
+import { signedInStatus, type AccountStatus } from "./status";
 
 /** A line of the sync report. */
 interface Note {
@@ -67,6 +68,17 @@ interface Props {
   onDeviceChanged: () => void;
   /** Called when a sync changed workouts or programs. */
   onTrainingChanged?: () => void;
+  /** Told what the card shows, for the line under the header. */
+  onStatus?: (status: AccountStatus) => void;
+}
+
+/**
+ * @param state - a screen that has loaded.
+ * @returns the same, in the words of the line under the header.
+ */
+function statusOf(state: Exclude<State, { kind: "loading" }>): AccountStatus {
+  if (state.kind === "signedIn") return signedInStatus(state.user, state.link);
+  return { kind: state.error === undefined ? "signedOut" : "unknown" };
 }
 
 /**
@@ -74,7 +86,12 @@ interface Props {
  * @param props - see Props.
  * @returns the account card.
  */
-export function AccountPanel({ services, onDeviceChanged, onTrainingChanged }: Readonly<Props>) {
+export function AccountPanel({
+  services,
+  onDeviceChanged,
+  onTrainingChanged,
+  onStatus,
+}: Readonly<Props>) {
   const { t } = useI18n();
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -107,6 +124,10 @@ export function AccountPanel({ services, onDeviceChanged, onTrainingChanged }: R
       ignore = true;
     };
   }, [services, enter]);
+
+  useEffect(() => {
+    if (state.kind !== "loading") onStatus?.(statusOf(state));
+  }, [state, onStatus]);
 
   /**
    * Runs storage work, and says so when the device could not do it.
