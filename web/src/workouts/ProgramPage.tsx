@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { loadAllGroups } from "../exercises/allGroups";
 import { readAllExercises } from "../exercises/savedLists";
 import { useI18n } from "../i18n/context";
 import type { MessageKey } from "../i18n/messages";
@@ -82,7 +83,9 @@ export function ProgramPage(props: Readonly<Props>) {
   const { t } = useI18n();
   const [store] = useState(() => props.store ?? indexedDbWorkoutStore(indexedDB));
   const [loadExercises] = useState(() => props.loadExercises ?? (() => readAllExercises(indexedDB)));
-  const exercises = useExercises(loadExercises);
+  // A test that fakes the device must not reach the network.
+  const [refresh] = useState(() => (props.loadExercises === undefined ? () => loadAllGroups() : undefined));
+  const exercises = useExercises(loadExercises, refresh);
   const [programs, setPrograms] = useState<Program[]>();
   const [error, setError] = useState<MessageKey>();
   // "new" for an empty editor; undefined while the list is shown.

@@ -147,7 +147,7 @@ describe("WorkoutPage", () => {
       />,
     );
     await press(user, "Start empty workout");
-    expect(screen.getByText(/No exercises saved on this device/)).toBeInTheDocument();
+    expect(screen.getByText(/No exercises yet/)).toBeInTheDocument();
   });
 });
 
