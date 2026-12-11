@@ -96,6 +96,7 @@ func newDeps(repos repositories, getenv func(string) string, log *slog.Logger) h
 		Exercises:    workout.NewService(repos.exercises),
 		Accounts:     auth.NewService(repos.accounts, auth.NewHasher(), time.Now),
 		Profiles:     profile.NewService(repos.profiles, time.Now),
+		Training:     workout.NewTrainingService(repos.training, time.Now),
 		Attempts:     auth.NewLimiter(attemptsPerMinute, time.Minute, time.Now),
 		AllowSignup:  allowSignup,
 		SecureCookie: secureCookie,
@@ -126,6 +127,7 @@ type repositories struct {
 	exercises workout.Repository
 	accounts  auth.Repository
 	profiles  profile.Repository
+	training  workout.TrainingRepository
 }
 
 // newRepositories picks the storage: PostgreSQL when dsn is set, otherwise
@@ -140,6 +142,7 @@ func newRepositories(ctx context.Context, dsn string, log *slog.Logger) (reposit
 			exercises: workout.NewMemoryRepository(),
 			accounts:  auth.NewMemoryRepository(),
 			profiles:  profile.NewMemoryRepository(),
+			training:  workout.NewMemoryTrainingRepository(),
 		}, func() {}, nil
 	}
 	connectCtx, cancel := context.WithTimeout(ctx, connectTimeout)
@@ -157,6 +160,7 @@ func newRepositories(ctx context.Context, dsn string, log *slog.Logger) (reposit
 		exercises: postgres.NewExerciseRepository(pool),
 		accounts:  postgres.NewAuthRepository(pool),
 		profiles:  postgres.NewProfileRepository(pool),
+		training:  postgres.NewTrainingRepository(pool),
 	}, pool.Close, nil
 }
 

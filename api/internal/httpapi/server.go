@@ -18,6 +18,7 @@ type Deps struct {
 	Exercises *workout.Service
 	Accounts  *auth.Service
 	Profiles  *profile.Service
+	Training  *workout.TrainingService
 	// Attempts limits sign-up, sign-in and password checks.
 	Attempts *auth.Limiter
 	// AllowSignup opens POST /auth/signup. Off unless the operator turns it on.
@@ -38,7 +39,7 @@ func NewHandler(deps Deps, log *slog.Logger) http.Handler {
 	h := &handlers{Deps: deps, log: log}
 	mux := http.NewServeMux()
 	// Go 1.22+ patterns carry the method and path variables: no router library needed.
-	mux.HandleFunc("POST /exercises", h.createExercise)
+	mux.HandleFunc("POST /exercises", h.requireUser(h.createExercise))
 	mux.HandleFunc("GET /exercises", h.listExercises)
 	mux.HandleFunc("GET /exercises/{id}", h.getExercise)
 	mux.HandleFunc("POST /auth/signup", h.signUp)
@@ -49,6 +50,11 @@ func NewHandler(deps Deps, log *slog.Logger) http.Handler {
 	mux.HandleFunc("POST /me/delete", h.requireUser(h.deleteAccount))
 	mux.HandleFunc("GET /me/profile", h.requireUser(h.getProfile))
 	mux.HandleFunc("PUT /me/profile", h.requireUser(h.putProfile))
+	mux.HandleFunc("GET /me/workouts/ids", h.requireUser(h.listWorkoutIDs))
+	mux.HandleFunc("GET /me/workouts", h.requireUser(h.getWorkouts))
+	mux.HandleFunc("POST /me/workouts", h.requireUser(h.postWorkouts))
+	mux.HandleFunc("GET /me/programs", h.requireUser(h.listPrograms))
+	mux.HandleFunc("PUT /me/programs/{id}", h.requireUser(h.putProgram))
 	return requestID(logRequests(log, recoverPanic(log, sameOriginOnly(mux))))
 }
 

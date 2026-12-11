@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -39,7 +40,7 @@ func (r *ProfileRepository) Get(ctx context.Context, userID string) (profile.Rec
 		return profile.Record{}, fmt.Errorf("get profile: %w", profile.ErrNotFound)
 	}
 	if err != nil {
-		return profile.Record{}, profileError("get profile", err)
+		return profile.Record{}, privateError("get profile", err)
 	}
 	p, err := profile.Restore(in)
 	if err != nil {
@@ -64,7 +65,7 @@ func (r *ProfileRepository) PutIfNewer(ctx context.Context, userID string, rec p
 	_, err := r.pool.Exec(ctx, q, userID, p.WeightKg(), p.HeightCm(), p.BirthYear(),
 		string(p.Sex()), int(p.Activity()), string(p.Goal()), rec.SavedAt.UnixMilli())
 	if err != nil {
-		return profile.Record{}, profileError("save profile", err)
+		return profile.Record{}, privateError("save profile", err)
 	}
 	return r.Get(ctx, userID)
 }
@@ -72,17 +73,24 @@ func (r *ProfileRepository) PutIfNewer(ctx context.Context, userID string, rec p
 // Delete implements profile.Repository.
 func (r *ProfileRepository) Delete(ctx context.Context, userID string) error {
 	if _, err := r.pool.Exec(ctx, "DELETE FROM profiles WHERE user_id = $1", userID); err != nil {
-		return profileError("delete profile", err)
+		return privateError("delete profile", err)
 	}
 	return nil
 }
 
-// profileError is dbError for statements on health data. A *pgconn.PgError can
+// privateError is dbError for statements on health or personal data. A *pgconn.PgError can
 // quote the failing row, so only its SQLSTATE code is kept.
-func profileError(op string, err error) error {
+func privateError(op string, err error) error {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		return fmt.Errorf("%s: database error %s", op, pgErr.Code)
+	}
+	// A decoder error quotes the stored value, so it is replaced as well. The
+	// syntax case is defence in depth: jsonb is already valid JSON.
+	var typeErr *json.UnmarshalTypeError
+	var syntaxErr *json.SyntaxError
+	if errors.As(err, &typeErr) || errors.As(err, &syntaxErr) {
+		return fmt.Errorf("%s: cannot decode stored row", op)
 	}
 	return dbError(op, err)
 }

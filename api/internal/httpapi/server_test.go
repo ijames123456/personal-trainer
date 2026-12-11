@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -22,9 +23,6 @@ import (
 // t is the test handle; the repo argument replaces the default repository when not nil.
 func newTestHandler(t *testing.T, repo workout.Repository) (http.Handler, *bytes.Buffer) {
 	t.Helper()
-	if repo == nil {
-		repo = workout.NewMemoryRepository()
-	}
 	logs := &bytes.Buffer{}
 	log := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	return NewHandler(testDeps(repo), log), logs
@@ -33,14 +31,36 @@ func newTestHandler(t *testing.T, repo workout.Repository) (http.Handler, *bytes
 // testDeps wires memory repositories behind the exercise repository repo, with
 // sign-up open and a generous attempt limit.
 func testDeps(repo workout.Repository) Deps {
+	if repo == nil {
+		repo = workout.NewMemoryRepository()
+	}
 	return Deps{
 		Exercises:    workout.NewService(repo),
+		Training:     workout.NewTrainingService(workout.NewMemoryTrainingRepository(), time.Now),
 		Accounts:     auth.NewService(auth.NewMemoryRepository(), auth.NewHasher(), time.Now),
 		Profiles:     profile.NewService(profile.NewMemoryRepository(), time.Now),
 		Attempts:     auth.NewLimiter(100, time.Minute, time.Now),
 		AllowSignup:  true,
 		SecureCookie: true,
 	}
+}
+
+// signedIn signs a synthetic account up on h and returns a handler that sends
+// its session cookie with every request, for tests about something else.
+func signedIn(t *testing.T, h http.Handler) http.Handler {
+	t.Helper()
+	cookie := signUp(t, h, "tester")
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.AddCookie(cookie)
+		h.ServeHTTP(w, r)
+	})
+}
+
+// handlerWithUser builds the handler on deps and signs one account up on it.
+func handlerWithUser(t *testing.T, deps Deps) (http.Handler, *http.Cookie) {
+	t.Helper()
+	h := NewHandler(deps, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return h, signUp(t, h, "ann")
 }
 
 // send runs one request against h without a network and returns the recorded answer.
@@ -84,6 +104,7 @@ func createLegs(t *testing.T, h http.Handler) exerciseResponse {
 // TestCreateExercise checks the happy path: 201, Location, body shape, server-made ID.
 func TestCreateExercise(t *testing.T) {
 	h, _ := newTestHandler(t, nil)
+	h = signedIn(t, h)
 	got := createLegs(t, h)
 	if got.Name != "Squat" || got.Group != "legs" || !strings.HasPrefix(got.ID, "e_") {
 		t.Fatalf("unexpected body %+v", got)
@@ -119,7 +140,8 @@ func TestCreateExerciseRejects(t *testing.T) {
 		{"blank name", `{"name":"  ","group":"legs"}`, "application/json", 400, "validation", "name"},
 		{"unknown group", `{"name":"Squat","group":"neck"}`, "application/json", 400, "validation", "group"},
 		{"missing group", `{"name":"Squat"}`, "application/json", 400, "validation", "group"},
-		{"unknown field (client sends an ID)", `{"id":"e_x","name":"Squat","group":"legs"}`, "application/json", 400, "invalid_json", ""},
+		{"unknown field", `{"owner":"e_x","name":"Squat","group":"legs"}`, "application/json", 400, "invalid_json", ""},
+		{"malformed client ID", `{"id":"e_x","name":"Squat","group":"legs"}`, "application/json", 400, "validation", "id"},
 		{"trailing data", `{"name":"Squat","group":"legs"} {}`, "application/json", 400, "invalid_json", ""},
 		{"malformed json", `{"name":`, "application/json", 400, "invalid_json", ""},
 		{"empty body", ``, "application/json", 400, "invalid_json", ""},
@@ -132,6 +154,7 @@ func TestCreateExerciseRejects(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h, _ := newTestHandler(t, nil)
+			h = signedIn(t, h)
 			rec := send(h, "POST", "/exercises", tt.body, tt.contentType)
 			d := decodeError(t, rec)
 			if rec.Code != tt.wantStatus || d.Code != tt.wantCode || d.Field != tt.wantField {
@@ -148,6 +171,7 @@ func TestCreateExerciseRejects(t *testing.T) {
 // and 400 for a malformed ID, which must not be echoed back.
 func TestGetExercise(t *testing.T) {
 	h, _ := newTestHandler(t, nil)
+	h = signedIn(t, h)
 	created := createLegs(t, h)
 
 	rec := send(h, "GET", "/exercises/"+created.ID, "", "")
@@ -173,6 +197,7 @@ func TestGetExercise(t *testing.T) {
 // never null, and a missing or unknown group is a 400.
 func TestListExercises(t *testing.T) {
 	h, _ := newTestHandler(t, nil)
+	h = signedIn(t, h)
 	createLegs(t, h)
 	send(h, "POST", "/exercises", `{"name":"Bench press","group":"chest"}`, "application/json")
 
@@ -218,6 +243,7 @@ func (brokenRepo) Save(context.Context, workout.Exercise) error { return errSecr
 // the client while the log keeps the real cause and the request ID.
 func TestInternalErrorDoesNotLeak(t *testing.T) {
 	h, logs := newTestHandler(t, brokenRepo{workout.NewMemoryRepository()})
+	h = signedIn(t, h)
 	rec := send(h, "POST", "/exercises", `{"name":"Squat","group":"legs"}`, "application/json")
 	if rec.Code != 500 || decodeError(t, rec).Code != "internal" {
 		t.Fatalf("want 500 internal, got %d %s", rec.Code, rec.Body)
@@ -265,6 +291,7 @@ func (cancelRepo) Save(context.Context, workout.Exercise) error { return context
 // context is a 500 with an error log line, not a quiet 499.
 func TestInnerCancelIsStillAServerError(t *testing.T) {
 	h, logs := newTestHandler(t, cancelRepo{workout.NewMemoryRepository()})
+	h = signedIn(t, h)
 	rec := send(h, "POST", "/exercises", `{"name":"Squat","group":"legs"}`, "application/json")
 	if rec.Code != 500 || decodeError(t, rec).Code != "internal" || !strings.Contains(logs.String(), "level=ERROR") {
 		t.Fatalf("want 500 internal with an error line, got %d %s / %s", rec.Code, rec.Body, logs)
@@ -308,6 +335,7 @@ func TestPanicBecomes500(t *testing.T) {
 // the query string, the body or the path ID.
 func TestLogsHideRequestData(t *testing.T) {
 	h, logs := newTestHandler(t, nil)
+	h = signedIn(t, h)
 	created := createLegs(t, h)
 	send(h, "POST", "/exercises?secretquery=1", `{"name":"BODYSECRET","group":"legs"}`, "application/json")
 	send(h, "GET", "/exercises/"+created.ID, "", "")

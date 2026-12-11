@@ -41,6 +41,29 @@ func (s *Service) Add(ctx context.Context, name string, group MuscleGroup) (Exer
 	return e, nil
 }
 
+// AddWithID creates an exercise under an ID the client made, so that sending
+// the same request again does not make a second exercise. Exercises are shared
+// by all users, so it only inserts: an ID in use for other content is
+// ErrConflict. created is false for a repeat of an earlier request.
+// A broken rule is a *ValidationError.
+func (s *Service) AddWithID(ctx context.Context, id, name string, group MuscleGroup) (e Exercise, created bool, err error) {
+	e = Exercise{ID: id, Name: strings.TrimSpace(name), Group: group}
+	if !validID(id) {
+		return Exercise{}, false, &ValidationError{Field: "id", Message: "is not a valid exercise ID"}
+	}
+	if err := e.Validate(); err != nil {
+		return Exercise{}, false, err
+	}
+	stored, created, err := s.repo.Create(ctx, e)
+	if err != nil {
+		return Exercise{}, false, fmt.Errorf("add exercise: %w", err)
+	}
+	if stored != e {
+		return Exercise{}, false, fmt.Errorf("add exercise: %w", ErrConflict)
+	}
+	return stored, created, nil
+}
+
 // Get returns the exercise with the given id, or an error wrapping ErrNotFound.
 // A malformed id is a *ValidationError, so the repository never sees it and it
 // is never copied into an error message. ctx carries cancellation to the repository.

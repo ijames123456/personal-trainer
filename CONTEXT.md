@@ -38,13 +38,13 @@ A personal-trainer app that works on a phone (installable PWA), including in the
 | **Session** | One signed-in browser: a cookie token; the server keeps its SHA-256 |
 | **Program** | A named template of planned exercises, each with a target. A weekly split is several programs |
 
-Coach is not in the code yet. Define it when work on it starts. `api/internal/workout` holds exercises only; logged workouts are web-only until lesson 12b.
+Coach is not in the code yet. Define it when work on it starts. `api/internal/workout` holds exercises, and the finished workouts and programs the server stores (lesson 12b); the web app does not send them until lesson 12c.
 
 ## Domain rules
 - Exercise name (pending approval): trimmed, not blank, valid UTF-8, no control characters, at most 100 runes (Unicode code points, not bytes). A Thai vowel or tone mark is its own rune, so "กี่" counts as 3.
 - The group must be one of the known muscle groups (pending approval). An unknown group is a validation error, also when listing.
-- The server assigns IDs: `e_` + 32 lower-case hex digits (128 random bits). Callers cannot choose them. A malformed ID passed to `Get` is a validation error, never echoed in a message.
-- `Save` is an upsert.
+- Exercise IDs are `e_` + 32 lower-case hex digits (128 random bits). The server assigns one unless the signed-in caller sends it (lesson 12b); a sent ID only inserts, never overwrites. A malformed ID passed to `Get` is a validation error, never echoed in a message.
+- `Save` is an upsert; `Create`, used for client IDs, is insert-only.
 
 ## Profile rules (lesson 4, approved; log entry in PROJECT_STATE_ARCHIVE)
 - Bounds are inclusive: weight 30–300 kg, height 120–230 cm (finite numbers only: NaN and ±Inf are refused), birth year from `now.Year()-100` to `now.Year()-18`, so the age is 18–100 by year only.
@@ -76,7 +76,7 @@ Coach is not in the code yet. Define it when work on it starts. `api/internal/wo
 Other layers are added with their lessons.
 
 ## API (lesson 2)
-- `POST /exercises` → 201; `GET /exercises/{id}` → 200; `GET /exercises?group=` → 200 `{"items":[...]}`. JSON fields: `id`, `name`, `group`.
+- `POST /exercises` (sign-in required, optional `id`) → 201, or 200 for a repeat, 409 for other content; `GET /exercises/{id}` → 200; `GET /exercises?group=` → 200 `{"items":[...]}`. JSON fields: `id`, `name`, `group`.
 - Errors use `{"error":{"code","field"?,"message"}}`. A validation error also has `fields: [{field, message}]` with every broken field; `field` repeats the first. Codes: `validation` (400), `invalid_json` (400), `not_found` (404), `too_large` (413), `unsupported_media_type` (415), `canceled` (499, only when the request context is done, i.e. the client hung up; debug log only; any other `context.Canceled` is a 500), `internal` (500).
 - Every `Service` and `Repository` method takes a `context.Context` first.
 - Logs hold the route pattern, status, duration and request ID: never the URL, query, headers or body.
@@ -86,9 +86,18 @@ Other layers are added with their lessons.
 - More codes: `bad_credentials` and `unauthorized` (401), `forbidden` (cross-origin), `signup_closed` and `wrong_password` (403), `conflict` (409), `rate_limited` (429; per minute, in memory: 5 per address and name and 20 per address for sign-in, 5 for sign-up and account deletion).
 - Username: 3-32 of `a-z 0-9 . _ -`, lower-cased. Password: 12-128 bytes, hashed with argon2id. No password reset and no e-mail.
 - Session: random token in an `HttpOnly`, `SameSite=Lax` cookie, 30 days, extended by use. CSRF: `http.CrossOriginProtection`. The web app and `/api` must share one origin.
-- The server holds only the six profile fields and `saved_at` (milliseconds). Body fat, injuries, training answers, InBody, workouts and programs stay on the device.
+- The server holds only the six profile fields and `saved_at` (milliseconds) of the profile. Body fat, injuries, training answers and InBody stay on the device. Workouts and programs have their own API (below) and need their own consent in the web app.
 - Conflict: the newer `saved_at` wins, a tie keeps the server copy, and a time more than one day ahead is refused.
 - The device uploads only after the user agrees, and only to the account recorded in `sync_meta`. "Delete my data" clears that record and signs out; "Delete account" also removes the server data.
+
+## Training log on the server (lesson 12b)
+- `GET /me/workouts/ids`, `GET /me/workouts?id=` (at most 20), `POST /me/workouts` `{items}` (at most 20, 2 MiB; one result each: `created`, `exists`, `conflict`, `invalid`), `GET /me/programs`, `PUT /me/programs/{id}` (body `{name, items, updated_at, deleted}`, no `id`; 64 KiB; 200 with the winning copy).
+- Only finished workouts, written once. The same ID with other content keeps the stored copy.
+- Programs: the newer `updated_at` wins, a tie keeps the server copy; deletion is a tombstone `{id, updated_at, deleted: true}`.
+- Every row is keyed by `(user_id, id)`; the owner comes from the session only. Times are at most one day ahead.
+- Bounds equal the web app's (lesson 11). Names must already be trimmed. Entry and item keys are unique.
+- The domain types carry the `json` tags: the stored `jsonb` document and the wire shape are one. Renaming a tag breaks stored data.
+- These are personal data: never logged; `postgres` keeps only the SQLSTATE of a database error. Account deletion removes them.
 
 ## Storage (lesson 3)
 - `DATABASE_URL` empty: the server uses memory. Set: PostgreSQL. The server never migrates; `go run ./cmd/migrate` does.

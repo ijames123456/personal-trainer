@@ -1,16 +1,20 @@
 package httpapi
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 
+	"personaltrainer/api/internal/auth"
 	"personaltrainer/api/internal/workout"
 )
 
 // exerciseRequest is the JSON a client sends to create an exercise.
 // It is a separate type from workout.Exercise so the wire format can change
-// without touching the domain, and so a client can never send an ID.
+// without touching the domain. ID is optional: a client sends one so that a
+// retry does not create the exercise twice.
 type exerciseRequest struct {
+	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Group string `json:"group"`
 }
@@ -41,21 +45,37 @@ func toResponse(e workout.Exercise) exerciseResponse {
 	return exerciseResponse{ID: e.ID, Name: e.Name, Group: string(e.Group)}
 }
 
-// createExercise handles POST /exercises. It answers 201 with a Location header.
+// createExercise handles POST /exercises. It answers 201 with a Location header,
+// or 200 when the same request was already done. Signing in is required.
 // w is the response; r is the request, whose context goes down to the repository.
-func (h *handlers) createExercise(w http.ResponseWriter, r *http.Request) {
+func (h *handlers) createExercise(w http.ResponseWriter, r *http.Request, _ auth.User) {
 	var req exerciseRequest
 	if err := decodeJSON(w, r, &req); err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}
-	e, err := h.Exercises.Add(r.Context(), req.Name, workout.MuscleGroup(req.Group))
+	e, created, err := h.addExercise(r.Context(), req)
 	if err != nil {
 		respondError(w, r, h.log, err)
 		return
 	}
 	w.Header().Set("Location", "/exercises/"+e.ID)
-	writeJSON(w, http.StatusCreated, toResponse(e))
+	status := http.StatusCreated
+	if !created {
+		status = http.StatusOK
+	}
+	writeJSON(w, status, toResponse(e))
+}
+
+// addExercise picks the use case: the server makes the ID when req has none.
+// ctx is the request context. created is false for a repeated request.
+func (h *handlers) addExercise(ctx context.Context, req exerciseRequest) (workout.Exercise, bool, error) {
+	group := workout.MuscleGroup(req.Group)
+	if req.ID != "" {
+		return h.Exercises.AddWithID(ctx, req.ID, req.Name, group)
+	}
+	e, err := h.Exercises.Add(ctx, req.Name, group)
+	return e, true, err
 }
 
 // getExercise handles GET /exercises/{id}. w is the response; r is the request.

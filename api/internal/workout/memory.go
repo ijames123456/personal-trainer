@@ -34,6 +34,21 @@ func (r *MemoryRepository) Save(ctx context.Context, e Exercise) error {
 	return nil
 }
 
+// Create stores e unless e.ID exists; see Repository.Create.
+// It returns ctx.Err() when ctx is already done.
+func (r *MemoryRepository) Create(ctx context.Context, e Exercise) (Exercise, bool, error) {
+	if err := ctx.Err(); err != nil {
+		return Exercise{}, false, err
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if stored, ok := r.byID[e.ID]; ok {
+		return stored, false, nil
+	}
+	r.byID[e.ID] = e
+	return e, true, nil
+}
+
 // Get returns the exercise with the given id.
 // When there is none, the error wraps ErrNotFound with the id for the log.
 // It returns ctx.Err() when ctx is already done.
