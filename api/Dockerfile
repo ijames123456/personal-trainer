@@ -1,5 +1,5 @@
 # Two stages: the first has the Go toolchain, the second only the two binaries.
-FROM golang:1.26 AS build
+FROM golang:1.27 AS build
 WORKDIR /src
 # Modules first: this layer is reused until go.mod or go.sum changes.
 COPY go.mod go.sum ./
